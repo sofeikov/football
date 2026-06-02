@@ -21,11 +21,11 @@ env = create_environment(
     logdir=LOGDIR,
 )
 
-obs = env.reset()
+obs, _ = env.reset()
 np.random.seed(0)
 for _ in range(400):
-    obs, reward, done, info = env.step(env.action_space.sample())
-    if done:
+    obs, reward, terminated, truncated, info = env.step(env.action_space.sample())
+    if terminated or truncated:
         break
 env.close()
 

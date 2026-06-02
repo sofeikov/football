@@ -14,20 +14,16 @@ description = "Google Research Football - RL environment based on open-source ga
 readme = { text = "Please see [our GitHub page](https://github.com/google-research/football) for details.", content-type = "text/markdown" }
 license = { text = "Apache 2.0" }
 authors = [{ name = "Google LLC", email = "no-reply@google.com" }]
-# Supported range is bounded by gym (the binding legacy dependency): gym imports
-# the stdlib `distutils`, removed in Python 3.12 (PEP 632), so we cap at <3.12;
-# 3.7-3.9 are end-of-life, so the floor is 3.10.
-requires-python = ">=3.10,<3.12"
+# gymnasium 1.x requires Python >=3.10; no upper cap (supports 3.10-3.13).
+requires-python = ">=3.10"
 keywords = ["gfootball", "reinforcement-learning", "python", "machine learning"]
 dependencies = [
     "pygame>=1.9.6",
     "opencv-python",
     "psutil",
     "numpy",
-    # gym 0.18-0.21 have a malformed `extras_require` that modern setuptools
-    # rejects, so 0.17.3 is the newest version that builds. (gym is abandoned;
-    # migrating to gymnasium would lift both this pin and the <3.12 cap above.)
-    "gym<=0.17.3",
+    # gymnasium is the maintained successor to the (abandoned) OpenAI gym.
+    "gymnasium",
     "absl-py",
     "wheel",
 ]

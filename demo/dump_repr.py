@@ -17,7 +17,7 @@ from gfootball.env import create_environment
 
 # --- simple115v2 vector ---------------------------------------------------
 env = create_environment('11_vs_11_easy_stochastic', representation='simple115v2')
-vec = np.asarray(env.reset()).reshape(-1)
+vec = np.asarray(env.reset()[0]).reshape(-1)
 print('simple115v2 shape:', vec.shape)
 with open(os.path.join(OUT, 'simple115v2.txt'), 'w') as f:
     f.write('shape: %s\n\n' % (vec.shape,))
@@ -27,11 +27,11 @@ env.close()
 
 # --- SMM 'extracted' 4-plane minimap -------------------------------------
 env = create_environment('11_vs_11_easy_stochastic', representation='extracted')
-obs = env.reset()
+obs, _ = env.reset()
 for _ in range(50):                       # step so players spread out
-    obs, _, done, _ = env.step(env.action_space.sample())
-    if done:
-        obs = env.reset()
+    obs, _, terminated, truncated, _ = env.step(env.action_space.sample())
+    if terminated or truncated:
+        obs, _ = env.reset()
 smm = np.asarray(obs)
 print('SMM (extracted) shape:', smm.shape)  # (72, 96, 4) uint8
 

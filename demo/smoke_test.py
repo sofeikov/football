@@ -16,21 +16,22 @@ env = create_environment(
 print('action_space      :', env.action_space)
 print('observation_space :', env.observation_space)
 
-obs = env.reset()
+obs, _ = env.reset()
 print('reset obs shape   :', np.asarray(obs).shape)
 
 np.random.seed(0)
 episodes, ep_reward, ep_steps = 0, 0.0, 0
 for i in range(1000):
     action = env.action_space.sample()
-    obs, reward, done, info = env.step(action)
+    obs, reward, terminated, truncated, info = env.step(action)
+    done = terminated or truncated
     ep_reward += reward
     ep_steps += 1
     if done:
         episodes += 1
         print(f'  episode {episodes}: steps={ep_steps} cum_reward={ep_reward:.3f} '
               f'info_keys={sorted(info.keys())}')
-        obs = env.reset()
+        obs, _ = env.reset()
         ep_reward, ep_steps = 0.0, 0
         if episodes >= 3:
             break

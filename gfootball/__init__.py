@@ -16,8 +16,7 @@
 
 from gfootball.env import scenario_builder
 
-import gym
-from gym.envs.registration import register
+from gymnasium.envs.registration import register
 
 
 for env_name in scenario_builder.all_scenarios():
@@ -28,6 +27,9 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'extracted'
       },
+      # gfootball envs use dict/multi-agent observations that gymnasium's
+      # PassiveEnvChecker would reject; create_environment validates its own args.
+      disable_env_checker=True,
   )
 
   register(
@@ -37,6 +39,9 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'pixels'
       },
+      # gfootball envs use dict/multi-agent observations that gymnasium's
+      # PassiveEnvChecker would reject; create_environment validates its own args.
+      disable_env_checker=True,
   )
 
   register(
@@ -46,6 +51,9 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'simple115'
       },
+      # gfootball envs use dict/multi-agent observations that gymnasium's
+      # PassiveEnvChecker would reject; create_environment validates its own args.
+      disable_env_checker=True,
   )
 
   register(
@@ -55,4 +63,7 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'simple115v2'
       },
+      # gfootball envs use dict/multi-agent observations that gymnasium's
+      # PassiveEnvChecker would reject; create_environment validates its own args.
+      disable_env_checker=True,
   )

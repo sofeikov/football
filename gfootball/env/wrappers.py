@@ -19,11 +19,33 @@ import collections
 import cv2
 from gfootball.env import football_action_set
 from gfootball.env import observation_preprocessing
-import gym
+import gymnasium as gym
 import numpy as np
 
 
-class GetStateWrapper(gym.Wrapper):
+def _forward_to_env(self, name):
+  """gym.Wrapper auto-forwarded unknown attribute access to the wrapped env;
+  gymnasium 1.x dropped that. gfootball relies on it to reach custom env methods
+  (get_state/set_state/write_dump/tracker_setup/observation/disable_render)
+  through wrappers that do not define them, so restore the behaviour here."""
+  if name.startswith('_') or name == 'env':
+    raise AttributeError(name)
+  return getattr(self.env, name)
+
+
+class _Wrapper(gym.Wrapper):
+  __getattr__ = _forward_to_env
+
+
+class _ObservationWrapper(gym.ObservationWrapper):
+  __getattr__ = _forward_to_env
+
+
+class _RewardWrapper(gym.RewardWrapper):
+  __getattr__ = _forward_to_env
+
+
+class GetStateWrapper(_Wrapper):
   """A wrapper that only dumps traces/videos periodically."""
 
   def __init__(self, env):
@@ -56,7 +78,7 @@ class GetStateWrapper(gym.Wrapper):
     self.env.set_state(state)
 
 
-class PeriodicDumpWriter(gym.Wrapper):
+class PeriodicDumpWriter(_Wrapper):
   """A wrapper that only dumps traces/videos periodically."""
 
   def __init__(self, env, dump_frequency, render=False):
@@ -73,7 +95,7 @@ class PeriodicDumpWriter(gym.Wrapper):
   def step(self, action):
     return self.env.step(action)
 
-  def reset(self):
+  def reset(self, *, seed=None, options=None):
     if (self._dump_frequency > 0 and
         (self._current_episode_number % self._dump_frequency == 0)):
       self.env._config.update(self._original_dump_config)
@@ -86,10 +108,10 @@ class PeriodicDumpWriter(gym.Wrapper):
       if self._render:
         self.env.disable_render()
     self._current_episode_number += 1
-    return self.env.reset()
+    return self.env.reset(seed=seed, options=options)
 
 
-class Simple115StateWrapper(gym.ObservationWrapper):
+class Simple115StateWrapper(_ObservationWrapper):
   """A wrapper that converts an observation to 115-features state."""
 
   def __init__(self, env, fixed_positions=False):
@@ -184,7 +206,7 @@ class Simple115StateWrapper(gym.ObservationWrapper):
     return np.array(final_obs, dtype=np.float32)
 
 
-class PixelsStateWrapper(gym.ObservationWrapper):
+class PixelsStateWrapper(_ObservationWrapper):
   """A wrapper that extracts pixel representation."""
 
   def __init__(self, env, grayscale=True,
@@ -221,7 +243,7 @@ class PixelsStateWrapper(gym.ObservationWrapper):
     return np.array(o, dtype=np.uint8)
 
 
-class SMMWrapper(gym.ObservationWrapper):
+class SMMWrapper(_ObservationWrapper):
   """A wrapper that convers observations into a minimap format."""
 
   def __init__(self, env,
@@ -244,7 +266,7 @@ class SMMWrapper(gym.ObservationWrapper):
         config=self.env.unwrapped._config)
 
 
-class SingleAgentObservationWrapper(gym.ObservationWrapper):
+class SingleAgentObservationWrapper(_ObservationWrapper):
   """A wrapper that returns an observation only for the first agent."""
 
   def __init__(self, env):
@@ -258,7 +280,7 @@ class SingleAgentObservationWrapper(gym.ObservationWrapper):
     return obs[0]
 
 
-class SingleAgentRewardWrapper(gym.RewardWrapper):
+class SingleAgentRewardWrapper(_RewardWrapper):
   """A wrapper that converts an observation to a minimap."""
 
   def __init__(self, env):
@@ -268,7 +290,7 @@ class SingleAgentRewardWrapper(gym.RewardWrapper):
     return reward[0]
 
 
-class CheckpointRewardWrapper(gym.RewardWrapper):
+class CheckpointRewardWrapper(_RewardWrapper):
   """A wrapper that adds a dense checkpoint reward."""
 
   def __init__(self, env):
@@ -277,9 +299,9 @@ class CheckpointRewardWrapper(gym.RewardWrapper):
     self._num_checkpoints = 10
     self._checkpoint_reward = 0.1
 
-  def reset(self):
+  def reset(self, *, seed=None, options=None):
     self._collected_checkpoints = {}
-    return self.env.reset()
+    return self.env.reset(seed=seed, options=options)
 
   def get_state(self, to_pickle):
     to_pickle['CheckpointRewardWrapper'] = self._collected_checkpoints
@@ -332,7 +354,7 @@ class CheckpointRewardWrapper(gym.RewardWrapper):
     return reward
 
 
-class FrameStack(gym.Wrapper):
+class FrameStack(_Wrapper):
   """Stack k last observations."""
 
   def __init__(self, env, k):
@@ -345,10 +367,10 @@ class FrameStack(gym.Wrapper):
     self.observation_space = gym.spaces.Box(
         low=low, high=high, dtype=env.observation_space.dtype)
 
-  def reset(self):
-    observation = self.env.reset()
+  def reset(self, *, seed=None, options=None):
+    observation, info = self.env.reset(seed=seed, options=options)
     self.obs.extend([observation] * self.obs.maxlen)
-    return self._get_observation()
+    return self._get_observation(), info
 
   def get_state(self, to_pickle):
     to_pickle['FrameStack'] = self.obs
@@ -360,15 +382,15 @@ class FrameStack(gym.Wrapper):
     return from_pickle
 
   def step(self, action):
-    observation, reward, done, info = self.env.step(action)
+    observation, reward, terminated, truncated, info = self.env.step(action)
     self.obs.append(observation)
-    return self._get_observation(), reward, done, info
+    return self._get_observation(), reward, terminated, truncated, info
 
   def _get_observation(self):
     return np.concatenate(list(self.obs), axis=-1)
 
 
-class MultiAgentToSingleAgent(gym.Wrapper):
+class MultiAgentToSingleAgent(_Wrapper):
   """Converts raw multi-agent observations to single-agent observation.
 
   It returns observations of the designated player on the team, so that
@@ -379,7 +401,7 @@ class MultiAgentToSingleAgent(gym.Wrapper):
 
   env = gfootball.env.create_environment(env_name='tests/multiagent_wrapper',
       number_of_left_players_agent_controls=11)
-  observations = env.reset()
+  observations, _ = env.reset()
   single_observation = MultiAgentToSingleAgent.get_observation(observations)
   single_action = agent.run(single_observation)
   actions = MultiAgentToSingleAgent.get_action(single_action, observations)
@@ -397,15 +419,15 @@ class MultiAgentToSingleAgent(gym.Wrapper):
     else:
       self.action_space = gym.spaces.Discrete(env._num_actions)
 
-  def reset(self):
-    self._observation = self.env.reset()
-    return self._get_observation()
+  def reset(self, *, seed=None, options=None):
+    self._observation, info = self.env.reset(seed=seed, options=options)
+    return self._get_observation(), info
 
   def step(self, action):
     assert self._observation, 'Reset must be called before step'
     action = MultiAgentToSingleAgent.get_action(action, self._observation)
-    self._observation, reward, done, info = self.env.step(action)
-    return self._get_observation(), reward, done, info
+    self._observation, reward, terminated, truncated, info = self.env.step(action)
+    return self._get_observation(), reward, terminated, truncated, info
 
   def _get_observation(self):
     return MultiAgentToSingleAgent.get_observation(self._observation)

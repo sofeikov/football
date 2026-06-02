@@ -1,11 +1,11 @@
 # Environment API #
-Google Research Football environment follows GYM API design:
+Google Research Football environment follows the Gymnasium (formerly OpenAI Gym) API design:
 
-* `reset()` - resets environment to the initial state.
-* `observation, reward, done, info = step(action)` - performs a single step.
+* `observation, info = reset()` - resets environment to the initial state.
+* `observation, reward, terminated, truncated, info = step(action)` - performs a single step.
 * `observation = observation()` - returns current observations.
 * `render(mode=human|rgb_array)` - can be called at any time to enable rendering.
-  The main difference from the GYM API is that calling `render` enables
+  The main difference from the Gymnasium API is that calling `render` enables
   continuous rendering of the episode (no need to call the method on each step).
   Calling `render` enables pixels to be available in the observation.
   Note - rendering slows down `step` method significantly.

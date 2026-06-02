@@ -26,10 +26,10 @@ acts = football_action_set.get_action_set({'action_set': 'v2'})
 builtin = next(i for i, a in enumerate(acts) if str(a) == 'builtin_ai')
 print('v2 action set size:', len(acts), '| builtin_ai index:', builtin)
 
-obs = env.reset()
+obs, _ = env.reset()
 for _ in range(400):
-    obs, reward, done, info = env.step(builtin)
-    if done:
+    obs, reward, terminated, truncated, info = env.step(builtin)
+    if terminated or truncated:
         break
 env.close()
 

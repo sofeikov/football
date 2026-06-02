@@ -14,9 +14,9 @@ jobs:
       matrix:
         # Windows wheels target Python 3.10 (x64): it is the newest Python with a
         # vcpkg manifest under third_party/gfootball_engine/vcpkg_manifests/, and
-        # the package supports 3.10-3.11. The old windows-2016 + Python 3.6-3.9
-        # entries were removed (that runner image is retired and those Pythons are
-        # end-of-life). Adding 3.11 here requires a py3.11 vcpkg manifest.
+        # the package supports 3.10+. The old windows-2016 + Python 3.6-3.9 entries
+        # were removed (that runner image is retired and those Pythons are
+        # end-of-life). Building for 3.11+ requires adding a matching vcpkg manifest.
         os: [windows-latest]
         python-version: [ '3.10' ]
         architecture: ['x64']

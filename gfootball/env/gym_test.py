@@ -17,7 +17,7 @@
 
 import unittest
 
-import gym
+import gymnasium as gym
 from absl.testing import parameterized
 
 
@@ -31,7 +31,7 @@ class GymTest(parameterized.TestCase):
                      stacked=True, rewards=rewards)
       env.reset()
       for _ in range(10):
-        _, _, done, _ = env.step(env.action_space.sample())
+        _, _, done, _, _ = env.step(env.action_space.sample())
         if done:
           env.reset()
       env.close()

@@ -26,7 +26,7 @@ from gfootball.eval_server.proto import game_server_pb2_grpc
 from gfootball.eval_server.proto import master_pb2
 from gfootball.eval_server.proto import master_pb2_grpc
 import grpc
-import gym
+import gymnasium as gym
 import numpy as np
 
 
@@ -97,9 +97,12 @@ class RemoteFootballEnv(gym.Env):
         game_version=config.game_version, game_id=self._game_id,
         username=self._username, token=self._token, action=-1,
         model_name=self._model_name, action_list=action)
-    return self._get_env_result(request, 'Step')
+    ob, rew, done, info = self._get_env_result(request, 'Step')
+    # The remote server speaks the legacy 4-tuple API; adapt to gymnasium's
+    # 5-tuple (no time-limit truncation on the server side).
+    return ob, rew, done, False, info
 
-  def reset(self):
+  def reset(self, *, seed=None, options=None):
     if self._channel is not None:
       # Client surrenders in the current game and starts next one.
 
@@ -118,7 +121,7 @@ class RemoteFootballEnv(gym.Env):
     get_env_result_request = game_server_pb2.GetEnvResultRequest(
         game_version=config.game_version, game_id=self._game_id,
         username=self._username, token=self._token, model_name=self._model_name)
-    return self._get_env_result(get_env_result_request, 'GetEnvResult')[0]
+    return self._get_env_result(get_env_result_request, 'GetEnvResult')[0], {}
 
   def _reset_with_retries(self, request):
     time_to_sleep = 1
