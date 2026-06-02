@@ -33,8 +33,7 @@ from gfootball.env import constants
 from gfootball.env import football_action_set
 from gfootball.env import observation_processor
 import numpy as np
-import six.moves.cPickle
-from six.moves import range
+import pickle
 import timeit
 
 _unused_engines = []
@@ -388,8 +387,8 @@ class FootballEnvCore(object):
             self._env.state == GameState.game_done), (
                 'reset() must be called before get_state()')
     to_pickle['FootballEnvCore'] = self._state
-    pickle = six.moves.cPickle.dumps(to_pickle)
-    return self._env.get_state(pickle)
+    pickled = pickle.dumps(to_pickle)
+    return self._env.get_state(pickled)
 
   def set_state(self, state):
     assert (self._env.state == GameState.game_running or
@@ -397,7 +396,7 @@ class FootballEnvCore(object):
                 'reset() must be called before set_state()')
     res = self._env.set_state(state)
     assert self._retrieve_observation()
-    from_picle = six.moves.cPickle.loads(res)
+    from_picle = pickle.loads(res)
     self._state = from_picle['FootballEnvCore']
     if self._trace is None:
       self._trace = observation_processor.ObservationProcessor(self._config)

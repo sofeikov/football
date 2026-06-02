@@ -77,8 +77,6 @@ handled by the fixed `Dockerfile` and the commands above.
   their version specifiers). `pyproject.toml` pins this via `[build-system].requires`
   and `[tool.uv].build-constraint-dependencies`, so uv keeps its build environments
   pinned automatically (this replaces the old `PIP_CONSTRAINT` workaround).
-- **`ModuleNotFoundError: No module named 'six'`** — `six` is now a declared
-  dependency in `pyproject.toml`, so uv installs it alongside the package.
 - **Render hangs at ~0% CPU** — `xvfb-run` deadlocks in containers and the default
   display lacks GLX. Start `Xvfb` manually with `+extension GLX +render` and set
   `LIBGL_ALWAYS_SOFTWARE=1` (as in step 3).
