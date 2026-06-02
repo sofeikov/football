@@ -1,0 +1,23 @@
+"""Transcode every .avi under /out to .mp4 (MPEG-4) using OpenCV's bundled FFmpeg."""
+import cv2
+import glob
+import os
+
+avis = sorted(glob.glob('/out/**/*.avi', recursive=True))
+print('found', len(avis), 'avi files')
+for avi in avis:
+    mp4 = avi[:-4] + '.mp4'
+    cap = cv2.VideoCapture(avi)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 10.0
+    w, h = int(cap.get(3)), int(cap.get(4))
+    out = cv2.VideoWriter(mp4, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+    n = 0
+    while True:
+        ok, fr = cap.read()
+        if not ok:
+            break
+        out.write(fr)
+        n += 1
+    out.release()
+    cap.release()
+    print('  wrote %s  (%d frames, %d bytes)' % (mp4, n, os.path.getsize(mp4)))

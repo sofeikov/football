@@ -1,0 +1,38 @@
+"""Level 4: watch the engine's built-in AI play, rendered to video.
+
+Trick: with the 'v2' action set there is a `builtin_ai` action. Issuing it every
+frame delegates the controlled player back to the engine's own AI, so the whole
+match is bot-vs-bot. Run under xvfb:  xvfb-run -a python3 /demo/bots_video.py
+"""
+import os
+import numpy as np
+from gfootball.env import create_environment, football_action_set
+
+LOGDIR = '/out/bots'
+os.makedirs(LOGDIR, exist_ok=True)
+
+env = create_environment(
+    env_name='academy_3_vs_1_with_keeper',
+    representation='extracted',
+    render=True,
+    write_video=True,
+    write_full_episode_dumps=True,
+    dump_frequency=1,
+    logdir=LOGDIR,
+    other_config_options={'action_set': 'v2'},
+)
+
+acts = football_action_set.get_action_set({'action_set': 'v2'})
+builtin = next(i for i, a in enumerate(acts) if str(a) == 'builtin_ai')
+print('v2 action set size:', len(acts), '| builtin_ai index:', builtin)
+
+obs = env.reset()
+for _ in range(400):
+    obs, reward, done, info = env.step(builtin)
+    if done:
+        break
+env.close()
+
+print('Contents of', LOGDIR, ':')
+for f in sorted(os.listdir(LOGDIR)):
+    print('  ', f, os.path.getsize(os.path.join(LOGDIR, f)), 'bytes')

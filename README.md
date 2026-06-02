@@ -15,6 +15,76 @@ Useful links:
 We'd like to thank Bastiaan Konings Schuiling, who authored and open-sourced the original version of this game.
 
 
+## Run & render in Docker (headless — no GPU, no display)
+
+A self-contained tutorial for building the engine and **rendering a football
+match to video** on a machine with no GPU and no display (e.g. a remote server),
+without installing anything on the host. Everything runs in one Docker image.
+Helper scripts live in [`demo/`](demo/); run all commands from the repo root.
+
+> The repo `Dockerfile` has been fixed to build against modern tooling — see
+> [Troubleshooting](#troubleshooting-headless-docker) for the three issues it works around.
+
+**1. Build the engine image** (compiles the C++ engine; a few minutes):
+
+```shell
+docker build --build-arg DOCKER_BASE=ubuntu:20.04 . -t gfootball
+docker run --rm gfootball python3 -c "import gfootball_engine as g; print('engine OK:', hasattr(g,'GameEnv'))"
+```
+
+**2. Smoke-test the Gym loop** (headless, no graphics):
+
+```shell
+docker run --rm -v "$PWD/demo:/demo" gfootball python3 /demo/smoke_test.py
+# -> action_space Discrete(19), observation_space Box(115,), ... SMOKE OK
+```
+
+**3. Render a 3D match to video.** With no GPU we use Mesa software rendering on a
+virtual display. Two non-obvious requirements: the virtual display needs the GLX
+extension, and we start `Xvfb` manually (the `xvfb-run` wrapper hangs in containers):
+
+```shell
+mkdir -p demo/out
+docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 \
+  -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball \
+  bash -c 'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset >/tmp/x.log 2>&1 & \
+           export DISPLAY=:1; sleep 2; python3 /demo/render_video.py'
+# -> demo/out/video/episode_done_*.avi  (≈800x450, 10 fps) + a .dump trace
+```
+
+Other ready-made scripts (same wrapper): `demo/bots_video.py` renders the
+**built-in AI** playing; `demo/dump_repr.py` writes the raw observations
+(the 115-float vector + the 4-plane SMM minimap as PNGs, no rendering needed).
+
+**4. Get readable `.mp4` files.** Docker runs as root, so outputs are root-owned
+and `.avi`. This transcodes everything to `.mp4` and hands ownership back to you:
+
+```shell
+docker run --rm -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball bash -c "
+  python3 /demo/transcode.py
+  chown -R $(id -u):$(id -g) /out
+  chmod -R a+rX,u+w /out"
+# -> demo/out/**/*.mp4 (plays in VLC / mpv / any Linux player)
+```
+
+### Troubleshooting (headless Docker)
+
+These are real issues hit running this 2019-era project today; all are already
+handled by the fixed `Dockerfile` and the commands above.
+
+- **Build fails: `'extras_require' must be a dictionary whose values are strings…`** —
+  the pinned `gym==0.21.0` has an invalid version specifier that **setuptools ≥66**
+  rejects. Fixed by pinning `setuptools<66`/`wheel<0.40` *and* passing `PIP_CONSTRAINT`
+  so pip's isolated build env stays pinned.
+- **`ModuleNotFoundError: No module named 'six'`** — `six` is imported but not
+  declared as a dependency; the `Dockerfile` now installs it.
+- **Render hangs at ~0% CPU** — `xvfb-run` deadlocks in containers and the default
+  display lacks GLX. Start `Xvfb` manually with `+extension GLX +render` and set
+  `LIBGL_ALWAYS_SOFTWARE=1` (as in step 3).
+- **"You are not allowed to open the file"** — root-owned outputs; fix with the
+  `chown`/`chmod` step (step 4).
+
+
 ## Quick Start
 
 ### In colab
