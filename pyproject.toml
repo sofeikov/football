@@ -14,17 +14,20 @@ description = "Google Research Football - RL environment based on open-source ga
 readme = { text = "Please see [our GitHub page](https://github.com/google-research/football) for details.", content-type = "text/markdown" }
 license = { text = "Apache 2.0" }
 authors = [{ name = "Google LLC", email = "no-reply@google.com" }]
-# Upper bound is real, not cosmetic: gym<=0.21.0 only builds with setuptools<66,
-# and setuptools<66 fails to import on Python >=3.12 (pkgutil.ImpImporter was
-# removed). gym 0.21 ships no wheels, so it is always built from source.
-requires-python = ">=3.7,<3.12"
+# Supported range is bounded by gym (the binding legacy dependency): gym imports
+# the stdlib `distutils`, removed in Python 3.12 (PEP 632), so we cap at <3.12;
+# 3.7-3.9 are end-of-life, so the floor is 3.10.
+requires-python = ">=3.10,<3.12"
 keywords = ["gfootball", "reinforcement-learning", "python", "machine learning"]
 dependencies = [
     "pygame>=1.9.6",
     "opencv-python",
     "psutil",
     "numpy",
-    "gym<=0.21.0",
+    # gym 0.18-0.21 have a malformed `extras_require` that modern setuptools
+    # rejects, so 0.17.3 is the newest version that builds. (gym is abandoned;
+    # migrating to gymnasium would lift both this pin and the <3.12 cap above.)
+    "gym<=0.17.3",
     "absl-py",
     "wheel",
 ]
@@ -33,16 +36,7 @@ dependencies = [
 Homepage = "https://github.com/google-research/football"
 
 [build-system]
-# gym==0.21.0 (a dependency) and this project's own metadata only build cleanly
-# with setuptools<66 (newer setuptools rejects gym's legacy version specifiers).
 # psutil is a genuine *build*-time dependency: gfootball/build_game_engine.sh
 # imports it to size the C++ compile parallelism.
-requires = ["setuptools<66", "wheel<0.40", "psutil"]
+requires = ["setuptools", "wheel", "psutil"]
 build-backend = "setuptools.build_meta"
-
-[tool.uv]
-# Constrain the *isolated build environments* uv creates for source
-# dependencies (notably gym 0.21, which ships only an sdist) so they don't
-# pull a newer setuptools and fail. This replaces the previous PIP_CONSTRAINT
-# environment-variable workaround.
-build-constraint-dependencies = ["setuptools<66", "wheel<0.40"]

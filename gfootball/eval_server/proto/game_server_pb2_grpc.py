@@ -18,7 +18,7 @@ import grpc
 from gfootball.eval_server.proto import game_server_pb2 as gfootball_dot_eval__server_dot_proto_dot_game__server__pb2
 
 
-class GameServerStub(object):
+class GameServerStub:
   # missing associated documentation comment in .proto file
   pass
 
@@ -50,7 +50,7 @@ class GameServerStub(object):
         )
 
 
-class GameServerServicer(object):
+class GameServerServicer:
   # missing associated documentation comment in .proto file
   pass
 

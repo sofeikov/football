@@ -87,7 +87,7 @@ def _load_variables(load_path, sess, prefix='', remove_prefix=True):
   sess.run(restores)
 
 
-class ObservationStacker(object):
+class ObservationStacker:
   """Utility class that produces stacked observations."""
 
   def __init__(self, stacking):
@@ -106,7 +106,7 @@ class ObservationStacker(object):
     self._data = []
 
 
-class DummyEnv(object):
+class DummyEnv:
   # We need env object to pass to build_policy, however real environment
   # is not there yet.
 

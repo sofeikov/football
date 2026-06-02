@@ -12,58 +12,38 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Windows wheels target Python 3.10 (x64): it is the newest Python with a
+        # vcpkg manifest under third_party/gfootball_engine/vcpkg_manifests/, and
+        # the package supports 3.10-3.11. The old windows-2016 + Python 3.6-3.9
+        # entries were removed (that runner image is retired and those Pythons are
+        # end-of-life). Adding 3.11 here requires a py3.11 vcpkg manifest.
         os: [windows-latest]
-        python-version: [ '3.9', '3.10' ]
-        architecture: ['x86', 'x64']
-        include:
-          - os: windows-2016
-            python-version: '3.6'
-            architecture: 'x86'
-            experimental: true
-          - os: windows-2016
-            python-version: '3.6'
-            architecture: 'x64'
-            experimental: true
-          - os: windows-2016
-            python-version: '3.7'
-            architecture: 'x86'
-            experimental: true
-          - os: windows-2016
-            python-version: '3.7'
-            architecture: 'x64'
-            experimental: true
-          - os: windows-2016
-            python-version: '3.8'
-            architecture: 'x86'
-            experimental: true
-          - os: windows-2016
-            python-version: '3.8'
-            architecture: 'x64'
-            experimental: true
+        python-version: [ '3.10' ]
+        architecture: ['x64']
 
     env:
       VCPKG_ROOT: "${{ github.workspace }}/vcpkg"
 
     steps:
     - name: Check out football repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         path: football
 
     - name: Set up Python
-      uses: actions/setup-python@v2
+      uses: actions/setup-python@v5
       with:
         python-version: ${{ matrix.python-version }}
         architecture: ${{ matrix.architecture }}
 
-    # uv replaces pip; build dependencies (setuptools<66, wheel<0.40, psutil)
-    # come from pyproject.toml's [build-system].requires during `uv build`,
-    # and runtime dependencies are pulled when the built wheel is installed.
+    # uv replaces pip; build dependencies (setuptools, wheel, psutil) come from
+    # pyproject.toml's [build-system].requires during `uv build`, and runtime
+    # dependencies are pulled when the built wheel is installed.
     - name: Set up uv
       uses: astral-sh/setup-uv@v5
 
     - name: Checkout vcpkg
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
       with:
         repository: microsoft/vcpkg
         ref: b18b17865cfb6bd24620a00f30691be6775abb96
@@ -72,7 +52,7 @@ jobs:
 
      # Uncomment to speed up building by caching C++ dependencies. Requires `uv build --wheel` in the next step.
 #    - name: Restore vcpkg_installed cache
-#      uses: actions/cache@v2
+#      uses: actions/cache@v4
 #      with:
 #        path: ${{ github.workspace }}/football/third_party/gfootball_engine/build_win/vcpkg_installed
 #        key: vcpkg-${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.architecture }}-${{ hashFiles('football/third_party/gfootball_engine/vcpkg_manifests/py3*/vcpkg.json') }}
@@ -99,7 +79,7 @@ jobs:
       shell: cmd
       working-directory: football
 
-    - uses: actions/upload-artifact@v2
+    - uses: actions/upload-artifact@v4
       with:
         name: windows-wheel-py-${{ matrix.python-version }}-${{ matrix.architecture }}
         path: ${{ github.workspace }}/football/dist/*.whl
@@ -110,7 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Check out football repository
-      uses: actions/checkout@v2
+      uses: actions/checkout@v4
 
     - name: Set up uv
       uses: astral-sh/setup-uv@v5
@@ -120,7 +100,7 @@ jobs:
       run: uv build --sdist
 
     - name: Download artifacts
-      uses: actions/download-artifact@v2
+      uses: actions/download-artifact@v4
       with:
         path: ${{ github.workspace }}/artifacts
 

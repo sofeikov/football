@@ -15,10 +15,6 @@
 
 """Script allowing to play the game by multiple players."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from absl import app
 from absl import flags
 from absl import logging

@@ -34,7 +34,7 @@ CONNECTION_TRIALS = 20
 
 
 # This config is needed in order to run various env wrappers.
-class FakeConfig(object):
+class FakeConfig:
   """An immitation of Config with the set of fields necessary to run wrappers.
   """
 

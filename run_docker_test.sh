@@ -1,6 +1,6 @@
 #!/bin/bash
 set -e
-docker build --build-arg DOCKER_BASE=ubuntu:20.04 . -t gfootball_docker_test
+docker build --build-arg DOCKER_BASE=ubuntu:22.04 . -t gfootball_docker_test
 docker run --gpus all -v /tmp/.X11-unix:/tmp/.X11-unix:rw --entrypoint bash -it gfootball_docker_test -c 'set -e; for x in `find gfootball/env -name *_test.py`; do UNITTEST_IN_DOCKER=1 PYTHONPATH=/ python3 $x; done'
 
 docker build --build-arg DOCKER_BASE=ubuntu:18.04 . -t gfootball_docker_test -f Dockerfile_examples

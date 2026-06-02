@@ -12,13 +12,11 @@ RUN apt-get update && apt-get --no-install-recommends install -yq git cmake buil
 # uv binary from its official image instead of installing python3-pip.
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# Pin the build toolchain in the system environment and provide psutil, which
-# gfootball/build_game_engine.sh imports to size compile parallelism. Installing
-# these up front lets the package build with --no-build-isolation, so the C++
-# compile step and the setuptools backend share one interpreter (this replaces
-# the old PIP_CONSTRAINT workaround). setuptools<66 is required to build gym's
-# legacy sdist.
-RUN uv pip install --system --break-system-packages "setuptools<66" "wheel<0.40" psutil
+# Provide the build toolchain + psutil (gfootball/build_game_engine.sh imports
+# psutil to size compile parallelism) in the system environment up front, so the
+# package builds with --no-build-isolation: the C++ compile step and the
+# setuptools backend then share one interpreter.
+RUN uv pip install --system --break-system-packages setuptools wheel psutil
 
 COPY . /gfootball
 # six and every other runtime dependency come from pyproject.toml.

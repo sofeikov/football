@@ -15,10 +15,6 @@
 
 """Allows different types of players to play against each other."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import copy
 import importlib
 from absl import logging

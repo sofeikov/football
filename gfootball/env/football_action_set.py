@@ -18,15 +18,11 @@
 # ***** List of core actions *****
 # Only add new ones, do not reorder so the numbering do not change.
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from gfootball_engine import e_BackendAction
 import numpy
 
 
-class CoreAction(object):
+class CoreAction:
 
   def __init__(self, backend_action, name, sticky=False, directional=False):
     self._backend_action = backend_action

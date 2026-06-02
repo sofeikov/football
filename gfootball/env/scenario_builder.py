@@ -46,7 +46,7 @@ def all_scenarios():
   return scenarios
 
 
-class Scenario(object):
+class Scenario:
 
   def __init__(self, config):
     # Game config controls C++ engine and is derived from the main config.

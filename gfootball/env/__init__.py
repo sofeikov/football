@@ -14,10 +14,6 @@
 
 """GFootball Environment."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from gfootball.env import config
 from gfootball.env import football_env
 from gfootball.env import observation_preprocessing

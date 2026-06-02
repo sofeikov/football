@@ -18,7 +18,7 @@ import grpc
 from gfootball.eval_server.proto import master_pb2 as gfootball_dot_eval__server_dot_proto_dot_master__pb2
 
 
-class MasterStub(object):
+class MasterStub:
   # missing associated documentation comment in .proto file
   pass
 
@@ -35,7 +35,7 @@ class MasterStub(object):
         )
 
 
-class MasterServicer(object):
+class MasterServicer:
   # missing associated documentation comment in .proto file
   pass
 

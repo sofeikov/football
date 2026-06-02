@@ -15,8 +15,6 @@
 
 """Important environment constants."""
 
-from __future__ import print_function
-
 # How many physics steps game engine does per second.
 PHYSICS_STEPS_PER_SECOND = 100
 

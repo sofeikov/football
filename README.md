@@ -28,7 +28,7 @@ Helper scripts live in [`demo/`](demo/); run all commands from the repo root.
 **1. Build the engine image** (compiles the C++ engine; a few minutes):
 
 ```shell
-docker build --build-arg DOCKER_BASE=ubuntu:20.04 . -t gfootball
+docker build --build-arg DOCKER_BASE=ubuntu:22.04 . -t gfootball
 docker run --rm gfootball python3 -c "import gfootball_engine as g; print('engine OK:', hasattr(g,'GameEnv'))"
 ```
 
@@ -73,10 +73,11 @@ These are real issues hit running this 2019-era project today; all are already
 handled by the fixed `Dockerfile` and the commands above.
 
 - **Build fails: `'extras_require' must be a dictionary whose values are strings…`** —
-  legacy `gym` sdists only build with **setuptools<66** (newer setuptools rejects
-  their version specifiers). `pyproject.toml` pins this via `[build-system].requires`
-  and `[tool.uv].build-constraint-dependencies`, so uv keeps its build environments
-  pinned automatically (this replaces the old `PIP_CONSTRAINT` workaround).
+  `gym` 0.18–0.21 ship a malformed `extras_require` that modern setuptools rejects,
+  so `pyproject.toml` pins `gym<=0.17.3` (the newest version that still builds).
+  `gym` is abandoned; migrating to `gymnasium` would lift this pin (and the
+  `requires-python < 3.12` cap, which exists because `gym` needs the stdlib
+  `distutils` that Python 3.12 removed).
 - **Render hangs at ~0% CPU** — `xvfb-run` deadlocks in containers and the default
   display lacks GLX. Start `Xvfb` manually with `+extension GLX +render` and set
   `LIBGL_ALWAYS_SOFTWARE=1` (as in step 3).

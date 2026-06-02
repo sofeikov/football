@@ -15,8 +15,6 @@
 
 """Config loader."""
 
-from __future__ import print_function
-
 import copy
 import tempfile
 import os
@@ -80,7 +78,7 @@ def get_agent_number_of_players(players):
               if player.startswith('agent')])
 
 
-class Config(object):
+class Config:
 
   def __init__(self, values=None):
     self._values = {

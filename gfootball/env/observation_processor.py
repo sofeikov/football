@@ -15,10 +15,6 @@
 
 """Observation processor, providing multiple support methods for analyzing observations."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import collections
 import datetime
 import os
@@ -45,7 +41,7 @@ except ImportError:
   import cv2
 
 
-class DumpConfig(object):
+class DumpConfig:
 
   def __init__(self,
                max_count=1,
@@ -62,7 +58,7 @@ class DumpConfig(object):
     self._min_frequency = min_frequency
 
 
-class TextWriter(object):
+class TextWriter:
 
   def __init__(self, frame, x, y=0, field_coords=False, color=(255, 255, 255)):
     self._frame = frame
@@ -197,7 +193,7 @@ def softmax(x):
   return np.exp(x) / np.sum(np.exp(x), axis=0)
 
 
-class ActiveDump(object):
+class ActiveDump:
 
   def __init__(self,
                name,
@@ -360,7 +356,7 @@ class ActiveDump(object):
     return dump_info
 
 
-class ObservationState(object):
+class ObservationState:
 
   def __init__(self, trace):
     # Observations
@@ -398,7 +394,7 @@ class ObservationState(object):
     self._additional_frames.append(frame)
 
 
-class ObservationProcessor(object):
+class ObservationProcessor:
 
   def __init__(self, config):
     # Const. configuration

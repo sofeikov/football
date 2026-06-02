@@ -21,10 +21,6 @@ is to rotate the observation by 180 degrees and pass this representation
 to the agent.
 """
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from gfootball.env import football_action_set
 
 import numpy as np

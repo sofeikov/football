@@ -13,9 +13,9 @@ RUN apt-get update && apt-get --no-install-recommends install -yq git cmake buil
 # uv binary from its official image instead of installing python3-pip.
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-# Pin the build toolchain and provide psutil (imported by build_game_engine.sh)
+# Provide the build toolchain and psutil (imported by build_game_engine.sh)
 # so the engine builds without build isolation, sharing one interpreter.
-RUN uv pip install --system --break-system-packages "setuptools<66" "wheel<0.40" psutil
+RUN uv pip install --system --break-system-packages setuptools wheel psutil
 RUN uv pip install --system --break-system-packages --no-cache dm-sonnet==1.*
 RUN uv pip list | grep 'tensorflow ' || uv pip install --system --break-system-packages --no-cache tensorflow==1.15.*
 

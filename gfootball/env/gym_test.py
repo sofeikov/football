@@ -15,10 +15,6 @@
 
 """GFootball environment using OpenAI Gym test."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import unittest
 
 import gym

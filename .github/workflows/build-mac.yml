@@ -17,23 +17,26 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ macos-10.15, macos-latest ]
+        os: [ macos-latest ]
     steps:
       - name: Check out football repository
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
+      # The package supports Python 3.10-3.11 (see requires-python's <3.12 cap),
+      # so pin python@3.11. NOTE: boost-python3 must be compiled against the same
+      # interpreter; if brew's default boost-python3 targets a different Python,
+      # boost-python has to be built for 3.11 (not validated in this repo).
       - name: Install brew dependencies
-        run: brew install python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
+        run: brew install python@3.11 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
-      # boost-python3 is compiled against the brew python, so the engine must be
-      # built without isolation against that same interpreter. --no-build-isolation
+      # Build without isolation against that same interpreter; --no-build-isolation
       # skips pyproject.toml's [build-system].requires, so install the build deps
-      # (setuptools<66, wheel<0.40, psutil) into the brew python explicitly.
+      # (setuptools, wheel, psutil) into python@3.11 explicitly.
       - name: Install build dependencies
-        run: uv pip install --python python3 --system --break-system-packages "setuptools<66" "wheel<0.40" psutil
+        run: uv pip install --python python3.11 --system --break-system-packages setuptools wheel psutil
 
       - name: Build package
-        run: uv build --python python3 --no-build-isolation --wheel
+        run: uv build --python python3.11 --no-build-isolation --wheel

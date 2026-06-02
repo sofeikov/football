@@ -15,10 +15,6 @@
 
 """Set of functions used by command line scripts."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from gfootball.env import config
 from gfootball.env import football_action_set
 from gfootball.env import football_env
@@ -30,7 +26,7 @@ import os
 import tempfile
 
 
-class ScriptHelpers(object):
+class ScriptHelpers:
   """Set of methods used by command line scripts."""
 
   def __init__(self):

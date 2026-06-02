@@ -14,10 +14,6 @@
 
 
 """Sample bot player."""
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from gfootball.env import football_action_set
 from gfootball.env import player_base
 import numpy as np

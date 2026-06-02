@@ -15,10 +15,6 @@
 
 """Football environment as close as possible to a GYM environment."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 from absl import logging
 
 import copy
@@ -47,7 +43,7 @@ except ImportError:
 
 
 
-class EnvState(object):
+class EnvState:
 
   def __init__(self):
     self.previous_score_diff = 0
@@ -55,7 +51,7 @@ class EnvState(object):
     self.prev_ball_owned_team = -1
 
 
-class FootballEnvCore(object):
+class FootballEnvCore:
 
   def __init__(self, config):
     global _unused_engines

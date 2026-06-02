@@ -16,7 +16,7 @@
 """Base player class."""
 
 
-class PlayerBase(object):
+class PlayerBase:
   """Base player class."""
 
   def __init__(self, player_config=None):

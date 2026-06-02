@@ -15,10 +15,6 @@
 
 """Environment that can be used with OpenAI Baselines."""
 
-from __future__ import absolute_import
-from __future__ import division
-from __future__ import print_function
-
 import collections
 import cv2
 from gfootball.env import football_action_set
