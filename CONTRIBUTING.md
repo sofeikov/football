@@ -5,7 +5,7 @@
 * Please tag your issue with `bug`, `feature request`, or `question` to help us
   effectively respond.
 * Please include the versions of TensorFlow and Tensor2Tensor you are running
-  (run `pip list | grep tensor`)
+  (run `uv pip list | grep tensor`)
 * Please provide the command line you ran as well as the log output.
 
 # Pull Requests

@@ -15,7 +15,9 @@ Install prerequisites:
 - [CMake](https://cmake.org/download/),
 - [Visual Studio 2019 Community Edition](https://visualstudio.microsoft.com/downloads/) (make sure to
   select "Desktop development with C++" component),
-- [Python 3](https://www.python.org/downloads/).
+- [Python 3](https://www.python.org/downloads/),
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) (install with
+  `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`).
 
 Finally, install [vcpkg](https://github.com/microsoft/vcpkg) by following a
   [Quick Start Guide](https://github.com/microsoft/vcpkg#quick-start-windows) or simply by creating a directory,
@@ -42,17 +44,14 @@ cd football
 :: Set VCPKG_ROOT environment variable that points to vcpkg installation
 set VCPKG_ROOT=C:\dev\vcpkg\
 
-:: Create and activate virtual environment
-python -m venv football-env
+:: Create and activate virtual environment with uv
+uv venv football-env
 football-env\Scripts\activate.bat
 :: For PowerShell users: football-env\Scripts\activate.ps1
 
-:: Upgrade pip and install additional packages
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install psutil
-
-:: Run the installation. It installs vcpkg dependencies and compiles the engine
-python -m pip install .
+:: Run the installation. uv installs the build and runtime dependencies from
+:: pyproject.toml, downloads vcpkg packages and compiles the engine.
+uv pip install .
 ```
 
 
@@ -62,10 +61,7 @@ python -m pip install .
 First, install [brew](https://brew.sh/). It should automatically download Command Line Tools.
 Next, install the required packages:
 ```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
-
-python3 -m pip install --upgrade pip setuptools wheel
-python3 -m pip install psutil
+brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3 uv
 ```
 Clone the repository and navigate to the directory:
 ```shell
@@ -88,7 +84,7 @@ that was used to build `boost-python3` (`3.9` as of February 2022).
 Use [virtual environment](https://docs.python.org/3/tutorial/venv.html) to avoid messing up with global dependencies:
 
 ```shell
-python3 -m venv football-env
+uv venv football-env
 source football-env/bin/activate
 ```
 If you decide to use `conda` environment, use the following commands instead:
@@ -98,16 +94,11 @@ conda create --name football-env python=3.9 -y
 conda activate football-env
 ```
 
-Upgrade `pip`, `setuptools`, `wheel` and install `psutil` inside the virtual environment:
-```shell
-python3 -m pip install --upgrade pip setuptools wheel
-python3 -m pip install psutil
-```
-
-Finally, build the game environment:
+Finally, build the game environment (uv installs the build and runtime
+dependencies from pyproject.toml and compiles the engine):
 
 ```shell
-python3 -m pip install .
+uv pip install .
 ```
 
 
@@ -117,10 +108,10 @@ Install required packages:
 ```shell
 sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
 libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
-libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3-pip
+libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3
 
-python3 -m pip install --upgrade pip setuptools wheel
-python3 -m pip install psutil
+# Install uv:
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 Clone the repository and navigate to the directory:
@@ -132,17 +123,15 @@ cd football
 Use [virtual environment](https://docs.python.org/3/tutorial/venv.html) to avoid messing up with global dependencies:
 
 ```shell
-python3 -m venv football-env
+uv venv football-env
 source football-env/bin/activate
-# update pip and setuptools
-python3 -m pip install --upgrade pip setuptools wheel
-python3 -m pip install psutil
 ```
 
-Finally, build the game environment:
+Finally, build the game environment (uv installs the build and runtime
+dependencies from pyproject.toml and compiles the engine):
 
 ```shell
-python3 -m pip install .
+uv pip install .
 ```
 
 ## Development mode
@@ -152,7 +141,7 @@ in the [development](https://packaging.python.org/guides/distributing-packages-u
 (aka editable) mode by running:
 
 ```shell
-python3 -m pip install -e .
+uv pip install -e .
 ```
 
 In such case, Python source files can be edited in-place without reinstallation,

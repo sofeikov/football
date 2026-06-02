@@ -7,13 +7,19 @@ RUN apt-get update && apt-get --no-install-recommends install -yq git cmake buil
   libgl1-mesa-dev libsdl2-dev \
   libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
   libdirectfb-dev libst-dev mesa-utils xvfb x11vnc \
-  python3-pip
+  python3 python3-dev
 
-RUN python3 -m pip install --upgrade pip setuptools wheel
-RUN python3 -m pip install --no-cache-dir psutil dm-sonnet==1.*
-RUN python3 -m pip list | grep 'tensorflow ' || python3 -m pip install --no-cache-dir tensorflow==1.15.*
+# This project is managed with uv; there is no pip or requirements.txt. Copy the
+# uv binary from its official image instead of installing python3-pip.
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 
-RUN python3 -m pip install --no-cache-dir git+https://github.com/openai/baselines.git@master
+# Pin the build toolchain and provide psutil (imported by build_game_engine.sh)
+# so the engine builds without build isolation, sharing one interpreter.
+RUN uv pip install --system --break-system-packages "setuptools<66" "wheel<0.40" psutil
+RUN uv pip install --system --break-system-packages --no-cache dm-sonnet==1.*
+RUN uv pip list | grep 'tensorflow ' || uv pip install --system --break-system-packages --no-cache tensorflow==1.15.*
+
+RUN uv pip install --system --break-system-packages --no-cache "git+https://github.com/openai/baselines.git@master"
 COPY . /gfootball
-RUN cd /gfootball && python3 -m pip install .
+RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation .
 WORKDIR '/gfootball'

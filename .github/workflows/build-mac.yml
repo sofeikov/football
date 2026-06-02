@@ -25,10 +25,15 @@ jobs:
       - name: Install brew dependencies
         run: brew install python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
 
-      - name: Upgrade pip and install dependencies
-        run: |
-          python3 -m pip install --upgrade pip setuptools wheel build psutil
-          python3 -m pip install -r requirements.txt
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      # boost-python3 is compiled against the brew python, so the engine must be
+      # built without isolation against that same interpreter. --no-build-isolation
+      # skips pyproject.toml's [build-system].requires, so install the build deps
+      # (setuptools<66, wheel<0.40, psutil) into the brew python explicitly.
+      - name: Install build dependencies
+        run: uv pip install --python python3 --system --break-system-packages "setuptools<66" "wheel<0.40" psutil
 
       - name: Build package
-        run: python3 -m build --no-isolation --wheel
+        run: uv build --python python3 --no-build-isolation --wheel

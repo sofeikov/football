@@ -73,11 +73,12 @@ These are real issues hit running this 2019-era project today; all are already
 handled by the fixed `Dockerfile` and the commands above.
 
 - **Build fails: `'extras_require' must be a dictionary whose values are strings…`** —
-  the pinned `gym==0.21.0` has an invalid version specifier that **setuptools ≥66**
-  rejects. Fixed by pinning `setuptools<66`/`wheel<0.40` *and* passing `PIP_CONSTRAINT`
-  so pip's isolated build env stays pinned.
-- **`ModuleNotFoundError: No module named 'six'`** — `six` is imported but not
-  declared as a dependency; the `Dockerfile` now installs it.
+  legacy `gym` sdists only build with **setuptools<66** (newer setuptools rejects
+  their version specifiers). `pyproject.toml` pins this via `[build-system].requires`
+  and `[tool.uv].build-constraint-dependencies`, so uv keeps its build environments
+  pinned automatically (this replaces the old `PIP_CONSTRAINT` workaround).
+- **`ModuleNotFoundError: No module named 'six'`** — `six` is now a declared
+  dependency in `pyproject.toml`, so uv installs it alongside the package.
 - **Render hangs at ~0% CPU** — `xvfb-run` deadlocks in containers and the default
   display lacks GLX. Start `Xvfb` manually with `+extension GLX +render` and set
   `LIBGL_ALWAYS_SOFTWARE=1` (as in step 3).
@@ -100,39 +101,49 @@ Instructions are available [here](gfootball/doc/docker.md).
 
 ### On your computer
 
+This project is managed with [uv](https://docs.astral.sh/uv/) — there is no
+`pip` or `requirements.txt`. Dependencies and the build toolchain are declared
+in `pyproject.toml`, and uv handles everything else.
+
 #### 1. Install required packages
 #### Linux
 ```shell
 sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
 libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
-libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3-pip
+libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3
 
-python3 -m pip install --upgrade pip setuptools psutil wheel
+# Install uv:
+curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
 #### macOS
 First install [brew](https://brew.sh/). It should automatically install Command Line Tools.
-Next install required packages:
+Next install required packages (uv is available from brew):
 
 ```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
-
-python3 -m pip install --upgrade pip setuptools psutil wheel
+brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3 uv
 ```
 
 
 #### Windows
 Install [Git](https://git-scm.com/download/win) and [Python 3](https://www.python.org/downloads/).
-Update pip in the Command Line (here and for the **next steps** type `python` instead of `python3`)
+Install uv in the Command Line (here and for the **next steps** type `python` instead of `python3`):
 ```commandline
-python -m pip install --upgrade pip setuptools psutil wheel
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
 ```
 
 
 #### 2. Install GFootball
+
+Create and activate a virtual environment with uv:
+```shell
+uv venv
+source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
+
 #### Option a. From PyPi package (recommended)
 ```shell
-python3 -m pip install gfootball
+uv pip install gfootball
 ```
 
 #### Option b. Installing from sources using GitHub repository 
@@ -144,17 +155,10 @@ git clone https://github.com/google-research/football.git
 cd football
 ```
 
-Optionally you can use [virtual environment](https://docs.python.org/3/tutorial/venv.html):
-
-```shell
-python3 -m venv football-env
-source football-env/bin/activate
-```
-
 Next, build the game engine and install dependencies:
 
 ```shell
-python3 -m pip install .
+uv pip install .
 ```
 This command can run for a couple of minutes, as it compiles the C++ environment in the background.
 If you face any problems, first check [Compiling Engine](gfootball/doc/compile_engine.md) documentation and search GitHub issues.
@@ -186,15 +190,15 @@ To quit the game press Ctrl+C in the terminal.
 ## Training agents to play GRF
 
 ### Run training
-In order to run TF training, you need to install additional dependencies
+In order to run TF training, you need to install additional dependencies into
+your active environment with uv:
 
-- Update PIP, so that tensorflow 1.15 is available: `python3 -m pip install --upgrade pip setuptools wheel`
-- TensorFlow: `python3 -m pip install tensorflow==1.15.*` or
-  `python3 -m pip install tensorflow-gpu==1.15.*`, depending on whether you want CPU or
+- TensorFlow: `uv pip install tensorflow==1.15.*` or
+  `uv pip install tensorflow-gpu==1.15.*`, depending on whether you want CPU or
   GPU version;
-- Sonnet and psutil: `python3 -m pip install dm-sonnet==1.* psutil`;
+- Sonnet and psutil: `uv pip install dm-sonnet==1.* psutil`;
 - OpenAI Baselines:
-  `python3 -m pip install git+https://github.com/openai/baselines.git@master`.
+  `uv pip install "git+https://github.com/openai/baselines.git@master"`.
 
 Then:
 

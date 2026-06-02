@@ -56,12 +56,11 @@ jobs:
         python-version: ${{ matrix.python-version }}
         architecture: ${{ matrix.architecture }}
 
-    - name: Upgrade pip and install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        python -m pip install -U build setuptools psutil wheel
-        python -m pip install -r requirements.txt
-      working-directory: football
+    # uv replaces pip; build dependencies (setuptools<66, wheel<0.40, psutil)
+    # come from pyproject.toml's [build-system].requires during `uv build`,
+    # and runtime dependencies are pulled when the built wheel is installed.
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
 
     - name: Checkout vcpkg
       uses: actions/checkout@v2
@@ -71,7 +70,7 @@ jobs:
         path: vcpkg
         fetch-depth: 0
 
-     # Uncomment to speed up building by caching C++ dependencies. Requires `python -m build --wheel` in the next step.
+     # Uncomment to speed up building by caching C++ dependencies. Requires `uv build --wheel` in the next step.
 #    - name: Restore vcpkg_installed cache
 #      uses: actions/cache@v2
 #      with:
@@ -79,18 +78,18 @@ jobs:
 #        key: vcpkg-${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.architecture }}-${{ hashFiles('football/third_party/gfootball_engine/vcpkg_manifests/py3*/vcpkg.json') }}
 
     - name: Build package
-      # `python -m build` without any arguments is used to check if the wheel can be built from source (sdist):
+      # `uv build` (sdist, then wheel from that sdist) is used to check if the wheel can be built from source:
       #  the tool copies source code to the random temp directory, and proceeds with building.
       #  Doing so insures that MANIFEST.in contains all the required files to build engine from source.
       #  The downside is that we can't cache vcpkg_installed packages, since they'll be located in the random temp directory.
       #  It increases workflow running time from ~15 minutes to ~40 minutes. On the other hand, cache is valid only for 7 days,
       #  and releases are coming not so often anyway.
-      # To build in-place and take advantage of vcpkg_installed cache use `python -m build --wheel` instead.
-      run: python -m build
+      # To build in-place and take advantage of vcpkg_installed cache use `uv build --wheel` instead.
+      run: uv build --python python
       working-directory: football
 
     - name: Install the package using the wheel
-      run: python -m pip install gfootball --no-index --find-links=dist
+      run: uv pip install --system --python python --no-index --find-links=dist gfootball
       working-directory: football
 
     - name: Run the tests
@@ -113,16 +112,12 @@ jobs:
     - name: Check out football repository
       uses: actions/checkout@v2
 
-    - name: Set up Python
-      uses: actions/setup-python@v2
-      with:
-        python-version: '3.x'
+    - name: Set up uv
+      uses: astral-sh/setup-uv@v5
 
-    - name: Install dependencies
-      run: python -m pip install --upgrade pip setuptools wheel psutil build
-
+    # Build dependencies come from pyproject.toml's [build-system].requires.
     - name: Build sdist
-      run: python -m build --sdist
+      run: uv build --sdist
 
     - name: Download artifacts
       uses: actions/download-artifact@v2

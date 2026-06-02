@@ -12,7 +12,14 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Install Google Research Football."""
+"""Build script for Google Research Football.
+
+Project metadata and dependencies live in pyproject.toml (the PEP 621
+``[project]`` table). This file exists only to compile the native C++ engine:
+a custom ``build_ext`` command class cannot be expressed in pyproject.toml, so
+the setuptools backend invokes the logic below during ``uv pip install``/
+``uv build``.
+"""
 
 import os
 import sys
@@ -46,7 +53,7 @@ class CustomBuild(build_ext):
     if os.path.exists(self.build_lib):
       dest_dir = os.path.join(self.build_lib, 'gfootball_engine')
     else:
-      # For the development install (pip install -e .)
+      # For the development install (uv pip install -e .)
       # gfootball_engine module has to be located in the project root directory.
       dest_dir = "gfootball_engine"
       if not os.path.exists(dest_dir):
@@ -88,7 +95,7 @@ class CustomBuild(build_ext):
     if os.path.exists(self.build_lib):
       dest_dir = os.path.join(self.build_lib, 'gfootball_engine')
     else:
-      # For the development install (pip install -e .)
+      # For the development install (uv pip install -e .)
       # gfootball_engine module has to be located in the project root directory.
       dest_dir = "gfootball_engine"
       if not os.path.exists(dest_dir):
@@ -135,13 +142,13 @@ def copy_fonts(dest_dir):
 def process_develop_setup():
   """
   Clean up (if necessary) some directories before or after running
-  setup in development (a.k.a. editable) mode (`pip install -e .`).
+  setup in development (a.k.a. editable) mode (`uv pip install -e .`).
   """
   if 'develop' in sys.argv and os.path.exists('build'):
     # Remove `build` directory created by a regular installation
     shutil.rmtree('build')
   elif 'develop' not in sys.argv and os.path.exists('gfootball_engine'):
-    # If `pip install .` is called after development mode,
+    # If `uv pip install .` is called after development mode,
     # remove the 'fonts' directory copied by a `develop` setup
     copied_fonts = 'third_party/gfootball_engine/fonts'
     if os.path.exists(copied_fonts):
@@ -165,32 +172,14 @@ def process_develop_setup():
 process_develop_setup()
 packages = find_packages() + find_packages('third_party')
 
+# Name, version, dependencies and other metadata are declared in pyproject.toml.
+# Only build-specific configuration that pyproject.toml cannot express lives
+# here: package discovery (which spans the project root and third_party/) and
+# the custom C++ engine build.
 setup(
-    name='gfootball',
-    version='2.10.3',
-    description=('Google Research Football - RL environment based on '
-                 'open-source game Gameplay Football'),
-    long_description=('Please see [our GitHub page](https://github.com/google-research/football) '
-                      'for details.'),
-    long_description_content_type='text/markdown',
-    author='Google LLC',
-    author_email='no-reply@google.com',
-    url='https://github.com/google-research/football',
-    license='Apache 2.0',
     packages=packages,
     package_dir={'gfootball_engine': 'third_party/gfootball_engine'},
-    # If you change the requirements here please don't forget to change the requirements.txt too
-    install_requires=[
-        'pygame>=1.9.6',
-        'opencv-python',
-        'psutil',
-        'numpy',
-        'gym<=0.21.0',
-        'absl-py',
-        'wheel',
-    ],
     include_package_data=True,
-    keywords='gfootball reinforcement-learning python machine learning',
     ext_modules=[CMakeExtension('brainball_cpp_engine')],
     cmdclass={'build_ext': CustomBuild},
 )
