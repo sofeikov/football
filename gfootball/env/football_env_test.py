@@ -728,6 +728,37 @@ class FootballEnvTest(parameterized.TestCase):
     self.compare_observations(obs, obs_)
     self.assertEqual(state, state_)
 
+  def test_set_state_with_incorrect_data(self):
+    """Incorrect data raises a ValueError and does not change the game."""
+
+    def make_env(level, players='agent:left_players=1'):
+      env = football_env.FootballEnv(
+          config.Config({'level': level, 'players': [players]}))
+      env.reset(seed=1)
+      return env
+
+    env = make_env('academy_empty_goal_close')
+    state = env.get_state()
+    middle = len(state) // 2
+    changed_byte = bytes([state[middle] ^ 1])
+    for data in (b'', state[:20], state[:-1], state + b'x', state[1:],
+                 b'\x01' * len(state),
+                 state[:middle] + changed_byte + state[middle + 1:]):
+      with self.assertRaises(ValueError):
+        env.set_state(data)
+      self.assertEqual(env.get_state(), state)
+
+    for other in (make_env('11_vs_11_stochastic'),
+                  make_env('academy_empty_goal_close',
+                           'agent:left_players=2')):
+      other_state = other.get_state()
+      with self.assertRaisesRegex(ValueError, 'different scenario config'):
+        other.set_state(state)
+      self.assertEqual(other.get_state(), other_state)
+      other.step(other.action_space.sample())
+      other.close()
+    env.close()
+
   def test_restore_after_done(self):
     cfg = config.Config({
         'level': 'academy_empty_goal_close',

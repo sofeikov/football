@@ -168,10 +168,11 @@ struct ScenarioConfig {
   }
   // Start ball position.
   Vector3 ball_position;
-  // Initial configuration of left team.
-  std::vector<FormationEntry> left_team;
+  // Initial configuration of left team. A deque, not a vector: Python can hold
+  // a reference to an element, and an append must not move the elements.
+  std::deque<FormationEntry> left_team;
   // Initial configuration of right team.
-  std::vector<FormationEntry> right_team;
+  std::deque<FormationEntry> right_team;
   // How many left team players are controlled externally.
   int left_agents = 1;
   // How many right team players are controlled externally.

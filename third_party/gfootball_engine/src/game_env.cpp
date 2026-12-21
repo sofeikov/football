@@ -19,9 +19,12 @@
 
 #include <cerrno>
 #include <chrono>
+#include <cstdint>
+#include <cstring>
 #include <ctime>
 #include <iostream>
 #include <ratio>
+#include <stdexcept>
 
 #include "ai/ai_keyboard.hpp"
 #include "file.h"
@@ -280,17 +283,109 @@ void GameEnv::action(int action, bool left_team, int player) {
   GetTracker()->setDisabled(false);
 }
 
+namespace {
+
+// get_state() puts this header before the state. The state itself is a copy of
+// the memory of many objects: to load a state that is damaged, or that comes
+// from a build with a different memory layout, stops the process or gives
+// incorrect values. set_state() compares the header before it changes the
+// game, and throws std::invalid_argument (ValueError in Python).
+struct StateHeader {
+  char magic[8];
+  // Increase kStateVersion when a ProcessState function, or the type of a
+  // value that it processes, changes.
+  uint32_t version;
+  // The C++ standard library sets the size of the random generator.
+  uint32_t generator_size;
+  // Hash of the part of the scenario config that must be equal in the two
+  // environments.
+  uint64_t scenario_hash;
+  uint64_t size;
+  uint64_t hash;
+};
+
+const char kStateMagic[8] = {'G', 'F', 'S', 'T', 'A', 'T', 'E', '\0'};
+const uint32_t kStateVersion = 1;
+
+// FNV-1a with steps of 8 bytes (faster than steps of 1 byte). It finds
+// accidental damage; it is not a protection against a prepared state.
+uint64_t Hash(const char* data, size_t size) {
+  uint64_t hash = 14695981039346656037ull;
+  while (size > 0) {
+    uint64_t block = 0;
+    const size_t length = std::min(size, sizeof(block));
+    memcpy(&block, data, length);
+    hash = (hash ^ block) * 1099511628211ull;
+    data += length;
+    size -= length;
+  }
+  return hash;
+}
+
+void CheckStarted(const GameEnv* env) {
+  if (env->context == nullptr) {
+    throw std::runtime_error("start_game() must be called first");
+  }
+}
+
+// The hash has the ball position, the number of players and the rules. It
+// does not have the players: some scenarios change them for each episode, and
+// a state from an earlier episode must stay valid.
+uint64_t ScenarioHash(GameEnv* env) {
+  EnvState reader(env, "");
+  env->scenario_config.ProcessStateConstant(&reader);
+  const std::string& constant = reader.GetState();
+  return Hash(constant.data(), constant.size());
+}
+
+}  // namespace
+
 std::string GameEnv::get_state(const std::string& pickle) {
+  CheckStarted(this);
   ContextHolder c(this);
   EnvState reader(this, "");
   string mutable_picke = pickle;
   reader.process(mutable_picke);
   ProcessState(&reader);
-  return reader.GetState();
+  const std::string& state = reader.GetState();
+  StateHeader header;
+  memcpy(header.magic, kStateMagic, sizeof(kStateMagic));
+  header.version = kStateVersion;
+  header.generator_size = sizeof(GameContext::Generator);
+  header.scenario_hash = ScenarioHash(this);
+  header.size = state.size();
+  header.hash = Hash(state.data(), state.size());
+  std::string result(reinterpret_cast<const char*>(&header), sizeof(header));
+  result += state;
+  return result;
 }
 
-std::string GameEnv::set_state(const std::string& state) {
+std::string GameEnv::set_state(const std::string& state_with_header) {
+  CheckStarted(this);
   SetGame(this);
+  StateHeader header;
+  if (state_with_header.size() < sizeof(header) ||
+      memcmp(state_with_header.data(), kStateMagic, sizeof(kStateMagic)) != 0) {
+    throw std::invalid_argument(
+        "the data is not a state from get_state() of this gfootball version");
+  }
+  memcpy(&header, state_with_header.data(), sizeof(header));
+  if (header.version != kStateVersion ||
+      header.generator_size != sizeof(GameContext::Generator)) {
+    throw std::invalid_argument(
+        "a different build of the game engine made the state");
+  }
+  const std::string state = state_with_header.substr(sizeof(header));
+  if (header.size != state.size() ||
+      header.hash != Hash(state.data(), state.size())) {
+    throw std::invalid_argument("the state is damaged");
+  }
+  if (header.scenario_hash != ScenarioHash(this)) {
+    throw std::invalid_argument(
+        "the state is from an environment with a different scenario config "
+        "(ball position, number of players, number of controlled players or "
+        "rules)");
+  }
   EnvState writer(this, state);
   string pickle;
   writer.process(pickle);

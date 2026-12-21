@@ -17,7 +17,9 @@
 #include <pybind11/native_enum.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl_bind.h>
+#include <pybind11/typing.h>
 
+#include <deque>
 #include <string>
 #include <vector>
 
@@ -30,7 +32,7 @@ PYBIND11_MAKE_OPAQUE(std::vector<int>)
 PYBIND11_MAKE_OPAQUE(std::vector<std::string>)
 PYBIND11_MAKE_OPAQUE(std::vector<PlayerInfo>)
 PYBIND11_MAKE_OPAQUE(std::vector<ControllerInfo>)
-PYBIND11_MAKE_OPAQUE(std::vector<FormationEntry>)
+PYBIND11_MAKE_OPAQUE(std::deque<FormationEntry>)
 
 namespace {
 
@@ -42,6 +44,42 @@ int CoordIndex(int index) {
     throw py::index_error("coordinate index out of range");
   }
   return index;
+}
+
+// Checks the index of a list. A negative index counts from the end.
+size_t ListIndex(py::ssize_t index, size_t size) {
+  if (index < 0) {
+    index += static_cast<py::ssize_t>(size);
+  }
+  if (index < 0 || static_cast<size_t>(index) >= size) {
+    throw py::index_error("list index out of range");
+  }
+  return static_cast<size_t>(index);
+}
+
+// Binds a list of objects. Python gets a reference to an element, not a copy,
+// thus no function of the list may remove or move an element: py::bind_vector
+// is not used, because it has such functions (clear, pop, insert, and append
+// for a std::vector). The iterator of Python uses __getitem__ with an index,
+// thus it stays valid if the list grows during the iteration.
+template <typename List>
+py::class_<List> BindObjectList(py::module_& m, const char* name) {
+  return py::class_<List>(m, name)
+      .def("__len__", [](const List& list) { return list.size(); })
+      .def(
+          "__getitem__",
+          [](List& list, py::ssize_t index) -> typename List::value_type& {
+            return list[ListIndex(index, list.size())];
+          },
+          py::arg("index"), py::return_value_policy::reference_internal)
+      .def("__iter__", [](const py::object& self) {
+        using Iterator = py::typing::Iterator<typename List::value_type>;
+        PyObject* iterator = PySeqIter_New(self.ptr());
+        if (iterator == nullptr) {
+          throw py::error_already_set();
+        }
+        return py::reinterpret_steal<Iterator>(iterator);
+      });
 }
 
 }  // namespace
@@ -148,12 +186,12 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def_readonly("is_active", &PlayerInfo::is_active)
       .def_readonly("role", &PlayerInfo::role)
       .def_readonly("designated_player", &PlayerInfo::designated_player);
-  py::bind_vector<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
+  BindObjectList<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
 
   py::class_<ControllerInfo>(m, "ControllerInfo")
       .def(py::init<int>(), py::arg("controlled_player"))
       .def_readonly("controlled_player", &ControllerInfo::controlled_player);
-  py::bind_vector<std::vector<ControllerInfo>>(m, "ControllerInfoVec");
+  BindObjectList<std::vector<ControllerInfo>>(m, "ControllerInfoVec");
 
   py::class_<SharedInfo>(m, "SharedInfo")
       .def(py::init<>())
@@ -194,7 +232,31 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def_property_readonly("position", &FormationEntry::position_env)
       .def_readwrite("lazy", &FormationEntry::lazy)
       .def_readwrite("controllable", &FormationEntry::controllable);
-  py::bind_vector<std::vector<FormationEntry>>(m, "FormationEntryVec");
+  // push_back() of a std::deque does not move the elements.
+  using FormationList = std::deque<FormationEntry>;
+  BindObjectList<FormationList>(m, "FormationEntryVec")
+      .def("__setitem__",
+           [](FormationList& list, py::ssize_t index,
+              const FormationEntry& entry) {
+             list[ListIndex(index, list.size())] = entry;
+           },
+           py::arg("index"), py::arg("entry"))
+      .def("append",
+           [](FormationList& list, const FormationEntry& entry) {
+             list.push_back(entry);
+           },
+           py::arg("entry"))
+      .def("extend",
+           [](FormationList& list,
+              const py::typing::Iterable<FormationEntry>& entries) {
+             // Read all entries first: `entries` can be this list.
+             std::vector<FormationEntry> added;
+             for (py::handle entry : entries) {
+               added.push_back(entry.cast<FormationEntry>());
+             }
+             list.insert(list.end(), added.begin(), added.end());
+           },
+           py::arg("entries"));
 
   // GameConfig and ScenarioConfig have no public constructor. Python gets a
   // new object from the static function make().
@@ -209,8 +271,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
   py::class_<ScenarioConfig, SHARED_PTR<ScenarioConfig>>(m, "ScenarioConfig")
       .def_static("make", &ScenarioConfig::make)
       .def_readwrite("ball_position", &ScenarioConfig::ball_position)
-      .def_readwrite("left_team", &ScenarioConfig::left_team)
-      .def_readwrite("right_team", &ScenarioConfig::right_team)
+      .def_readonly("left_team", &ScenarioConfig::left_team)
+      .def_readonly("right_team", &ScenarioConfig::right_team)
       .def_readwrite("left_agents", &ScenarioConfig::left_agents)
       .def_readwrite("right_agents", &ScenarioConfig::right_agents)
       .def_readwrite("use_magnet", &ScenarioConfig::use_magnet)
@@ -292,7 +354,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
              env.render(swap_buffer);
            },
            py::arg("swap_buffer"))
-      .def_readwrite("config", &GameEnv::scenario_config)
+      // Read-only: an assignment can remove elements of the team lists.
+      .def_readonly("config", &GameEnv::scenario_config)
       .def_readwrite("game_config", &GameEnv::game_config)
       .def_readwrite("state", &GameEnv::state)
       .def_readwrite("waiting_for_game_count",

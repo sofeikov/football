@@ -31,7 +31,7 @@ struct TeamTactics {
 class TeamData {
 
   public:
-    TeamData(int teamDatabaseID, const std::vector<FormationEntry>& f);
+    TeamData(int teamDatabaseID, const std::deque<FormationEntry>& f);
     ~TeamData();
 
     std::string GetName() const { return name; }
