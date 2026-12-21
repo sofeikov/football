@@ -10,19 +10,19 @@ No GUI/X needed - these are pure numpy tensors the env produces.
 import os
 import numpy as np
 import cv2
+from gfootball.env import create_environment
 
 OUT = '/out'
 os.makedirs(OUT, exist_ok=True)
-from gfootball.env import create_environment
 
 # --- simple115v2 vector ---------------------------------------------------
 env = create_environment('11_vs_11_easy_stochastic', representation='simple115v2')
 vec = np.asarray(env.reset()[0]).reshape(-1)
 print('simple115v2 shape:', vec.shape)
 with open(os.path.join(OUT, 'simple115v2.txt'), 'w') as f:
-    f.write('shape: %s\n\n' % (vec.shape,))
+    f.write(f'shape: {vec.shape}\n\n')
     for i, x in enumerate(vec.tolist()):
-        f.write('%3d: % .4f\n' % (i, x))
+        f.write(f'{i:3d}: {x: .4f}\n')
 env.close()
 
 # --- SMM 'extracted' 4-plane minimap -------------------------------------
@@ -40,7 +40,7 @@ scale = 6
 for i, name in enumerate(names):
     plane = cv2.resize(smm[..., i], None, fx=scale, fy=scale,
                        interpolation=cv2.INTER_NEAREST)
-    cv2.imwrite(os.path.join(OUT, 'smm_%d_%s.png' % (i, name)), plane)
+    cv2.imwrite(os.path.join(OUT, f'smm_{i}_{name}.png'), plane)
 
 h, w, _ = smm.shape
 comp = np.zeros((h, w, 3), np.uint8)        # BGR

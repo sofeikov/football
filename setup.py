@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -47,7 +46,7 @@ class CustomBuild(build_ext):
       self.run_windows()
     else:
       self.run_unix()
-    super(CustomBuild, self).run()
+    super().run()
 
   def run_unix(self):
     if os.path.exists(self.build_lib):
@@ -59,9 +58,9 @@ class CustomBuild(build_ext):
       if not os.path.exists(dest_dir):
         try:
           os.symlink(os.path.abspath('third_party/gfootball_engine'), dest_dir)
-        except:
-          raise OSError("Google Research Football: Could not create symlink to %s"
-                        "for the development install." % dest_dir)
+        except Exception:
+          raise OSError("Google Research Football: Could not create symlink "
+                        f"to {dest_dir} for the development install.")
 
     try:
       use_prebuilt_lib = int(os.environ.get('GFOOTBALL_USE_PREBUILT_SO', '0'))
@@ -74,15 +73,14 @@ class CustomBuild(build_ext):
             'cp third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so ' +
             dest_dir + '/_gameplayfootball.so'):
         raise OSError(
-            'Failed to copy pre-built library to a final destination %s.' %
-            dest_dir)
+            f'Failed to copy pre-built library to a final destination {dest_dir}.')
     else:
       # Compile the engine
       if os.system('gfootball/build_game_engine.sh'):
         raise OSError('Google Research Football compilation failed')
       # There might be multiple compiled modules (e.g. for different python versions)
       # Copy them all
-      libs = glob.glob(f'third_party/gfootball_engine/_gameplayfootball*.so')
+      libs = glob.glob('third_party/gfootball_engine/_gameplayfootball*.so')
       copy_compiled_libs(libs, dest_dir)
     copy_fonts(dest_dir)
 

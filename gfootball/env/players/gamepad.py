@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -47,7 +46,7 @@ class Player(controller_base.Controller):
     event_queue.add_controller('gamepad', self._index)
     pygame.joystick.init()
     if pygame.joystick.get_count() < self._index:
-      logging.error("You need %d physical controller(s) connected" % self._index)
+      logging.error("You need %d physical controller(s) connected", self._index)
       exit(1)
     self._joystick = pygame.joystick.Joystick(self._index)
     self._joystick.init()

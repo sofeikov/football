@@ -20,4 +20,4 @@ for avi in avis:
         n += 1
     out.release()
     cap.release()
-    print('  wrote %s  (%d frames, %d bytes)' % (mp4, n, os.path.getsize(mp4)))
+    print(f'  wrote {mp4}  ({n} frames, {os.path.getsize(mp4)} bytes)')

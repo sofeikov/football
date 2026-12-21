@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -22,7 +21,6 @@ import platform
 
 from absl import flags
 
-import gfootball_engine as libgame
 
 FLAGS = flags.FLAGS
 

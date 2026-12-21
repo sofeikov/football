@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -57,9 +56,9 @@ class RllibGFootball(MultiAgentEnv):
     obs = {}
     for x in range(self.num_agents):
       if self.num_agents > 1:
-        obs['agent_%d' % x] = original_obs[x]
+        obs[f'agent_{x}'] = original_obs[x]
       else:
-        obs['agent_%d' % x] = original_obs
+        obs[f'agent_{x}'] = original_obs
     return obs
 
   def step(self, action_dict):
@@ -98,7 +97,7 @@ if __name__ == '__main__':
 
   # Setup PPO with an ensemble of `num_policies` different policies
   policies = {
-      'policy_{}'.format(i): gen_policy(i) for i in range(args.num_policies)
+      f'policy_{i}': gen_policy(i) for i in range(args.num_policies)
   }
   policy_ids = list(policies.keys())
 

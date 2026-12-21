@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -21,7 +20,7 @@ from gymnasium.envs.registration import register
 
 for env_name in scenario_builder.all_scenarios():
   register(
-      id='GFootball-{env_name}-SMM-v0'.format(env_name=env_name),
+      id=f'GFootball-{env_name}-SMM-v0',
       entry_point='gfootball.env:create_environment',
       kwargs={
           'env_name': env_name,
@@ -33,7 +32,7 @@ for env_name in scenario_builder.all_scenarios():
   )
 
   register(
-      id='GFootball-{env_name}-Pixels-v0'.format(env_name=env_name),
+      id=f'GFootball-{env_name}-Pixels-v0',
       entry_point='gfootball.env:create_environment',
       kwargs={
           'env_name': env_name,
@@ -45,7 +44,7 @@ for env_name in scenario_builder.all_scenarios():
   )
 
   register(
-      id='GFootball-{env_name}-simple115-v0'.format(env_name=env_name),
+      id=f'GFootball-{env_name}-simple115-v0',
       entry_point='gfootball.env:create_environment',
       kwargs={
           'env_name': env_name,
@@ -57,7 +56,7 @@ for env_name in scenario_builder.all_scenarios():
   )
 
   register(
-      id='GFootball-{env_name}-simple115v2-v0'.format(env_name=env_name),
+      id=f'GFootball-{env_name}-simple115v2-v0',
       entry_point='gfootball.env:create_environment',
       kwargs={
           'env_name': env_name,

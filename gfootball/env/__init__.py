@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -50,7 +49,7 @@ def _process_representation_wrappers(env, representation, channel_dimensions):
   elif representation == 'raw':
     pass
   else:
-    raise ValueError('Unsupported representation: {}'.format(representation))
+    raise ValueError(f'Unsupported representation: {representation}')
   return env
 
 
@@ -176,9 +175,10 @@ def create_environment(env_name='',
   assert env_name
 
   scenario_config = config.Config({'level': env_name}).ScenarioConfig()
-  players = [('agent:left_players=%d,right_players=%d' % (
-      number_of_left_players_agent_controls,
-      number_of_right_players_agent_controls))]
+  left_players = int(number_of_left_players_agent_controls)
+  right_players = int(number_of_right_players_agent_controls)
+  players = [
+      f'agent:left_players={left_players},right_players={right_players}']
 
   # Enable MultiAgentToSingleAgent wrapper?
   multiagent_to_singleagent = False
@@ -186,11 +186,11 @@ def create_environment(env_name='',
     if (number_of_left_players_agent_controls in [0, 1] and
         number_of_right_players_agent_controls in [0, 1]):
       multiagent_to_singleagent = True
-      players = [('agent:left_players=%d,right_players=%d' %
-                  (scenario_config.controllable_left_players
-                   if number_of_left_players_agent_controls else 0,
-                   scenario_config.controllable_right_players
-                   if number_of_right_players_agent_controls else 0))]
+      players = ['agent:left_players={},right_players={}'.format(
+          int(scenario_config.controllable_left_players)
+          if number_of_left_players_agent_controls else 0,
+          int(scenario_config.controllable_right_players)
+          if number_of_right_players_agent_controls else 0)]
 
   if extra_players is not None:
     players.extend(extra_players)

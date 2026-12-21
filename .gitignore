@@ -9,6 +9,7 @@ build/
 __pycache__
 dist/
 # virtual environment
+.venv/
 football-env*/
 
 # CMake related directories and files

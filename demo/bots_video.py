@@ -6,7 +6,6 @@ match is bot-vs-bot. Run under a virtual display that has the GLX extension;
 start Xvfb manually (see "Render a match to video" in the README).
 """
 import os
-import numpy as np
 from gfootball.env import create_environment, football_action_set
 
 LOGDIR = '/out/bots'

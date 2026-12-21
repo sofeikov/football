@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -74,7 +73,7 @@ class GetStateWrapper(_Wrapper):
         break
       assert name in self._wrappers_with_support, (
           'get/set state not supported'
-          ' by {} wrapper').format(name)
+          f' by {name} wrapper')
       o = o.env
 
   def get_state(self):
@@ -164,7 +163,7 @@ class Simple115StateWrapper(_ObservationWrapper):
 
     def do_flatten(obj):
       """Run flatten on either python list or numpy array."""
-      if type(obj) == list:
+      if isinstance(obj, list):
         return np.array(obj).flatten()
       return obj.flatten()
 

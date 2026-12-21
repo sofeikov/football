@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -37,8 +36,7 @@ class ScriptHelpers:
     trace = []
     min_fps = replay[0]['debug']['config']['physics_steps_per_frame']
     assert fps % min_fps == 0, (
-        'Trace has to be rendered in framerate being multiple of {}'.format(
-            min_fps))
+        f'Trace has to be rendered in framerate being multiple of {min_fps}')
     assert fps <= 100, ('Framerate of up to 100 is supported')
     empty_steps = int(fps / min_fps) - 1
     for f in replay:
@@ -56,10 +54,10 @@ class ScriptHelpers:
   def __build_players(self, dump_file, spec):
     players = []
     for player in spec:
-      players.extend(['replay:path={},left_players=1'.format(
-          dump_file)] * config.count_left_players(player))
-      players.extend(['replay:path={},right_players=1'.format(
-          dump_file)] * config.count_right_players(player))
+      players.extend([f'replay:path={dump_file},left_players=1'] *
+                     config.count_left_players(player))
+      players.extend([f'replay:path={dump_file},right_players=1'] *
+                     config.count_right_players(player))
     return players
 
   def load_dump(self, dump_file):
@@ -73,7 +71,7 @@ class ScriptHelpers:
         dump.append(step)
 
   def dump_to_txt(self, dump_file, output, include_debug):
-    with open(output, 'w') as out_fd:
+    with open(output, 'w'):
       dump = self.load_dump(dump_file)
     if not include_debug:
       for s in dump:

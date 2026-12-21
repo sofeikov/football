@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -203,7 +202,7 @@ def named_action_from_action_set(action_set, action):
     assert action < len(action_set), "Action outside of action set"
     return action_set[action]
 
-  assert False, "Action {} not found in action set".format(action)
+  assert False, f"Action {action} not found in action set"
 
 
 def disable_action(action):

@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -58,14 +57,14 @@ class FootballEnv(gym.Env):
     right_position = 0
     for definition in definitions:
       (name, d) = cfg.parse_player_definition(definition)
-      config_name = 'player_{}'.format(name)
+      config_name = f'player_{name}'
       if config_name in config:
         config[config_name] += 1
       else:
         config[config_name] = 0
       try:
         player_factory = importlib.import_module(
-            'gfootball.env.players.{}'.format(name))
+            f'gfootball.env.players.{name}')
       except ImportError as e:
         logging.error('Failed loading player "%s"', name)
         logging.error(e)
@@ -147,8 +146,7 @@ class FootballEnv(gym.Env):
       right_player_position += player.num_controlled_right_players()
       a = self._action_to_list(player.take_action(adopted_obs))
       assert len(adopted_obs) == len(
-          a), 'Player provided {} actions instead of {}.'.format(
-              len(a), len(adopted_obs))
+          a), f'Player provided {len(a)} actions instead of {len(adopted_obs)}.'
       if not player.can_play_right():
         for x in range(player.num_controlled_right_players()):
           index = x + player.num_controlled_left_players()
@@ -166,8 +164,7 @@ class FootballEnv(gym.Env):
     else:
       assert len(
           action
-      ) == 0, 'step() received {} actions, but no agent is playing.'.format(
-          len(action))
+      ) == 0, f'step() received {len(action)} actions, but no agent is playing.'
 
     _, reward, done, info = self._env.step(self._get_actions())
     score_reward = reward

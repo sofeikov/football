@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -105,8 +104,6 @@ class Player(player_base.PlayerBase):
     Returns:
       Score of the pass.
     """
-    opponent = self._closest_opponent_to_object(player)
-    dist = self._object_distance(player, opponent)
     trajectory = player - active
     dist_closest_traj = None
     for i in range(10):

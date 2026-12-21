@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -124,8 +123,8 @@ class TextWriter:
      e_y) = tuple(int(v * scale_factor) for v in arrow_offsets[arrow_type])
     start_point = (self._pos_x + s_x, self._pos_y + s_y)
     end_point = (self._pos_x + e_x, self._pos_y + e_y)
-    image = cv2.arrowedLine(self._frame, start_point, end_point, self._color,
-                            thickness)
+    cv2.arrowedLine(self._frame, start_point, end_point, self._color,
+                    thickness)
 
 
 def write_players_state(writer, players_info):
@@ -211,7 +210,7 @@ class ActiveDump:
     if config['write_video']:
       video_format = config['video_format']
       assert video_format in ['avi', 'webm']
-      self._video_suffix = '.%s' % video_format
+      self._video_suffix = f'.{video_format}'
       self._video_fd, self._video_tmp = tempfile.mkstemp(
           suffix=self._video_suffix)
       self._frame_dim = (
@@ -256,36 +255,36 @@ class ActiveDump:
         for line in self._config['custom_display_stats']:
           writer.write(line)
       if self._config['display_game_stats']:
-        writer.write('SCORE: %d - %d' % (o['score'][0], o['score'][1]))
+        writer.write(f"SCORE: {int(o['score'][0])} - {int(o['score'][1])}")
         if o['ball_owned_team'] == 0:
           player = 'G' if o['left_team_roles'][
               o['ball_owned_player']] == e_PlayerRole_GK else o[
                   'ball_owned_player']
-          writer.write('BALL OWNED: %s' % player, color=(47, 68, 238))
+          writer.write(f'BALL OWNED: {player}', color=(47, 68, 238))
         elif o['ball_owned_team'] == 1:
           player = 'G' if o['right_team_roles'][
               o['ball_owned_player']] == e_PlayerRole_GK else o[
                   'ball_owned_player']
-          writer.write('BALL OWNED: %s' % player, color=(190, 172, 99))
+          writer.write(f'BALL OWNED: {player}', color=(190, 172, 99))
         else:
           writer.write('BALL OWNED: ---')
         writer = TextWriter(frame, 0)
-        writer.write('STEP: %d' % self._step_cnt)
+        writer.write(f'STEP: {int(self._step_cnt)}')
         sticky_actions = football_action_set.get_sticky_actions(self._config)
 
         players_info = {}
         for team in ['left', 'right']:
           player_info = {}
-          sticky_actions_field = '%s_agent_sticky_actions' % team
+          sticky_actions_field = f'{team}_agent_sticky_actions'
           for player in range(len(o[sticky_actions_field])):
             assert len(sticky_actions) == len(o[sticky_actions_field][player])
-            player_idx = o['%s_agent_controlled_player' % team][player]
+            player_idx = o[f'{team}_agent_controlled_player'][player]
             player_info = {}
             player_info['color'] = (
                 47, 68, 238) if team == 'left' else (190, 172, 99)
-            player_info['id'] = 'G' if o[
-                '%s_team_roles' %
-                team][player_idx] == e_PlayerRole_GK else str(player_idx)
+            roles = o[f'{team}_team_roles']
+            player_info['id'] = ('G' if roles[player_idx] == e_PlayerRole_GK
+                                 else str(player_idx))
             active_direction = None
             for i in range(len(sticky_actions)):
               if sticky_actions[i]._directional:
@@ -307,12 +306,13 @@ class ActiveDump:
         write_players_state(writer, players_info)
 
         if 'baseline' in o._trace['debug']:
-          writer.write('BASELINE: %.5f' % o._trace['debug']['baseline'])
+          writer.write(
+              f"BASELINE: {float(o._trace['debug']['baseline']):.5f}")
         if 'logits' in o._trace['debug']:
           probs = softmax(o._trace['debug']['logits'])
           action_set = football_action_set.get_action_set(self._config)
           for action, prob in zip(action_set, probs):
-            writer.write('%s: %.5f' % (action.name, prob), scale_factor=0.5)
+            writer.write(f'{action.name}: {prob:.5f}', scale_factor=0.5)
         for d in o._debugs:
           writer.write(d)
       self._video_writer.write(frame)
@@ -341,9 +341,9 @@ class ActiveDump:
         # For some reason sometimes the file is missing, so the code fails.
         if WRITE_FILES:
           shutil.move(self._video_tmp, self._name + self._video_suffix)
-        dump_info['video'] = '%s%s' % (self._name, self._video_suffix)
+        dump_info['video'] = f'{self._name}{self._video_suffix}'
         logging.info('Video written to %s%s', self._name, self._video_suffix)
-      except:
+      except Exception:
         logging.error(traceback.format_exc())
     if self._dump_file:
       self._dump_file.close()
@@ -351,7 +351,7 @@ class ActiveDump:
       if self._step_cnt == 0:
         logging.warning('No data to write to the dump.')
       else:
-        dump_info['dump'] = '%s.dump' % self._name
+        dump_info['dump'] = f'{self._name}.dump'
         logging.info('Dump written to %s.dump', self._name)
     return dump_info
 
@@ -444,14 +444,12 @@ class ObservationProcessor:
 
   def update(self, trace):
     self._frame += 1
-    frame = trace.get('frame', None)
     if not self._config['write_video'] and 'frame' in trace['observation']:
       # Don't record frame in the trace if we don't write video to save memory.
       no_video_trace = trace
       no_video_trace['observation'] = trace['observation'].copy()
       del no_video_trace['observation']['frame']
       self._state = ObservationState(no_video_trace)
-      frame = None
     else:
       self._state = ObservationState(trace)
     self._trace.append(self._state)
@@ -464,7 +462,7 @@ class ObservationProcessor:
     return get_frame(self._state)
 
   def write_dump(self, name):
-    if not name in self._dump_config:
+    if name not in self._dump_config:
       self._dump_config[name] = DumpConfig()
     config = self._dump_config[name]
     if config._active_dump:
@@ -483,9 +481,8 @@ class ObservationProcessor:
       if WRITE_FILES:
         if not os.path.exists(self._dump_directory):
           os.makedirs(self._dump_directory)
-    dump_name = '{2}{3}{0}_{1}'.format(name,
-        datetime.datetime.now().strftime('%Y%m%d-%H%M%S%f'),
-        self._dump_directory, os.sep)
+    timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S%f')
+    dump_name = f'{self._dump_directory}{os.sep}{name}_{timestamp}'
     config._active_dump = ActiveDump(dump_name,
         self._frame + config._steps_after, self._config)
     for step in list(self._trace)[-config._steps_before:]:

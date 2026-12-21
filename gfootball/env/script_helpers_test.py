@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -39,7 +38,7 @@ class ScriptHelpersTest(absltest.TestCase):
         'action_set': 'full',
         'level': 'tests.corner_test',
         'dump_full_episodes': True,
-        'players': ['agent:left_players={}'.format(left_players),
+        'players': [f'agent:left_players={left_players}',
                     'bot:right_players=1', 'lazy:right_players=1'],
         'tracesdir': test_tmpdir
     })

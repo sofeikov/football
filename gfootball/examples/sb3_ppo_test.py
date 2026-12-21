@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -79,7 +78,7 @@ class Sb3PpoPlayerTest(absltest.TestCase):
       env = football_env.create_environment(
           env_name=LEVEL,
           extra_players=[
-              'sb3_ppo:right_players=1,checkpoint={}'.format(checkpoint)])
+              f'sb3_ppo:right_players=1,checkpoint={checkpoint}'])
       env.reset()
       for _ in range(20):
         _, _, terminated, truncated, _ = env.step(env.action_space.sample())
@@ -110,7 +109,7 @@ class EvalClientTest(absltest.TestCase):
       from gfootball.eval_server import example_client
     except ImportError as e:
       # The eval server client needs grpcio, which is not a dependency.
-      self.skipTest('eval server client is not importable: {}'.format(e))
+      self.skipTest(f'eval server client is not importable: {e}')
     with tempfile.TemporaryDirectory() as tmp:
       checkpoint = os.path.join(tmp, 'model.zip')
       _train_tiny_model(checkpoint)

@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -100,7 +99,7 @@ def train(_):
       tempfile.gettempdir(),
       time.strftime('gfootball_ppo-%Y-%m-%d-%H-%M-%S'))
   os.makedirs(logdir, exist_ok=True)
-  print('Log directory: {}'.format(logdir))
+  print(f'Log directory: {logdir}')
   vec_env = SubprocVecEnv([
       functools.partial(
           create_single_football_env, i,
@@ -152,7 +151,7 @@ def train(_):
               log_interval=1)
   final_model_path = os.path.join(logdir, 'final_model')
   model.save(final_model_path)
-  print('Saved the final model to {}.zip'.format(final_model_path))
+  print(f'Saved the final model to {final_model_path}.zip')
   vec_env.close()
 
 

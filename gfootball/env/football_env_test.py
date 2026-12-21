@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -32,7 +31,6 @@ from absl.testing import absltest
 from gfootball.env import config
 from gfootball.env import football_action_set
 from gfootball.env import football_env
-from gfootball.env import wrappers
 from gfootball.env import scenario_builder
 import numpy as np
 import psutil
@@ -357,9 +355,9 @@ class FootballEnvTest(parameterized.TestCase):
 
   def test_scenarios_are_at_least_loading(self):
     cfg = config.Config()
-    for l in scenario_builder.all_scenarios():
-      cfg['level'] = l
-      unused_game_cfg = cfg.ScenarioConfig()
+    for level in scenario_builder.all_scenarios():
+      cfg['level'] = level
+      cfg.ScenarioConfig()
 
   def memory_usage(self):
     process = psutil.Process(os.getpid())
@@ -449,7 +447,6 @@ class FootballEnvTest(parameterized.TestCase):
   @parameterized.parameters(range(1))
   def test_symmetry(self, seed):
     """Checks game symmetry."""
-    processes = []
     cfg1 = config.Config({
         'level': 'tests.symmetric',
         'game_engine_random_seed': seed,
@@ -489,7 +486,7 @@ class FootballEnvTest(parameterized.TestCase):
   def test_offside(self, episode, team2, reverse):
     cfg = config.Config({
         'level': 'tests.offside_test',
-        'players': ['agent:{}_players=1'.format(team2)],
+        'players': [f'agent:{team2}_players=1'],
         'episode_number': episode,
         'reverse_team_processing': reverse,
     })

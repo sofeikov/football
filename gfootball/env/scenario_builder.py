@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -38,11 +37,7 @@ def all_scenarios():
   path = os.path.join(os.path.dirname(os.path.dirname(path)), 'scenarios')
   scenarios = []
   for m in pkgutil.iter_modules([path]):
-    # There was API change in pkgutil between Python 3.5 and 3.6...
-    if m.__class__ == tuple:
-      scenarios.append(m[1])
-    else:
-      scenarios.append(m.name)
+    scenarios.append(m.name)
   return scenarios
 
 
@@ -57,7 +52,7 @@ class Scenario:
     try:
       scenario = importlib.import_module('gfootball.scenarios.{}'.format(config['level']))
     except ImportError as e:
-      logging.error('Loading scenario "%s" failed' % config['level'])
+      logging.error('Loading scenario "{}" failed'.format(config['level']))
       logging.error(e)
       sys.exit(1)
     scenario.build_scenario(self)

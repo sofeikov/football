@@ -1,4 +1,3 @@
-# coding=utf-8
 # Copyright 2019 Google LLC
 # Licensed under the Apache License, Version 2.0 (the "License");
 # you may not use this file except in compliance with the License.
@@ -51,8 +50,8 @@ class Player(player_base.PlayerBase):
 
     num_actions = len(football_action_set.action_set_dict[self._action_set])
     assert self._model.action_space.n == num_actions, (
-        'Checkpoint has {} actions, but action set "{}" has {}'.format(
-            self._model.action_space.n, self._action_set, num_actions))
+        f'Checkpoint has {self._model.action_space.n} actions, but action '
+        f'set "{self._action_set}" has {num_actions}')
     # The observation is a stack of SMM frames. Stable-Baselines3 stores the
     # shape as (channels, height, width); the channel axis is the smallest.
     smm_layers = len(observation_preprocessing.get_smm_layers(None))
