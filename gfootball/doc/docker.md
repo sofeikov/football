@@ -46,6 +46,26 @@ By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
 which include CUDA support on Linux, add
 `--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
 
+## Content of the images
+
+The images have the installed environment, the Python source with the tests
+(in `/gfootball`), `uv`, and Xvfb for a virtual display. They do not have a
+compiler or the C++ source of the engine: the engine is compiled in a build
+stage, and the images get only the compiled library.
+
+## User in the container
+
+The container runs as the user `gfootball` (user ID 1000), not as root.
+
+- To write to a directory of the host, mount it and run the container with
+  your user ID: `docker run --user "$(id -u):$(id -g)" -v "$PWD/out:/out" ...`.
+  The output files then belong to you. Make the directory before the run.
+  If the directory does not exist, Docker makes it as root and the container
+  cannot write to it.
+- To install system packages or Python packages, run the container as root
+  (`docker run --user root ...`), or make an image `FROM gfootball` with
+  `USER root` before the install commands.
+
 ## Start the Docker image
 
 ```

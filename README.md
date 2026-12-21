@@ -152,23 +152,27 @@ The helper scripts are in [demo/](demo/).
 
    ```shell
    mkdir -p demo/out
-   docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 \
+   docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 --user "$(id -u):$(id -g)" \
      -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball \
      bash -c 'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset >/tmp/x.log 2>&1 & \
               export DISPLAY=:1; sleep 2; python3 /demo/render_video.py'
    # -> demo/out/video/episode_done_*.avi (approximately 800x450, 10 fps) and a .dump trace
    ```
 
-2. Convert the output to `.mp4` and take ownership of the files. Docker runs
-   as root, so the output files belong to root.
+2. Convert the output to `.mp4`.
 
    ```shell
-   docker run --rm -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball bash -c "
+   docker run --rm --user "$(id -u):$(id -g)" \
+     -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball \
      python3 /demo/transcode.py
-     chown -R $(id -u):$(id -g) /out
-     chmod -R a+rX,u+w /out"
    # -> demo/out/**/*.mp4
    ```
+
+`--user "$(id -u):$(id -g)"` makes the container run with your user ID, so
+that it can write to the mounted directory and the output files belong to
+you. Without it, the container runs as the user `gfootball` with the ID 1000.
+Make the output directory before the run (`mkdir -p`): Docker makes a missing
+directory as root, and then the container cannot write to it.
 
 Other scripts that use the same `docker run` command:
 
@@ -184,8 +188,10 @@ Troubleshooting:
 - **The render stops at 0% CPU.** The display has no GLX extension, or
   `xvfb-run` was used. Start `Xvfb` as shown in step 1 and set
   `LIBGL_ALWAYS_SOFTWARE=1`.
-- **"You are not allowed to open the file".** The output files belong to root.
-  Do step 2.
+- **"Permission denied" when the container writes a file.** The mounted
+  directory does not belong to the user of the container. Add
+  `--user "$(id -u):$(id -g)"`. If Docker made the directory (as root), remove
+  it and make it again with `mkdir -p`.
 
 To show the game window on a Linux desktop from Docker, see
 [docker.md](gfootball/doc/docker.md).
@@ -201,7 +207,8 @@ With Docker, build the image that has PyTorch and Stable-Baselines3:
 docker build . -t gfootball-examples --target examples
 
 mkdir -p demo/out/ppo
-docker run --rm -v "$PWD/demo/out/ppo:/logs" gfootball-examples \
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/demo/out/ppo:/logs" gfootball-examples \
   python3 -m gfootball.examples.run_ppo \
     --level=academy_empty_goal_close --num_timesteps=50000 --logdir=/logs
 ```
@@ -223,10 +230,7 @@ The log directory gets:
 - `final_model.zip`: the model at the end of training.
 
 Use a different `--logdir` for each run. A run overwrites the files of an
-earlier run in the same directory. With Docker, the files belong to root; the
-`chown` command in
-[Render a match to video](#render-a-match-to-video-no-gpu-no-display) changes
-that.
+earlier run in the same directory.
 
 Important flags (`--helpfull` shows all of them):
 
