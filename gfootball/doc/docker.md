@@ -50,8 +50,10 @@ which include CUDA support on Linux, add
 
 The images have the installed environment, the Python source with the tests
 (in `/gfootball`), `uv`, and Xvfb for a virtual display. They do not have a
-compiler or the C++ source of the engine: the engine is compiled in a build
-stage, and the images get only the compiled library.
+compiler or the development packages: the engine is compiled in a build
+stage, and the images get the compiled library. `/gfootball` is not the full
+repository: it has no `third_party` directory and no `setup.py`, so the
+package cannot be built or installed again from it.
 
 ## User in the container
 

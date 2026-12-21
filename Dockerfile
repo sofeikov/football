@@ -59,25 +59,29 @@ RUN --mount=type=cache,target=/ccache \
   cd /gfootball && GFOOTBALL_DEBUG_SYMBOLS=$GFOOTBALL_DEBUG_SYMBOLS gfootball/build_game_engine.sh
 
 # ---- runtime: the packages that the environment needs when it runs -----------
-# These are the shared libraries that the engine links to (SDL2, Boost, OpenGL),
-# Mesa for software rendering, and Xvfb for a virtual display. The package
-# names with a version in them are those of Ubuntu 24.04. If DOCKER_BASE is
-# another release, change them to the names of that release.
+# These are the shared libraries that the engine links to (SDL2, SDL2_ttf,
+# SDL2_gfx, Boost.Python, Boost.Filesystem, EGL / OpenGL), Mesa for software
+# rendering, Xvfb for a virtual display, and the tools x11vnc and mesa-utils
+# (glxinfo). The package names with a version in them are those of
+# Ubuntu 24.04. If DOCKER_BASE is another release, change them to the names
+# of that release.
 FROM $DOCKER_BASE AS runtime
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq \
   python3 \
-  libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 libsdl2-gfx-1.0-0 \
-  libboost-python1.83.0 libboost-thread1.83.0 libboost-system1.83.0 libboost-filesystem1.83.0 \
+  libsdl2-2.0-0 libsdl2-ttf-2.0-0 libsdl2-gfx-1.0-0 \
+  libboost-python1.83.0 libboost-filesystem1.83.0 \
   libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri \
   mesa-utils xvfb x11vnc \
   && rm -rf /var/lib/apt/lists/*
-# The user of the images. The Ubuntu image has a user "ubuntu" with the ID
-# 1000; this user replaces it. The home directory is writable for all users,
+# The user of the images. If the base image has a user with the ID 1000
+# (Ubuntu has "ubuntu"), this user replaces it. The home directory is
+# writable for all users,
 # so that a program that writes to HOME can do so when the container runs
 # with another user ID (docker run --user "$(id -u):$(id -g)").
 # /tmp/.X11-unix is made here, because Xvfb cannot make it if it is not root.
-RUN (userdel --remove ubuntu 2>/dev/null || true) \
+RUN old_user="$(getent passwd 1000 | cut -d: -f1)" \
+  && if [ -n "$old_user" ]; then userdel --remove "$old_user"; fi \
   && useradd --create-home --uid 1000 --shell /bin/bash gfootball \
   && chmod 1777 /home/gfootball \
   && mkdir -p /tmp/.X11-unix && chmod 1777 /tmp/.X11-unix
@@ -99,8 +103,10 @@ RUN cd /gfootball \
 # ---- core: the environment ---------------------------------------------------
 FROM base AS core
 # The package is installed from the build context, which is mounted for this
-# command only. Thus the image has one copy of the engine data (in the
-# installed package) and no C++ source.
+# command only. Thus the image has one copy of the engine data, in the
+# installed package, and no third_party directory. (The installed package
+# gfootball_engine has the C++ source files of the engine, about 2 MB,
+# because MANIFEST.in includes them.)
 # GFOOTBALL_USE_PREBUILT_SO=1 makes setup.py use the engine from the engine
 # stage and not compile it. The dependencies are installed already, so use
 # --no-deps.
@@ -117,6 +123,9 @@ RUN --mount=type=bind,target=/src,rw \
 COPY conftest.py pyproject.toml /gfootball/
 COPY demo /gfootball/demo
 COPY gfootball /gfootball/gfootball
+# The files keep the permissions of the checkout. Make them readable for the
+# user of the image also if the checkout is not readable for other users.
+RUN chmod -R a+rX /gfootball
 WORKDIR /gfootball
 # No .pyc files in a source directory that is mounted into the container.
 ENV PYTHONDONTWRITEBYTECODE=1
@@ -156,6 +165,9 @@ RUN --mount=type=bind,target=/src,rw \
 COPY conftest.py pyproject.toml /gfootball/
 COPY demo /gfootball/demo
 COPY gfootball /gfootball/gfootball
+# The files keep the permissions of the checkout. Make them readable for the
+# user of the image also if the checkout is not readable for other users.
+RUN chmod -R a+rX /gfootball
 WORKDIR /gfootball
 # No .pyc files in a source directory that is mounted into the container.
 ENV PYTHONDONTWRITEBYTECODE=1
