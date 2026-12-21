@@ -269,12 +269,13 @@ python3 -m gfootball.examples.run_ppo \
 
 | Scenario | First log row | 100,000 steps | 500,000 steps | Last 20 log rows (mean) | Maximum |
 |---|---|---|---|---|---|
-| `academy_empty_goal` | 0.14 | 0.71 | 0.84 | 0.86 | 0.97 |
-| `academy_run_to_score_with_keeper` | -0.20 | 0.00 | -0.01 | -0.06 | 0.00 |
+| `academy_empty_goal` | 0.14 | 0.71 | 0.86 | 0.86 | 0.97 |
+| `academy_run_to_score_with_keeper` | -0.20 | 0.00 | -0.02 | -0.06 | 0.00 |
 
 The values are the mean episode reward (`rollout/ep_rew_mean` in
-`progress.csv`: the mean of the last 100 episodes). In these scenarios an
-episode stops after a goal, thus the maximum is 1.
+`progress.csv`: the mean of the last 100 episodes), from the log row nearest
+to the given number of steps. In these scenarios an episode stops after a
+goal, thus the maximum is 1.
 
 - The agent learns `academy_empty_goal`.
 - The agent does not learn `academy_run_to_score_with_keeper` in 1,000,000
@@ -285,7 +286,7 @@ episode stops after a goal, thus the maximum is 1.
   results only as bar charts. Its text says that PPO solves the empty goal
   scenarios in 1,000,000 steps and that the other scenarios need 5,000,000
   to 50,000,000 steps.
-- Each run took approximately 70 minutes on a 28-core CPU with no GPU. Other
+- The runs took 68 and 70 minutes on a 28-core CPU with no GPU. Other
   work ran on the machine at the same time, thus this is not a speed
   measurement.
 
