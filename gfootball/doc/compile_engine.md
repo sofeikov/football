@@ -12,7 +12,7 @@ in the development (aka, editable) mode.
 ## Windows
 Install prerequisites:
 - [Git](https://git-scm.com/download/win),
-- [CMake](https://cmake.org/download/),
+- [CMake](https://cmake.org/download/) 3.12 or later,
 - [Visual Studio 2019 Community Edition](https://visualstudio.microsoft.com/downloads/) (make sure to
   select "Desktop development with C++" component),
 - [Python 3](https://www.python.org/downloads/),

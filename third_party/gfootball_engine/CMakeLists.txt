@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.4)
+cmake_minimum_required(VERSION 3.12)
 
 if(WIN32)
   # Check for required Environment variables
@@ -66,19 +66,7 @@ include_directories(${SDL2_TTF_DIRS})
 include_directories(${SDL2_GFX_DIRS})
 
 if(UNIX)
-  if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.12")
-    find_package(Python COMPONENTS Development REQUIRED)
-  else()
-    # Starting from CMake 3.12 FindPythonLibs was deprecated in favour of FindPython.
-    # But Ubuntu 18.04 and other older distributions are shipped with CMake version < 3.12,
-    # so we have to support the old behaviour for some time.
-    find_package(PythonLibs 3 REQUIRED)
-    string(REPLACE "." ";" VERSION_LIST ${PYTHONLIBS_VERSION_STRING})
-    list(GET VERSION_LIST 0 Python_VERSION_MAJOR)
-    list(GET VERSION_LIST 1 Python_VERSION_MINOR)
-    set(Python_INCLUDE_DIRS ${PYTHON_INCLUDE_DIRS})
-    set(Python_LIBRARIES ${PYTHON_LIBRARIES})
-  endif()
+  find_package(Python COMPONENTS Development REQUIRED)
 elseif(WIN32)
   # find_package (Python COMPONENTS Development)
   # FindPython package searches for system-wide python installations first.
