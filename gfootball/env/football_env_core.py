@@ -149,7 +149,7 @@ class FootballEnvCore:
   def __del__(self):
     self.close()
 
-  def step(self, action, extra_data={}):
+  def step(self, action, extra_data=None):
     assert self._env.state != GameState.game_done, (
         'Cant call step() once episode finished (call reset() instead)')
     assert self._env.state == GameState.game_running, (
@@ -243,7 +243,8 @@ class FootballEnvCore:
 
     episode_done = self._env.state == GameState.game_done
     debug['time'] = timeit.default_timer()
-    debug.update(extra_data)
+    if extra_data:
+      debug.update(extra_data)
     self._cumulative_reward += reward
     single_observation = copy.deepcopy(self._observation)
     trace = {

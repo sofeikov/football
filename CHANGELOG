@@ -82,6 +82,15 @@ v2.10.3. The major version changes because the Python API changed.
 - ty is the type checker of the project: configuration in [tool.ty] of
   pyproject.toml, a step in the "lint" job of the continuous integration and
   a pre-commit hook. ty is in the dependency group "dev".
+- get_state() and set_state() work in an environment with the
+  MultiAgentToSingleAgent wrapper (a scenario with control_all_players where
+  the agent controls one player). Before, they raised an AssertionError.
+- create_environment(): without a logdir, the dumps go to the directory
+  "dumps" in the system temp directory (the default of the config). Before,
+  the first dump raised a FileNotFoundError and the next dumps went to the
+  root directory.
+- The default of other_config_options in create_environment() is None (it
+  was a dict that all calls shared).
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

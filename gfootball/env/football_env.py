@@ -243,8 +243,8 @@ class FootballEnv(gym.Env):
   def close(self) -> None:
     self._env.close()
 
-  def get_state(self, to_pickle: dict[str, Any] = {}) -> bytes:
-    return self._env.get_state(to_pickle)
+  def get_state(self, to_pickle: dict[str, Any] | None = None) -> bytes:
+    return self._env.get_state({} if to_pickle is None else to_pickle)
 
   def set_state(self, state: bytes) -> dict[str, Any]:
     self._cached_observation = None

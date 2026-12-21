@@ -479,15 +479,16 @@ class ObservationProcessor:
     if config._last_dump_time > timeit.default_timer() - config._min_frequency:
       logging.debug('Dump "%s": too frequent', name)
       return
+    if self._dump_directory is None:
+      dump_directory = self._config['tracesdir'] or os.curdir
+      if WRITE_FILES:
+        # exist_ok: a different process can make the directory at this time.
+        os.makedirs(dump_directory, exist_ok=True)
+      self._dump_directory = dump_directory
     config._max_count -= 1
     config._last_dump_time = timeit.default_timer()
-    if self._dump_directory is None:
-      self._dump_directory = self._config['tracesdir']
-      if WRITE_FILES:
-        if not os.path.exists(self._dump_directory):
-          os.makedirs(self._dump_directory)
     timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S%f')
-    dump_name = f'{self._dump_directory}{os.sep}{name}_{timestamp}'
+    dump_name = os.path.join(self._dump_directory, f'{name}_{timestamp}')
     config._active_dump = ActiveDump(dump_name,
         self._frame + config._steps_after, self._config)
     for step in list(self._trace)[-config._steps_before:]:
