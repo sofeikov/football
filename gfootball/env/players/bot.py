@@ -13,6 +13,8 @@
 
 
 """Sample bot player."""
+from typing import Any
+
 from gfootball.env import football_action_set
 from gfootball.env import player_base
 import numpy as np
@@ -23,7 +25,8 @@ class Player(player_base.PlayerBase):
   def __init__(self, player_config, env_config):
     assert env_config["action_set"] == 'full'
     player_base.PlayerBase.__init__(self, player_config)
-    self._observation = None
+    # The observation of the controlled player. take_action() sets it.
+    self._observation: dict[str, Any] = {}
     self._last_action = football_action_set.action_idle
     self._shoot_distance = 0.15
     self._pressure_enabled = False

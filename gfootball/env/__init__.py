@@ -13,20 +13,26 @@
 
 """GFootball Environment."""
 
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 from gfootball.env import config
 from gfootball.env import football_env
 from gfootball.env import observation_preprocessing
 from gfootball.env import wrappers
+import gymnasium as gym
 
 
-def _process_reward_wrappers(env, rewards):
+def _process_reward_wrappers(env: gym.Env, rewards: str) -> gym.Env:
   assert 'scoring' in rewards.split(',')
   if 'checkpoints' in rewards.split(','):
     env = wrappers.CheckpointRewardWrapper(env)
   return env
 
 
-def _process_representation_wrappers(env, representation, channel_dimensions):
+def _process_representation_wrappers(
+    env: gym.Env, representation: str,
+    channel_dimensions: tuple[int, int]) -> gym.Env:
   """Wraps with necessary representation wrappers.
 
   Args:
@@ -53,8 +59,10 @@ def _process_representation_wrappers(env, representation, channel_dimensions):
   return env
 
 
-def _apply_output_wrappers(env, rewards, representation, channel_dimensions,
-                           apply_single_agent_wrappers, stacked):
+def _apply_output_wrappers(env: gym.Env, rewards: str, representation: str,
+                           channel_dimensions: tuple[int, int],
+                           apply_single_agent_wrappers: bool,
+                           stacked: bool) -> wrappers.GetStateWrapper:
   """Wraps with necessary wrappers modifying the output of the environment.
 
   Args:
@@ -81,24 +89,25 @@ def _apply_output_wrappers(env, rewards, representation, channel_dimensions,
   return env
 
 
-def create_environment(env_name='',
-                       stacked=False,
-                       representation='extracted',
-                       rewards='scoring',
-                       write_goal_dumps=False,
-                       write_full_episode_dumps=False,
-                       render=False,
-                       write_video=False,
-                       dump_frequency=1,
-                       logdir='',
-                       extra_players=None,
-                       number_of_left_players_agent_controls=1,
-                       number_of_right_players_agent_controls=0,
-                       channel_dimensions=(
+def create_environment(env_name: str = '',
+                       stacked: bool = False,
+                       representation: str = 'extracted',
+                       rewards: str = 'scoring',
+                       write_goal_dumps: bool = False,
+                       write_full_episode_dumps: bool = False,
+                       render: bool = False,
+                       write_video: bool = False,
+                       dump_frequency: int = 1,
+                       logdir: str = '',
+                       extra_players: Sequence[str] | None = None,
+                       number_of_left_players_agent_controls: int = 1,
+                       number_of_right_players_agent_controls: int = 0,
+                       channel_dimensions: tuple[int, int] = (
                            observation_preprocessing.SMM_WIDTH,
                            observation_preprocessing.SMM_HEIGHT),
-                       other_config_options={},
-                       render_mode=None):
+                       other_config_options: Mapping[str, Any] = {},
+                       render_mode: str | None = None
+                       ) -> wrappers.GetStateWrapper:
   """Creates a Google Research Football environment.
 
   Args:

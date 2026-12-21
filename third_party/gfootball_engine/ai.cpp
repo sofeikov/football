@@ -135,7 +135,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def("__getitem__",
            [](const Position& p, int index) {
              return p.env_coord(CoordIndex(index));
-           })
+           },
+           py::arg("index"))
       .def("__str__", &Position::debug);
 
   py::class_<PlayerInfo>(m, "PlayerInfo")
@@ -150,7 +151,7 @@ PYBIND11_MODULE(_gameplayfootball, m) {
   py::bind_vector<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
 
   py::class_<ControllerInfo>(m, "ControllerInfo")
-      .def(py::init<int>())
+      .def(py::init<int>(), py::arg("controlled_player"))
       .def_readonly("controlled_player", &ControllerInfo::controlled_player);
   py::bind_vector<std::vector<ControllerInfo>>(m, "ControllerInfoVec");
 
@@ -172,18 +173,23 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def_readonly("step", &SharedInfo::step);
 
   py::class_<Vector3>(m, "Vector3")
-      .def(py::init<float, float, float>())
+      .def(py::init<float, float, float>(), py::arg("x"), py::arg("y"),
+           py::arg("z"))
       .def("__getitem__",
            [](const Vector3& v, int index) {
              return v.GetEnvCoord(CoordIndex(index));
-           })
+           },
+           py::arg("index"))
       .def("__setitem__",
            [](Vector3& v, int index, float value) {
              v.SetEnvCoord(CoordIndex(index), value);
-           });
+           },
+           py::arg("index"), py::arg("value"));
 
   py::class_<FormationEntry>(m, "FormationEntry")
-      .def(py::init<float, float, e_PlayerRole, bool, bool>())
+      .def(py::init<float, float, e_PlayerRole, bool, bool>(), py::arg("x"),
+           py::arg("y"), py::arg("role"), py::arg("lazy"),
+           py::arg("controllable"))
       .def_readonly("role", &FormationEntry::role)
       .def_property_readonly("position", &FormationEntry::position_env)
       .def_readwrite("lazy", &FormationEntry::lazy)
@@ -247,22 +253,27 @@ PYBIND11_MODULE(_gameplayfootball, m) {
              ContextHolder c(&env);
              return py::bytes(env.get_frame());
            })
-      .def("perform_action", &GameEnv::action)
-      .def("sticky_action_state", &GameEnv::sticky_action_state)
+      .def("perform_action", &GameEnv::action, py::arg("action"),
+           py::arg("left_team"), py::arg("player"))
+      .def("sticky_action_state", &GameEnv::sticky_action_state,
+           py::arg("action"), py::arg("left_team"), py::arg("player"))
       .def("step",
            [](GameEnv& env) {
              ContextHolder c(&env);
              py::gil_scoped_release release;
              env.step();
            })
+      // The state and the data that goes with it are byte strings.
       .def("get_state",
-           [](GameEnv& env, const std::string& to_pickle) {
-             return py::bytes(env.get_state(to_pickle));
-           })
+           [](GameEnv& env, const py::bytes& to_pickle) {
+             return py::bytes(env.get_state(static_cast<std::string>(to_pickle)));
+           },
+           py::arg("to_pickle"))
       .def("set_state",
-           [](GameEnv& env, const std::string& state) {
-             return py::bytes(env.set_state(state));
-           })
+           [](GameEnv& env, const py::bytes& state) {
+             return py::bytes(env.set_state(static_cast<std::string>(state)));
+           },
+           py::arg("state"))
       .def("reset",
            [](GameEnv& env, ScenarioConfig& game_config,
               bool init_animation) {
@@ -272,17 +283,20 @@ PYBIND11_MODULE(_gameplayfootball, m) {
              GetTracker()->setDisabled(true);
              env.reset(game_config, init_animation);
              GetTracker()->setDisabled(false);
-           })
+           },
+           py::arg("config"), py::arg("init_animation"))
       .def("render",
            [](GameEnv& env, bool swap_buffer) {
              ContextHolder c(&env);
              py::gil_scoped_release release;
              env.render(swap_buffer);
-           })
+           },
+           py::arg("swap_buffer"))
       .def_readwrite("config", &GameEnv::scenario_config)
       .def_readwrite("game_config", &GameEnv::game_config)
       .def_readwrite("state", &GameEnv::state)
       .def_readwrite("waiting_for_game_count",
                      &GameEnv::waiting_for_game_count)
-      .def("tracker_setup", &GameEnv::tracker_setup);
+      .def("tracker_setup", &GameEnv::tracker_setup, py::arg("start"),
+           py::arg("end"));
 }

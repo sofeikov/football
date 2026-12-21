@@ -32,7 +32,7 @@ Team = libgame.e_Team
 FLAGS = flags.FLAGS
 
 
-def all_scenarios():
+def all_scenarios() -> list[str]:
   path = os.path.abspath(__file__)
   path = os.path.join(os.path.dirname(os.path.dirname(path)), 'scenarios')
   scenarios = []
@@ -102,13 +102,14 @@ class Scenario:
       self._scenario_cfg.reverse_team_processing = (
           self._config['reverse_team_processing'])
 
-  def config(self):
+  def config(self) -> libgame.ScenarioConfig:
     return self._scenario_cfg
 
-  def SetTeam(self, team):
+  def SetTeam(self, team: libgame.e_Team) -> None:
     self._active_team = team
 
-  def AddPlayer(self, x, y, role, lazy=False, controllable=True):
+  def AddPlayer(self, x: float, y: float, role: libgame.e_PlayerRole,
+                lazy: bool = False, controllable: bool = True) -> None:
     """Build player for the current scenario.
 
     Args:
@@ -124,12 +125,12 @@ class Scenario:
     else:
       self._scenario_cfg.right_team.append(player)
 
-  def SetBallPosition(self, ball_x, ball_y):
+  def SetBallPosition(self, ball_x: float, ball_y: float) -> None:
     self._scenario_cfg.ball_position[0] = ball_x
     self._scenario_cfg.ball_position[1] = ball_y
 
-  def EpisodeNumber(self):
+  def EpisodeNumber(self) -> int:
     return self._config['episode_number']
 
-  def ScenarioConfig(self):
+  def ScenarioConfig(self) -> libgame.ScenarioConfig:
     return self._scenario_cfg

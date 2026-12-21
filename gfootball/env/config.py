@@ -18,6 +18,7 @@ import copy
 import tempfile
 import os
 import platform
+from typing import Any
 
 from absl import flags
 
@@ -79,7 +80,7 @@ def get_agent_number_of_players(players):
 class Config:
 
   def __init__(self, values=None):
-    self._values = {
+    self._values: dict[str, Any] = {
         'action_set': 'default',
         'custom_display_stats': None,
         'display_game_stats': True,

@@ -67,6 +67,16 @@ v2.10.3. The major version changes because the Python API changed.
   from get_state() of an earlier build is not valid for this build (the
   layout of the random generator in it changed, and it depends on the C++
   standard library). Use a state only with the build that made it.
+- Type hints on the public API: create_environment() (it returns
+  wrappers.GetStateWrapper), FootballEnv, the wrappers, PlayerBase, the
+  scenario builder, the script helpers and the observation functions. The
+  packages gfootball and gfootball_engine have a py.typed marker, and the
+  engine module has a type stub (_gameplayfootball.pyi). The functions of the
+  engine module have named arguments. GameEnv.get_state() and
+  GameEnv.set_state() of the engine module accept bytes only (they accepted
+  str also). The parameter of observation() in PixelsStateWrapper, SMMWrapper
+  and SingleAgentObservationWrapper has the name `observation` (it was
+  `obs`), as in gymnasium.ObservationWrapper.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

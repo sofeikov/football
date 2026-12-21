@@ -17,20 +17,18 @@
 from absl import logging
 
 import copy
+from typing import Any
 
-try:
-  import gfootball_engine as libgame
-  from gfootball_engine import GameState
-except ImportError:
-  print('Cannot import gfootball_engine. Package was not installed properly.')
+import gfootball_engine as libgame
+from gfootball_engine import GameState
 from gfootball.env import football_action_set
 from gfootball.env import observation_processor
 import numpy as np
 import pickle
 import timeit
 
-_unused_engines = []
-_unused_rendering_engine = None
+_unused_engines: list[libgame.GameEnv] = []
+_unused_rendering_engine: libgame.GameEnv | None = None
 _active_rendering = False
 
 try:
@@ -49,6 +47,15 @@ class EnvState:
 
 
 class FootballEnvCore:
+
+  # The types are those of an environment in use. close() sets _env to None,
+  # and the end of an episode sets _trace to None: the object must not be
+  # used in these states (reset() makes a new _trace).
+  _env: libgame.GameEnv
+  # The raw observation of the current step (see _retrieve_observation).
+  _observation: dict[str, Any]
+  # Collects the steps of the episode for the dumps.
+  _trace: observation_processor.ObservationProcessor
 
   def __init__(self, config):
     global _unused_engines
@@ -268,7 +275,7 @@ class FootballEnvCore:
        is on or not.
     """
     info = self._env.get_info()
-    result = {}
+    result: dict[str, Any] = {}
     if self._env.game_config.render:
       frame = self._env.get_frame()
       frame = np.frombuffer(frame, dtype=np.uint8)
@@ -372,7 +379,7 @@ class FootballEnvCore:
       result.append(
           self._env.sticky_action_state(a._backend_action, left_team,
                                         player_id))
-    return np.uint8(result)
+    return np.array(result, dtype=np.uint8)
 
   def get_state(self, to_pickle):
     assert (self._env.state == GameState.game_running or

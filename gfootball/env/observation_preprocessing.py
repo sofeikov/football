@@ -16,6 +16,9 @@
 """
 
 
+from collections.abc import Mapping, Sequence
+from typing import Any
+
 import numpy as np
 
 
@@ -33,11 +36,12 @@ MINIMAP_NORM_Y_MAX = 1.0 / 2.25
 _MARKER_VALUE = 255
 
 
-def get_smm_layers(config):
+def get_smm_layers(config: Any) -> list[str]:
   return SMM_LAYERS
 
 
-def mark_points(frame, points):
+def mark_points(frame: np.ndarray,
+                points: Sequence[float] | np.ndarray) -> None:
   """Draw dots corresponding to 'points'.
 
   Args:
@@ -54,8 +58,10 @@ def mark_points(frame, points):
     frame[y, x] = _MARKER_VALUE
 
 
-def generate_smm(observation, config=None,
-                 channel_dimensions=(SMM_WIDTH, SMM_HEIGHT)):
+def generate_smm(
+    observation: Sequence[Mapping[str, Any]], config: Any = None,
+    channel_dimensions: tuple[int, int] = (SMM_WIDTH, SMM_HEIGHT)
+) -> np.ndarray:
   """Returns a list of minimap observations given the raw features for each
   active player.
 

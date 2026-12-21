@@ -15,7 +15,9 @@
 
 """Tests for the Python module of the game engine (gfootball_engine)."""
 
+import ast
 import enum
+import os
 import pickle
 import unittest
 
@@ -79,7 +81,45 @@ class EngineBindingTest(unittest.TestCase):
 
   def test_enumeration_argument_needs_the_enumeration_type(self):
     with self.assertRaises(TypeError):
+      # The role argument has an incorrect type for this test.
       libgame.FormationEntry(0.0, 0.0, 0, False, True)
+
+  def test_type_stub_has_the_names_of_the_module(self):
+    """_gameplayfootball.pyi must change together with ai.cpp.
+
+    The test compares the names of the classes and of their public members.
+    It does not compare the types.
+    """
+    stub_path = os.path.join(
+        os.path.dirname(libgame.__file__), '_gameplayfootball.pyi')
+    with open(stub_path) as stub_file:
+      tree = ast.parse(stub_file.read())
+    stub_names = {}
+    for node in tree.body:
+      if not isinstance(node, ast.ClassDef):
+        continue
+      members = set()
+      for item in node.body:
+        if isinstance(item, ast.FunctionDef):
+          members.add(item.name)
+        elif isinstance(item, ast.AnnAssign):
+          assert isinstance(item.target, ast.Name)
+          members.add(item.target.id)
+      stub_names[node.name] = {m for m in members if not m.startswith('_')}
+
+    module_names = {}
+    for name, cls in vars(libgame._gameplayfootball).items():
+      if not isinstance(cls, type) or name.startswith('_'):
+        continue
+      if issubclass(cls, enum.Enum):
+        members = set(cls.__members__)
+      else:
+        members = {m for m in vars(cls) if not m.startswith('_')}
+      module_names[name] = members
+
+    self.assertEqual(sorted(module_names), sorted(stub_names))
+    for name, members in module_names.items():
+      self.assertEqual(sorted(members), sorted(stub_names[name]), name)
 
 
 if __name__ == '__main__':
