@@ -120,8 +120,8 @@ void Light::SetColor(const Vector3 &color) {
   }
 
   void Light::EnqueueShadowMap(
-      boost::intrusive_ptr<Camera> camera,
-      std::deque<boost::intrusive_ptr<Geometry> > visibleGeometry) {
+      blunted::intrusive_ptr<Camera> camera,
+      std::deque<blunted::intrusive_ptr<Geometry> > visibleGeometry) {
     DO_VALIDATION;
 
     int observersSize = observers.size();

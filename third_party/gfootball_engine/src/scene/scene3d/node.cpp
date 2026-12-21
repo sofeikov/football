@@ -30,26 +30,26 @@ Node::Node(const std::string &name) : Spatial(name) {
 }
 
 Node::Node(const Node &source, const std::string &postfix,
-           boost::shared_ptr<Scene3D> scene3D)
+           std::shared_ptr<Scene3D> scene3D)
     : Spatial(source) {
   DO_VALIDATION;
   SetName(source.GetName() + postfix);
-  std::vector<boost::intrusive_ptr<Node> > gatherNodes;
+  std::vector<blunted::intrusive_ptr<Node> > gatherNodes;
   source.GetNodes(gatherNodes);
   for (int i = 0; i < (signed int)gatherNodes.size(); i++) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Node> copy(
+    blunted::intrusive_ptr<Node> copy(
         new Node(*gatherNodes[i].get(), postfix, scene3D));
     AddNode(copy);
   }
 
-  std::list<boost::intrusive_ptr<Object> > gatherObjects;
+  std::list<blunted::intrusive_ptr<Object> > gatherObjects;
   source.GetObjects(gatherObjects, false);
-  std::list<boost::intrusive_ptr<Object> >::iterator objectIter =
+  std::list<blunted::intrusive_ptr<Object> >::iterator objectIter =
       gatherObjects.begin();
   while (objectIter != gatherObjects.end()) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Object> objCopy =
+    blunted::intrusive_ptr<Object> objCopy =
         GetContext().object_factory.CopyObject((*objectIter), postfix);
     scene3D->CreateSystemObjects(objCopy);
     objCopy->Synchronize();
@@ -77,7 +77,7 @@ void Node::Exit() {
   nodes.clear();
 }
 
-void Node::AddNode(boost::intrusive_ptr<Node> node) {
+void Node::AddNode(blunted::intrusive_ptr<Node> node) {
   DO_VALIDATION;
   nodes.push_back(node);
   node->SetParent(this);
@@ -85,9 +85,9 @@ void Node::AddNode(boost::intrusive_ptr<Node> node) {
   InvalidateBoundingVolume();
 }
 
-void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
+void Node::DeleteNode(blunted::intrusive_ptr<Node> node) {
   DO_VALIDATION;
-  std::vector<boost::intrusive_ptr<Node> >::iterator nodeIter =
+  std::vector<blunted::intrusive_ptr<Node> >::iterator nodeIter =
       find(nodes.begin(), nodes.end(), node);
   if (nodeIter != nodes.end()) {
     DO_VALIDATION;
@@ -97,7 +97,7 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
   InvalidateBoundingVolume();
 }
 
-  void Node::GetNodes(std::vector < boost::intrusive_ptr<Node> > &gatherNodes, bool recurse) const {
+  void Node::GetNodes(std::vector < blunted::intrusive_ptr<Node> > &gatherNodes, bool recurse) const {
     int nodesSize = nodes.size();
     for (int i = 0; i < nodesSize; i++) {
       DO_VALIDATION;
@@ -106,7 +106,7 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
     }
   }
 
-  void Node::AddObject(boost::intrusive_ptr<Object> object) {
+  void Node::AddObject(blunted::intrusive_ptr<Object> object) {
     DO_VALIDATION;
     assert(object.get());
     objects.push_back(object);
@@ -116,9 +116,9 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
     InvalidateBoundingVolume();
   }
 
-  boost::intrusive_ptr<Object> Node::GetObject(const std::string &name) {
+  blunted::intrusive_ptr<Object> Node::GetObject(const std::string &name) {
     DO_VALIDATION;
-    std::vector < boost::intrusive_ptr<Object> >::iterator objIter = objects.begin();
+    std::vector < blunted::intrusive_ptr<Object> >::iterator objIter = objects.begin();
     while (objIter != objects.end()) {
       DO_VALIDATION;
       if ((*objIter)->GetName() == name) {
@@ -128,13 +128,13 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
         objIter++;
       }
     }
-    return boost::intrusive_ptr<Object>();
+    return blunted::intrusive_ptr<Object>();
   }
 
-  void Node::DeleteObject(boost::intrusive_ptr<Object> object,
+  void Node::DeleteObject(blunted::intrusive_ptr<Object> object,
                           bool exitObject) {
     DO_VALIDATION;
-    std::vector < boost::intrusive_ptr<Object> >::iterator objIter = find(objects.begin(), objects.end(), object);
+    std::vector < blunted::intrusive_ptr<Object> >::iterator objIter = find(objects.begin(), objects.end(), object);
     if (objIter != objects.end()) {
       DO_VALIDATION;
       if (exitObject) (*objIter)->Exit();
@@ -147,7 +147,7 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
     aabb.dirty = true;
   }
 
-  void Node::GetObjects(std::list < boost::intrusive_ptr<Object> > &gatherObjects, bool recurse, int depth) const {
+  void Node::GetObjects(std::list < blunted::intrusive_ptr<Object> > &gatherObjects, bool recurse, int depth) const {
     int objectsSize = objects.size();
     for (int i = 0; i < objectsSize; i++) {
       DO_VALIDATION;
@@ -163,7 +163,7 @@ void Node::DeleteNode(boost::intrusive_ptr<Node> node) {
     }
   }
 
-  void Node::GetObjects(std::deque < boost::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding, bool recurse, int depth) const {
+  void Node::GetObjects(std::deque < blunted::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding, bool recurse, int depth) const {
     int objectsSize = objects.size();
     for (int i = 0; i < objectsSize; i++) {
       DO_VALIDATION;

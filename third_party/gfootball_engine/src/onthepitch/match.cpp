@@ -37,7 +37,7 @@
 constexpr unsigned int replaySize_ms = 10000;
 constexpr unsigned int camPosSize = 150;
 
-boost::shared_ptr<AnimCollection> Match::GetAnimCollection() {
+std::shared_ptr<AnimCollection> Match::GetAnimCollection() {
   DO_VALIDATION;
   return GetContext().anims;
 }
@@ -68,14 +68,14 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
   resetNetting = false;
   nettingHasChanged = false;
 
-  dynamicNode = boost::intrusive_ptr<Node>(new Node("dynamicNode"));
+  dynamicNode = blunted::intrusive_ptr<Node>(new Node("dynamicNode"));
   GetScene3D()->AddNode(dynamicNode);
 
   ball = new Ball(this);
 
   if (!anims) {
     DO_VALIDATION;
-    anims = boost::shared_ptr<AnimCollection>(new AnimCollection());
+    anims = std::shared_ptr<AnimCollection>(new AnimCollection());
     anims->Load();
     // cache animation positions
 
@@ -136,7 +136,7 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
   // officials
 
   std::string kitFilename = "media/objects/players/textures/referee_kit.png";
-  boost::intrusive_ptr<Resource<Surface> > kit =
+  blunted::intrusive_ptr<Resource<Surface> > kit =
       GetContext().surface_manager.Fetch(kitFilename);
   officials = new Officials(this, GetContext().fullbodyNode, GetContext().colorCoords, kit, anims);
 
@@ -151,7 +151,7 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
   camera->Init();
 
   camera->SetFOV(25);
-  cameraNode = boost::intrusive_ptr<Node>(new Node("cameraNode"));
+  cameraNode = blunted::intrusive_ptr<Node>(new Node("cameraNode"));
   cameraNode->AddObject(camera);
   cameraNode->SetPosition(Vector3(40, 0, 100));
   GetDynamicNode()->AddNode(cameraNode);
@@ -175,18 +175,18 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
     }
     tmpStadiumNode = GetContext().stadiumNoRender.get();
   }
-  std::list < boost::intrusive_ptr<Geometry> > stadiumGeoms;
+  std::list < blunted::intrusive_ptr<Geometry> > stadiumGeoms;
 
   // split stadium geometry into multiple geometry objects, for more efficient culling
   tmpStadiumNode->GetObjects<Geometry>(e_ObjectType_Geometry, stadiumGeoms);
   assert(stadiumGeoms.size() != 0);
 
-  stadiumNode = boost::intrusive_ptr<Node>(new Node("stadium"));
+  stadiumNode = blunted::intrusive_ptr<Node>(new Node("stadium"));
 
-  std::list < boost::intrusive_ptr<Geometry> >::iterator iter = stadiumGeoms.begin();
+  std::list < blunted::intrusive_ptr<Geometry> >::iterator iter = stadiumGeoms.begin();
   while (iter != stadiumGeoms.end()) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Node> tmpNode = SplitGeometry(GetScene3D(), *iter, 24);
+    blunted::intrusive_ptr<Node> tmpNode = SplitGeometry(GetScene3D(), *iter, 24);
     tmpNode->SetLocalMode(e_LocalMode_Absolute);
     stadiumNode->AddNode(tmpNode);
 
@@ -330,7 +330,7 @@ void Match::SetRandomSunParams() {
 
   float defaultRadius = 1000000.0f;
   float sunRadius = defaultRadius;
-  boost::static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetRadius(sunRadius);
+  blunted::static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetRadius(sunRadius);
 
   Vector3 sunColorNoon(0.9, 0.8, 1.0); sunColorNoon *= 1.4f;
   Vector3 sunColorDusk(1.4, 0.9, 0.7); sunColorDusk *= 1.2f;
@@ -344,10 +344,10 @@ void Match::SetRandomSunParams() {
   randomAddition *= 1.2f;
   sunColor += randomAddition;
 
-  boost::static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetColor(sunColor * brightness);
+  blunted::static_pointer_cast<Light>(sunNode->GetObject("sun"))->SetColor(sunColor * brightness);
 }
 
-void Match::RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode) {
+void Match::RandomizeAdboards(blunted::intrusive_ptr<Node> stadiumNode) {
   DO_VALIDATION;
   // collect texture files
 
@@ -355,7 +355,7 @@ void Match::RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode) {
   GetFiles("media/textures/adboards", "bmp", files);
   sort(files.begin(), files.end());
 
-  std::vector < boost::intrusive_ptr < Resource<Surface> > > adboardSurfaces;
+  std::vector < blunted::intrusive_ptr < Resource<Surface> > > adboardSurfaces;
   for (unsigned int i = 0; i < files.size(); i++) {
     DO_VALIDATION;
     adboardSurfaces.push_back(GetContext().surface_manager.Fetch(files[i]));
@@ -365,24 +365,24 @@ void Match::RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode) {
 
   // collect adboard geoms
 
-  std::list < boost::intrusive_ptr<Geometry> > stadiumGeoms;
+  std::list < blunted::intrusive_ptr<Geometry> > stadiumGeoms;
   stadiumNode->GetObjects<Geometry>(e_ObjectType_Geometry, stadiumGeoms, true);
   // replace
 
-  std::list < boost::intrusive_ptr<Geometry> >::const_iterator stadiumGeomsIter = stadiumGeoms.begin();
+  std::list < blunted::intrusive_ptr<Geometry> >::const_iterator stadiumGeomsIter = stadiumGeoms.begin();
   while (stadiumGeomsIter != stadiumGeoms.end()) {
     DO_VALIDATION;
 
-    boost::intrusive_ptr<Geometry> geomObject = *stadiumGeomsIter;
-    assert(geomObject != boost::intrusive_ptr<Object>());
-    boost::intrusive_ptr< Resource<GeometryData> > adboardGeom = geomObject->GetGeometryData();
+    blunted::intrusive_ptr<Geometry> geomObject = *stadiumGeomsIter;
+    assert(geomObject != blunted::intrusive_ptr<Object>());
+    blunted::intrusive_ptr< Resource<GeometryData> > adboardGeom = geomObject->GetGeometryData();
 
     std::vector < MaterializedTriangleMesh > &tmesh = adboardGeom->GetResource()->GetTriangleMeshesRef();
 
     for (unsigned int i = 0; i < tmesh.size(); i++) {
       DO_VALIDATION;
       if (tmesh[i].material.diffuseTexture !=
-          boost::intrusive_ptr<Resource<Surface> >()) {
+          blunted::intrusive_ptr<Resource<Surface> >()) {
         DO_VALIDATION;
         std::string identString = tmesh[i].material.diffuseTexture->GetIdentString();
         //printf("%s\n", identString.c_str());
@@ -1113,7 +1113,7 @@ void Match::Put() {
   UpdateGoalNetting(GetBall()->BallTouchesNet());
 }
 
-boost::intrusive_ptr<Node> Match::GetDynamicNode() {
+blunted::intrusive_ptr<Node> Match::GetDynamicNode() {
   DO_VALIDATION;
   return dynamicNode;
 }
@@ -1497,8 +1497,8 @@ void Match::CheckHumanoidCollision(Player *p1, Player *p2,
   if ((p2->GetCurrentFunctionType() == e_FunctionType_Sliding || p2->GetCurrentFunctionType() == e_FunctionType_Interfere) && p2->GetFrameNum() > 5 && p2->GetFrameNum() < 28) tackle += 2;
   if (distance < 2.0f && tackle > 0 && tackle < 3) {
     DO_VALIDATION;  // if tackle is 3, ignore both
-    std::list < boost::intrusive_ptr<Geometry> > tacklerObjectList;
-    std::list < boost::intrusive_ptr<Geometry> > victimObjectList;
+    std::list < blunted::intrusive_ptr<Geometry> > tacklerObjectList;
+    std::list < blunted::intrusive_ptr<Geometry> > victimObjectList;
     /*
     if (tackle == 0) { DO_VALIDATION;
     advantage if (p1->GetCurrentFunctionType() == e_FunctionType_Trap ||
@@ -1535,7 +1535,7 @@ void Match::CheckHumanoidCollision(Player *p1, Player *p2,
     }
 
     // iterate through all body parts of tackler
-    std::list < boost::intrusive_ptr<Geometry> >::iterator objIter = tacklerObjectList.begin();
+    std::list < blunted::intrusive_ptr<Geometry> >::iterator objIter = tacklerObjectList.begin();
     while (objIter != tacklerObjectList.end()) {
       DO_VALIDATION;
 
@@ -1545,7 +1545,7 @@ void Match::CheckHumanoidCollision(Player *p1, Player *p2,
       objAABB.minxyz += 0.1f;
       objAABB.maxxyz -= 0.1f;
 
-      std::list < boost::intrusive_ptr<Geometry> >::iterator victimIter = victimObjectList.begin();
+      std::list < blunted::intrusive_ptr<Geometry> >::iterator victimIter = victimObjectList.begin();
       while (victimIter != victimObjectList.end()) {
         DO_VALIDATION;
 
@@ -1666,9 +1666,9 @@ void Match::CheckBallCollisions() {
              ball->Predict(0))
                 .GetLength() < 2.5f) {
           DO_VALIDATION;  // premature optimization is the root of all evil :D
-          std::list < boost::intrusive_ptr<Geometry> > objectList;
+          std::list < blunted::intrusive_ptr<Geometry> > objectList;
           players[i]->GetHumanoidNode()->GetObjects(e_ObjectType_Geometry, objectList);
-          std::list < boost::intrusive_ptr<Geometry> >::iterator objIter = objectList.begin();
+          std::list < blunted::intrusive_ptr<Geometry> >::iterator objIter = objectList.begin();
           while (objIter != objectList.end()) {
             DO_VALIDATION;
 
@@ -1743,7 +1743,7 @@ void Match::PrepareGoalNetting() {
   DO_VALIDATION;
 
   // collect vertices into nettingMeshes[0..1]
-  std::vector < MaterializedTriangleMesh > &triangleMesh = boost::static_pointer_cast<Geometry>(GetContext().goalsNode->GetObject("goals"))->GetGeometryData()->GetResource()->GetTriangleMeshesRef();
+  std::vector < MaterializedTriangleMesh > &triangleMesh = blunted::static_pointer_cast<Geometry>(GetContext().goalsNode->GetObject("goals"))->GetGeometryData()->GetResource()->GetTriangleMeshesRef();
 
   for (unsigned int m = 0; m < triangleMesh.size(); m++) {
     DO_VALIDATION;
@@ -1835,7 +1835,7 @@ void Match::UploadGoalNetting() {
   DO_VALIDATION;
   if (nettingHasChanged) {
     DO_VALIDATION;
-    boost::static_pointer_cast<Geometry>(GetContext().goalsNode->GetObject("goals"))->OnUpdateGeometryData(false);
+    blunted::static_pointer_cast<Geometry>(GetContext().goalsNode->GetObject("goals"))->OnUpdateGeometryData(false);
   }
 }
 

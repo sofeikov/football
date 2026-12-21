@@ -34,7 +34,7 @@ class Gui2ScoreBoard : public Gui2View {
     Gui2ScoreBoard(Gui2WindowManager *windowManager, Match *match);
     virtual ~Gui2ScoreBoard();
 
-    void GetImages(std::vector < boost::intrusive_ptr<Image2D> > &target);
+    void GetImages(std::vector < blunted::intrusive_ptr<Image2D> > &target);
 
     virtual void Redraw();
 
@@ -42,7 +42,7 @@ class Gui2ScoreBoard : public Gui2View {
     void SetGoalCount(int teamID, int goalCount);
 
   protected:
-    boost::intrusive_ptr<Image2D> image;
+    blunted::intrusive_ptr<Image2D> image;
     Gui2Caption *timeCaption;
     Gui2Caption *teamNameCaption[2];
     Gui2Caption *goalCountCaption[2];

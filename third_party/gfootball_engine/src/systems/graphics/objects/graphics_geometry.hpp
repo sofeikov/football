@@ -39,7 +39,7 @@ namespace blunted {
       GraphicsGeometry(GraphicsScene *graphicsScene);
       virtual ~GraphicsGeometry();
 
-      virtual boost::intrusive_ptr<Interpreter> GetInterpreter(e_ObjectType objectType);
+      virtual blunted::intrusive_ptr<Interpreter> GetInterpreter(e_ObjectType objectType);
 
       virtual void SetPosition(const Vector3 &newPosition);
       Vector3 GetPosition() const;
@@ -47,7 +47,7 @@ namespace blunted {
       Quaternion GetRotation() const;
 
       std::list<VertexBufferIndex> vertexBufferIndices;
-      boost::intrusive_ptr < Resource<VertexBuffer> > vertexBuffer;
+      blunted::intrusive_ptr < Resource<VertexBuffer> > vertexBuffer;
 
     protected:
       Vector3 position;
@@ -61,8 +61,8 @@ namespace blunted {
       GraphicsGeometry_GeometryInterpreter(GraphicsGeometry *caller);
 
       virtual e_SystemType GetSystemType() const { return e_SystemType_Graphics; }
-      virtual void OnLoad(boost::intrusive_ptr<Geometry> geometry);
-      virtual void OnUpdateGeometry(boost::intrusive_ptr<Geometry> geometry, bool updateMaterials);
+      virtual void OnLoad(blunted::intrusive_ptr<Geometry> geometry);
+      virtual void OnUpdateGeometry(blunted::intrusive_ptr<Geometry> geometry, bool updateMaterials);
       virtual void OnUnload();
       inline virtual void OnMove(const Vector3 &position);
       inline virtual void OnRotate(const Quaternion &rotation);

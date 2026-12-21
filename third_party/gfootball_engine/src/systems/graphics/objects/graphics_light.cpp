@@ -36,18 +36,18 @@ GraphicsLight::GraphicsLight(GraphicsScene *graphicsScene)
 
 GraphicsLight::~GraphicsLight() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Interpreter> GraphicsLight::GetInterpreter(
+blunted::intrusive_ptr<Interpreter> GraphicsLight::GetInterpreter(
     e_ObjectType objectType) {
   DO_VALIDATION;
   if (objectType == e_ObjectType_Light) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsLight_LightInterpreter> LightInterpreter(
+    blunted::intrusive_ptr<GraphicsLight_LightInterpreter> LightInterpreter(
         new GraphicsLight_LightInterpreter(this));
     return LightInterpreter;
   }
   Log(e_FatalError, "GraphicsLight", "GetInterpreter",
       "No appropriate interpreter found for this ObjectType");
-  return boost::intrusive_ptr<GraphicsLight_LightInterpreter>();
+  return blunted::intrusive_ptr<GraphicsLight_LightInterpreter>();
 }
 
 void GraphicsLight::SetPosition(const Vector3 &newPosition) {
@@ -153,8 +153,8 @@ void GraphicsLight::SetPosition(const Vector3 &newPosition) {
   }
 
   void GraphicsLight_LightInterpreter::EnqueueShadowMap(
-      boost::intrusive_ptr<Camera> camera,
-      std::deque<boost::intrusive_ptr<Geometry> > visibleGeometry) {
+      blunted::intrusive_ptr<Camera> camera,
+      std::deque<blunted::intrusive_ptr<Geometry> > visibleGeometry) {
     DO_VALIDATION;
     if (!caller->GetShadow()) return;
 
@@ -208,10 +208,10 @@ void GraphicsLight::SetPosition(const Vector3 &newPosition) {
 
     // add geometry
 
-    std::deque < boost::intrusive_ptr<Geometry> >::iterator visibleGeometryIter = visibleGeometry.begin();
+    std::deque < blunted::intrusive_ptr<Geometry> >::iterator visibleGeometryIter = visibleGeometry.begin();
     while (visibleGeometryIter != visibleGeometry.end()) {
       DO_VALIDATION;
-      boost::intrusive_ptr<GraphicsGeometry_GeometryInterpreter> interpreter = boost::static_pointer_cast<GraphicsGeometry_GeometryInterpreter>((*visibleGeometryIter)->GetInterpreter(e_SystemType_Graphics));
+      blunted::intrusive_ptr<GraphicsGeometry_GeometryInterpreter> interpreter = blunted::static_pointer_cast<GraphicsGeometry_GeometryInterpreter>((*visibleGeometryIter)->GetInterpreter(e_SystemType_Graphics));
 
       // add buffers to visible geometry queue
       interpreter->GetVertexBufferQueue(caller->shadowMaps.at(index).visibleGeometry);

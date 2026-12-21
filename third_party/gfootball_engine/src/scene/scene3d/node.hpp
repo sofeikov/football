@@ -32,34 +32,34 @@ namespace blunted {
 
     public:
       Node(const std::string &name);
-      Node(const Node &source, const std::string &postfix, boost::shared_ptr<Scene3D> scene3D);
+      Node(const Node &source, const std::string &postfix, std::shared_ptr<Scene3D> scene3D);
       virtual ~Node();
 
       virtual void Exit();
 
-      void AddNode(boost::intrusive_ptr<Node> node);
-      void DeleteNode(boost::intrusive_ptr<Node> node);
-      void GetNodes(std::vector<boost::intrusive_ptr<Node> > &gatherNodes,
+      void AddNode(blunted::intrusive_ptr<Node> node);
+      void DeleteNode(blunted::intrusive_ptr<Node> node);
+      void GetNodes(std::vector<blunted::intrusive_ptr<Node> > &gatherNodes,
                     bool recurse = false) const;
 
-      void AddObject(boost::intrusive_ptr<Object> object);
-      boost::intrusive_ptr<Object> GetObject(const std::string &name);
-      void DeleteObject(boost::intrusive_ptr<Object> object,
+      void AddObject(blunted::intrusive_ptr<Object> object);
+      blunted::intrusive_ptr<Object> GetObject(const std::string &name);
+      void DeleteObject(blunted::intrusive_ptr<Object> object,
                         bool exitObject = true);
 
-      void GetObjects(std::list<boost::intrusive_ptr<Object> > &gatherObjects,
+      void GetObjects(std::list<blunted::intrusive_ptr<Object> > &gatherObjects,
                       bool recurse = true, int depth = 0) const;
 
-      void GetObjects(std::deque < boost::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding, bool recurse = true, int depth = 0) const;
+      void GetObjects(std::deque < blunted::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding, bool recurse = true, int depth = 0) const;
       void ProcessState(EnvState* state);
 
       template <class T>
-      inline void GetObjects(e_ObjectType targetObjectType, std::list < boost::intrusive_ptr<T> > &gatherObjects, bool recurse = true, int depth = 0) const {
+      inline void GetObjects(e_ObjectType targetObjectType, std::list < blunted::intrusive_ptr<T> > &gatherObjects, bool recurse = true, int depth = 0) const {
         //objects.Lock();
         int objectsSize = objects.size();
         for (int i = 0; i < objectsSize; i++) { DO_VALIDATION;
           if (objects[i]->GetObjectType() == targetObjectType) { DO_VALIDATION;
-            gatherObjects.push_back(boost::static_pointer_cast<T>(objects[i]));
+            gatherObjects.push_back(blunted::static_pointer_cast<T>(objects[i]));
           }
         }
 
@@ -72,11 +72,11 @@ namespace blunted {
       }
 
       template <class T>
-      inline void GetObjects(e_ObjectType targetObjectType, std::deque < boost::intrusive_ptr<T> > &gatherObjects, const vector_Planes &bounding, bool recurse = true, int depth = 0) const {
+      inline void GetObjects(e_ObjectType targetObjectType, std::deque < blunted::intrusive_ptr<T> > &gatherObjects, const vector_Planes &bounding, bool recurse = true, int depth = 0) const {
         int objectsSize = objects.size();
         for (int i = 0; i < objectsSize; i++) { DO_VALIDATION;
           if (objects[i]->GetObjectType() == targetObjectType) { DO_VALIDATION;
-            if (objects[i]->GetAABB().Intersects(bounding)) gatherObjects.push_back(boost::static_pointer_cast<T>(objects[i]));
+            if (objects[i]->GetAABB().Intersects(bounding)) gatherObjects.push_back(blunted::static_pointer_cast<T>(objects[i]));
           }
         }
 
@@ -95,8 +95,8 @@ namespace blunted {
       virtual void RecursiveUpdateSpatialData(e_SpatialDataType spatialDataType, e_SystemType excludeSystem = e_SystemType_None);
 
     protected:
-      mutable std::vector < boost::intrusive_ptr<Node> > nodes;
-      mutable std::vector < boost::intrusive_ptr<Object> > objects;
+      mutable std::vector < blunted::intrusive_ptr<Node> > nodes;
+      mutable std::vector < blunted::intrusive_ptr<Object> > objects;
   };
 
 }

@@ -54,7 +54,15 @@ v2.10.3. The major version changes because the Python API changed.
 - An editable install (uv pip install -e .) makes no symbolic link in the
   source directory.
 - Windows: one vcpkg manifest (third_party/gfootball_engine/vcpkg.json) for
-  all Python versions; it has no python3 and no boost-python.
+  all Python versions; it has no python3 and no Boost.
+- The engine is compiled as C++17 (it was C++14) and does not use Boost.
+  The C++ standard library replaces Boost (shared_ptr, bind, filesystem,
+  condition variable, Mersenne Twister); a small header in the engine
+  replaces boost::intrusive_ptr. The build and the Docker images need no
+  Boost packages. The random numbers for a seed do not change, thus the
+  results of a scenario with a given seed do not change. The byte string
+  from get_state() of an earlier build is not valid for this build (the
+  layout of the random generator in it changed).
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

@@ -31,18 +31,18 @@ GraphicsOverlay2D::GraphicsOverlay2D(GraphicsScene *graphicsScene)
 
 GraphicsOverlay2D::~GraphicsOverlay2D() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Interpreter> GraphicsOverlay2D::GetInterpreter(
+blunted::intrusive_ptr<Interpreter> GraphicsOverlay2D::GetInterpreter(
     e_ObjectType objectType) {
   DO_VALIDATION;
   if (objectType == e_ObjectType_Image2D) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsOverlay2D_Image2DInterpreter>
+    blunted::intrusive_ptr<GraphicsOverlay2D_Image2DInterpreter>
         image2DInterpreter(new GraphicsOverlay2D_Image2DInterpreter(this));
     return image2DInterpreter;
   }
   Log(e_FatalError, "GraphicsOverlay2D", "GetInterpreter",
       "No appropriate interpreter found for this ObjectType");
-  return boost::intrusive_ptr<GraphicsOverlay2D_Image2DInterpreter>();
+  return blunted::intrusive_ptr<GraphicsOverlay2D_Image2DInterpreter>();
 }
 
 GraphicsOverlay2D_Image2DInterpreter::GraphicsOverlay2D_Image2DInterpreter(
@@ -52,7 +52,7 @@ GraphicsOverlay2D_Image2DInterpreter::GraphicsOverlay2D_Image2DInterpreter(
 }
 
 void GraphicsOverlay2D_Image2DInterpreter::OnLoad(
-    boost::intrusive_ptr<Resource<Surface> > surface) {
+    blunted::intrusive_ptr<Resource<Surface> > surface) {
   DO_VALIDATION;
 
   bool alreadyThere = false;
@@ -96,7 +96,7 @@ void GraphicsOverlay2D_Image2DInterpreter::OnUnload() {
 }
 
 void GraphicsOverlay2D_Image2DInterpreter::OnChange(
-    boost::intrusive_ptr<Resource<Surface> > surface) {
+    blunted::intrusive_ptr<Resource<Surface> > surface) {
   DO_VALIDATION;
   SDL_Surface *image = surface->GetResource()->GetData();
   assert(image);

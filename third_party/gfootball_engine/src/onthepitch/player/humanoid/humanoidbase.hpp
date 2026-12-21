@@ -34,7 +34,7 @@ class PlayerBase;
 class Match;
 
 struct HJoint {
-  boost::intrusive_ptr<Node> node;
+  blunted::intrusive_ptr<Node> node;
   Vector3 position;
   Quaternion orientation;
   Vector3 origPos;
@@ -226,7 +226,7 @@ struct SpatialState {
 class HumanoidBase {
 
   public:
-    HumanoidBase(PlayerBase *player, Match *match, boost::intrusive_ptr<Node> humanoidSourceNode, boost::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, boost::shared_ptr<AnimCollection> animCollection, boost::intrusive_ptr<Node> fullbodyTargetNode, boost::intrusive_ptr < Resource<Surface> > kit);
+    HumanoidBase(PlayerBase *player, Match *match, blunted::intrusive_ptr<Node> humanoidSourceNode, blunted::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, std::shared_ptr<AnimCollection> animCollection, blunted::intrusive_ptr<Node> fullbodyTargetNode, blunted::intrusive_ptr < Resource<Surface> > kit);
     virtual ~HumanoidBase();
     void Mirror();
 
@@ -263,8 +263,8 @@ class HumanoidBase {
     void OffsetPosition(const Vector3 &offset);
     void TripMe(const Vector3 &tripVector, int tripType);
 
-    boost::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; return humanoidNode; }
-    boost::intrusive_ptr<Node> GetFullbodyNode() { DO_VALIDATION; return fullbodyNode; }
+    blunted::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; return humanoidNode; }
+    blunted::intrusive_ptr<Node> GetFullbodyNode() { DO_VALIDATION; return fullbodyNode; }
 
     virtual float GetDecayingPositionOffsetLength() const { return decayingPositionOffset.GetLength(); }
     virtual float GetDecayingDifficultyFactor() const { return decayingDifficultyFactor; }
@@ -275,7 +275,7 @@ class HumanoidBase {
 
     void Hide() { DO_VALIDATION; fullbodyNode->SetPosition(Vector3(1000, 1000, -1000)); hairStyle->SetPosition(Vector3(1000, 1000, -1000)); } // hax ;)
 
-    void SetKit(boost::intrusive_ptr < Resource<Surface> > newKit);
+    void SetKit(blunted::intrusive_ptr < Resource<Surface> > newKit);
 
     virtual void ResetSituation(const Vector3 &focusPos);
     void ProcessState(EnvState* state);
@@ -333,7 +333,7 @@ class HumanoidBase {
     // UpdateFullbodyModel / UpdateFullBodyNodes, Hide() method changes
     // position, so maybe Hide needs to change, otherwise collision detection
     // analysis hidden players?
-    boost::intrusive_ptr<Node> fullbodyNode;
+    blunted::intrusive_ptr<Node> fullbodyNode;
     // Modified in PrepareFullBodyModel, not changed later.
     std::vector<FloatArray> uniqueFullbodyMesh;
     // Modified in PrepareFullBodyModel, not changed later.
@@ -346,18 +346,18 @@ class HumanoidBase {
     // snapshot not needed. References nodes point to humanoidNode.
     std::vector<HJoint> joints;
     // Used only for memory management.
-    boost::intrusive_ptr<Node> fullbodyTargetNode;
+    blunted::intrusive_ptr<Node> fullbodyTargetNode;
     // Used for ball collision detection. Seems to be the one to snapshot.
-    boost::intrusive_ptr<Node> humanoidNode;
+    blunted::intrusive_ptr<Node> humanoidNode;
     // Updated in UpdateFullbodyNodes, no need to snapshot.
-    boost::intrusive_ptr<Geometry> hairStyle;
+    blunted::intrusive_ptr<Geometry> hairStyle;
     // Initiated in the constructor, no need to snapshot.
     std::string kitDiffuseTextureIdentString = "kit_template.png";
 
     Match *match;
     PlayerBase *player;
     // Shared between all players, no need to snapshot.
-    boost::shared_ptr<AnimCollection> anims;
+    std::shared_ptr<AnimCollection> anims;
     // Pointers from elements in humanoidNode to Nodes.
     NodeMap nodeMap;
     // Seems to contain current animation context.

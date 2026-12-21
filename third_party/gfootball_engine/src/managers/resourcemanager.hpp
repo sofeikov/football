@@ -48,18 +48,18 @@ namespace blunted {
         loaders.insert(std::make_pair(extension, loader));
       }
 
-      boost::intrusive_ptr < Resource<T> > Fetch(const std::string &filename, bool load = true, bool useExisting = true) { DO_VALIDATION;
+      blunted::intrusive_ptr < Resource<T> > Fetch(const std::string &filename, bool load = true, bool useExisting = true) { DO_VALIDATION;
         bool foo = false;
         return Fetch(filename, load, foo, useExisting);
       }
 
-      boost::intrusive_ptr < Resource<T> > Fetch(const std::string &filename, bool load, bool &alreadyThere, bool useExisting) { DO_VALIDATION;
+      blunted::intrusive_ptr < Resource<T> > Fetch(const std::string &filename, bool load, bool &alreadyThere, bool useExisting) { DO_VALIDATION;
         std::string adaptedFilename = get_file_name(filename);
 
         // resource already loaded?
 
         bool success = false;
-        boost::intrusive_ptr < Resource<T> > foundResource;
+        blunted::intrusive_ptr < Resource<T> > foundResource;
 
         if (useExisting) { DO_VALIDATION;
           foundResource = Find(adaptedFilename, success);
@@ -79,7 +79,7 @@ namespace blunted {
           // create resource
 
           alreadyThere = false;
-          boost::intrusive_ptr < Resource <T> > resource(new Resource<T>(adaptedFilename));
+          blunted::intrusive_ptr < Resource <T> > resource(new Resource<T>(adaptedFilename));
 
           // try to load
 
@@ -98,15 +98,15 @@ namespace blunted {
         }
       }
 
-      boost::intrusive_ptr < Resource<T> > FetchCopy(const std::string &filename, const std::string &newName, bool &alreadyThere) { DO_VALIDATION;
-        boost::intrusive_ptr < Resource<T> > resourceCopy;
+      blunted::intrusive_ptr < Resource<T> > FetchCopy(const std::string &filename, const std::string &newName, bool &alreadyThere) { DO_VALIDATION;
+        blunted::intrusive_ptr < Resource<T> > resourceCopy;
         if (resources.find(newName) != resources.end()) { DO_VALIDATION;
           //Log(e_Warning, "ResourceManager", "FetchCopy", "Duplicate key '" + newName + "' - returning existing resource instead of copy (maybe just use Fetch() instead?)");
           resourceCopy = Fetch(newName, false, true);
         } else {
-          boost::intrusive_ptr < Resource<T> > resource = Fetch(filename, true, alreadyThere, true);
+          blunted::intrusive_ptr < Resource<T> > resource = Fetch(filename, true, alreadyThere, true);
 
-          resourceCopy = boost::intrusive_ptr < Resource<T> >(new Resource<T>(*resource, newName));
+          resourceCopy = blunted::intrusive_ptr < Resource<T> >(new Resource<T>(*resource, newName));
 
           Register(resourceCopy);
         }
@@ -124,7 +124,7 @@ namespace blunted {
 
 
 
-        typename std::map < std::string, boost::intrusive_ptr< Resource<T> > >::iterator resIter = resources.begin();
+        typename std::map < std::string, blunted::intrusive_ptr< Resource<T> > >::iterator resIter = resources.begin();
         while (resIter != resources.end()) { DO_VALIDATION;
           if (resIter->second->GetRefCount() == 1) { DO_VALIDATION;
             //printf("removing unused %s resource '%s'\n", typeDescription.c_str(), resIter->second->GetIdentString().c_str());
@@ -148,22 +148,22 @@ namespace blunted {
 
     protected:
 
-      boost::intrusive_ptr < Resource<T> > Find(const std::string &identString, bool &success) { DO_VALIDATION;
+      blunted::intrusive_ptr < Resource<T> > Find(const std::string &identString, bool &success) { DO_VALIDATION;
 
-        typename std::map < std::string, boost::intrusive_ptr< Resource<T> > >::iterator resIter = resources.find(identString);
+        typename std::map < std::string, blunted::intrusive_ptr< Resource<T> > >::iterator resIter = resources.find(identString);
         if (resIter != resources.end()) { DO_VALIDATION;
           success = true;
-          boost::intrusive_ptr < Resource<T> > resource = (*resIter).second;
+          blunted::intrusive_ptr < Resource<T> > resource = (*resIter).second;
 
           return resource;
         } else {
           success = false;
 
-          return boost::intrusive_ptr < Resource<T> >();
+          return blunted::intrusive_ptr < Resource<T> >();
         }
       }
 
-      void Register(boost::intrusive_ptr < Resource<T> > resource) { DO_VALIDATION;
+      void Register(blunted::intrusive_ptr < Resource<T> > resource) { DO_VALIDATION;
 
 
 
@@ -179,7 +179,7 @@ namespace blunted {
 
       std::map < std::string, Loader<T>* > loaders;
 
-      std::map < std::string, boost::intrusive_ptr < Resource <T> > > resources;
+      std::map < std::string, blunted::intrusive_ptr < Resource <T> > > resources;
 
     private:
 

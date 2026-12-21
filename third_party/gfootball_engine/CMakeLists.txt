@@ -62,7 +62,8 @@ if(NOT WIN32)
   set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules")
 endif()
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Debug symbols make the compile slower and the library 15 times larger
 # (53 MB, not 3.5 MB), so they are off by default.
@@ -133,9 +134,6 @@ find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 3.0 CONFIG REQUIRED)
 message("Using Python: ${Python_VERSION}, pybind11: ${pybind11_VERSION}")
 
-FIND_PACKAGE(Boost REQUIRED COMPONENTS thread system filesystem)
-include_directories(${Boost_INCLUDE_DIRS})
-
 include_directories(${PROJECT_SOURCE_DIR}/src)
 include_directories(${PROJECT_SOURCE_DIR}/src/cmake)
 
@@ -176,7 +174,6 @@ elseif(WIN32)
 endif()
 
 set(LIBRARIES gamelib menulib datalib blunted2
-   Boost::filesystem Boost::system Boost::thread
    ${SDL2_LIBS_ALL} ${EGL_LIBRARIES} ${OPENGL_LIBRARIES})
 
 # The Python module. pybind11_extension gives the file name the tag of the

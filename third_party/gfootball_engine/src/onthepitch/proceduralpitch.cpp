@@ -279,16 +279,16 @@ void CreateChunk(int i, int resX, int resY, int resSpecularX, int resSpecularY,
   // find pitch texture
 
   bool alreadyThere = false;
-  boost::intrusive_ptr<Resource<Texture> > pitchDiffuseTex =
+  blunted::intrusive_ptr<Resource<Texture> > pitchDiffuseTex =
       GetContext().texture_manager.Fetch("pitch_0" + int_to_str(i) + ".png",
                                          false, alreadyThere, true);
   assert(alreadyThere);
-  boost::intrusive_ptr<Resource<Texture> > pitchSpecularTex =
+  blunted::intrusive_ptr<Resource<Texture> > pitchSpecularTex =
       GetContext().texture_manager.Fetch(
           "pitch_specular_0" + int_to_str(i) + ".png", false, alreadyThere,
           true);
   assert(alreadyThere);
-  boost::intrusive_ptr<Resource<Texture> > pitchNormalTex =
+  blunted::intrusive_ptr<Resource<Texture> > pitchNormalTex =
       GetContext().texture_manager.Fetch(
           "pitch_normal_0" + int_to_str(i) + ".png", false, alreadyThere, true);
   assert(alreadyThere);
@@ -401,7 +401,6 @@ void GeneratePitch(int resX, int resY, int resSpecularX, int resSpecularY,
     }
   }
 
-//  boost::thread pitchThread[4];
   float grassNormalRepeatMultiplier = (boostrandom(0, 1) > 0.5f) ? 1.0f : 0.5f;
   for (int i = 0; i < 4; i++) {
     DO_VALIDATION;

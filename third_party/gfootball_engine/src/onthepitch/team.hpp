@@ -41,12 +41,12 @@ class Team {
 
     void Exit();
 
-    void InitPlayers(boost::intrusive_ptr<Node> fullbodyNode,
+    void InitPlayers(blunted::intrusive_ptr<Node> fullbodyNode,
                      std::map<Vector3, Vector3> &colorCoords);
 
     Match *GetMatch() { DO_VALIDATION; return match; }
     TeamAIController *GetController() { DO_VALIDATION; return teamController; }
-    boost::intrusive_ptr<Node> GetSceneNode() { DO_VALIDATION; return teamNode; }
+    blunted::intrusive_ptr<Node> GetSceneNode() { DO_VALIDATION; return teamNode; }
 
     int GetID() const { return id; }
     inline signed int GetDynamicSide() { DO_VALIDATION;
@@ -149,8 +149,8 @@ class Team {
 
     std::vector<Player*> players;
 
-    boost::intrusive_ptr<Node> teamNode;
-    boost::intrusive_ptr<Node> playerNode;
+    blunted::intrusive_ptr<Node> teamNode;
+    blunted::intrusive_ptr<Node> playerNode;
 
     std::vector<std::unique_ptr<HumanGamer>> humanGamers;
 
@@ -160,7 +160,7 @@ class Team {
     Player *lastTouchPlayer = nullptr;
     Player *mainSelectedPlayer = nullptr;
 
-    boost::intrusive_ptr < Resource<Surface> > kit;
+    blunted::intrusive_ptr < Resource<Surface> > kit;
     int side = -1;
     bool mirrored = false;
 };

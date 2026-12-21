@@ -37,7 +37,7 @@ namespace blunted {
 
       virtual ISystemObject *CreateSystemObject(Object* object);
 
-      virtual boost::intrusive_ptr<ISceneInterpreter> GetInterpreter(e_SceneType sceneType);
+      virtual blunted::intrusive_ptr<ISceneInterpreter> GetInterpreter(e_SceneType sceneType);
 
     protected:
       GraphicsSystem *graphicsSystem;

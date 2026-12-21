@@ -65,8 +65,8 @@ namespace blunted {
 
   void randomseed(unsigned int seed) {
     DO_VALIDATION;
-    GetContext().rng.engine().seed(seed);
-    GetContext().rng_non_deterministic.engine().seed(seed);
+    GetContext().rng.seed(seed);
+    GetContext().rng_non_deterministic.seed(seed);
   }
 
   inline real boostrandom() {

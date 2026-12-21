@@ -73,12 +73,12 @@ void GameTask::PrepareRender() {
   for (auto player : players) {
     DO_VALIDATION;
     player->UpdateFullbodyModel();
-    boost::static_pointer_cast<Geometry>(player->GetFullbodyNode()->GetObject("fullbody"))->OnUpdateGeometryData();
+    blunted::static_pointer_cast<Geometry>(player->GetFullbodyNode()->GetObject("fullbody"))->OnUpdateGeometryData();
   }
   for (auto official : officials) {
     DO_VALIDATION;
     official->UpdateFullbodyModel();
-    boost::static_pointer_cast<Geometry>(official->GetFullbodyNode()->GetObject("fullbody"))->OnUpdateGeometryData();
+    blunted::static_pointer_cast<Geometry>(official->GetFullbodyNode()->GetObject("fullbody"))->OnUpdateGeometryData();
   }
   match->UploadGoalNetting(); // won't this block the whole process thing too? (opengl busy == wait, while mutex locked == no process)
   DO_VALIDATION;

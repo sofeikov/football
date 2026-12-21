@@ -30,14 +30,14 @@
 #include "../main.hpp"
 
 Officials::Officials(Match *match,
-                     boost::intrusive_ptr<Node> fullbodySourceNode,
+                     blunted::intrusive_ptr<Node> fullbodySourceNode,
                      std::map<Vector3, Vector3> &colorCoords,
-                     boost::intrusive_ptr<Resource<Surface> > kit,
-                     boost::shared_ptr<AnimCollection> animCollection)
+                     blunted::intrusive_ptr<Resource<Surface> > kit,
+                     std::shared_ptr<AnimCollection> animCollection)
     : match(match) {
   DO_VALIDATION;
   ObjectLoader loader;
-  boost::intrusive_ptr<Node> playerNode = loader.LoadObject("media/objects/players/player.object");
+  blunted::intrusive_ptr<Node> playerNode = loader.LoadObject("media/objects/players/player.object");
   playerNode->SetName("player");
   playerNode->SetLocalMode(e_LocalMode_Absolute);
 
@@ -56,7 +56,7 @@ Officials::Officials(Match *match,
   linesmen[0]->CastHumanoid()->ResetPosition(Vector3(25, -36.5, 0), Vector3(0));
   linesmen[1]->CastHumanoid()->ResetPosition(Vector3(-25, 36.5, 0), Vector3(0));
 
-  boost::intrusive_ptr<Resource<GeometryData> > geometry =
+  blunted::intrusive_ptr<Resource<GeometryData> > geometry =
       GetContext().geometry_manager.Fetch(
           "media/objects/officials/yellowcard.ase", true);
   yellowCard = new Geometry("yellowcard");

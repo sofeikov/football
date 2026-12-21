@@ -39,15 +39,15 @@ namespace blunted {
         observers.clear();
       }
 
-      virtual void Attach(boost::intrusive_ptr<T> observer, void *thisPtr = 0) { DO_VALIDATION;
+      virtual void Attach(blunted::intrusive_ptr<T> observer, void *thisPtr = 0) { DO_VALIDATION;
 
         observer->SetSubjectPtr(thisPtr);
 
         observers.push_back(observer);
       }
 
-      virtual void Detach(boost::intrusive_ptr<T> observer) { DO_VALIDATION;
-        typename std::vector < boost::intrusive_ptr<T> >::iterator o_iter = observers.begin();
+      virtual void Detach(blunted::intrusive_ptr<T> observer) { DO_VALIDATION;
+        typename std::vector < blunted::intrusive_ptr<T> >::iterator o_iter = observers.begin();
         while (o_iter != observers.end()) { DO_VALIDATION;
           if ((*o_iter).get() == observer.get()) { DO_VALIDATION;
             (*o_iter).reset();
@@ -59,7 +59,7 @@ namespace blunted {
       }
 
       virtual void DetachAll() { DO_VALIDATION;
-        typename std::vector < boost::intrusive_ptr<T> >::iterator o_iter = observers.begin();
+        typename std::vector < blunted::intrusive_ptr<T> >::iterator o_iter = observers.begin();
         while (o_iter != observers.end()) { DO_VALIDATION;
           (*o_iter).reset();
           o_iter = observers.erase(o_iter);
@@ -67,7 +67,7 @@ namespace blunted {
       }
 
     protected:
-      std::vector < boost::intrusive_ptr<T> > observers;
+      std::vector < blunted::intrusive_ptr<T> > observers;
 
   };
 

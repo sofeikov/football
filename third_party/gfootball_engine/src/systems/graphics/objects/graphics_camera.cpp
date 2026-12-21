@@ -35,18 +35,18 @@ GraphicsCamera::GraphicsCamera(GraphicsScene *graphicsScene)
 
 GraphicsCamera::~GraphicsCamera() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Interpreter> GraphicsCamera::GetInterpreter(
+blunted::intrusive_ptr<Interpreter> GraphicsCamera::GetInterpreter(
     e_ObjectType objectType) {
   DO_VALIDATION;
   if (objectType == e_ObjectType_Camera) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsCamera_CameraInterpreter> CameraInterpreter(
+    blunted::intrusive_ptr<GraphicsCamera_CameraInterpreter> CameraInterpreter(
         new GraphicsCamera_CameraInterpreter(this));
     return CameraInterpreter;
   }
   Log(e_FatalError, "GraphicsCamera", "GetInterpreter",
       "No appropriate interpreter found for this ObjectType");
-  return boost::intrusive_ptr<GraphicsCamera_CameraInterpreter>();
+  return blunted::intrusive_ptr<GraphicsCamera_CameraInterpreter>();
 }
 
 void GraphicsCamera::SetPosition(const Vector3 &newPosition) {
@@ -120,9 +120,9 @@ void GraphicsCamera::SetPosition(const Vector3 &newPosition) {
 
   void GraphicsCamera_CameraInterpreter::EnqueueView(
       const std::string &camName,
-      std::deque<boost::intrusive_ptr<Geometry> > &visibleGeometry,
-      std::deque<boost::intrusive_ptr<Light> > &visibleLights,
-      std::deque<boost::intrusive_ptr<Skybox> > &skyboxes) {
+      std::deque<blunted::intrusive_ptr<Geometry> > &visibleGeometry,
+      std::deque<blunted::intrusive_ptr<Light> > &visibleLights,
+      std::deque<blunted::intrusive_ptr<Skybox> > &skyboxes) {
     DO_VALIDATION;
 
     ViewBuffer *buffer = &caller->viewBuffer;
@@ -130,10 +130,10 @@ void GraphicsCamera::SetPosition(const Vector3 &newPosition) {
 
     // geometry
 
-    std::deque < boost::intrusive_ptr<Geometry> >::iterator visibleGeometryIter = visibleGeometry.begin();
+    std::deque < blunted::intrusive_ptr<Geometry> >::iterator visibleGeometryIter = visibleGeometry.begin();
     while (visibleGeometryIter != visibleGeometry.end()) {
       DO_VALIDATION;
-      boost::intrusive_ptr<GraphicsGeometry_GeometryInterpreter> interpreter = boost::static_pointer_cast<GraphicsGeometry_GeometryInterpreter>((*visibleGeometryIter)->GetInterpreter(e_SystemType_Graphics));
+      blunted::intrusive_ptr<GraphicsGeometry_GeometryInterpreter> interpreter = blunted::static_pointer_cast<GraphicsGeometry_GeometryInterpreter>((*visibleGeometryIter)->GetInterpreter(e_SystemType_Graphics));
 
       // add buffers to visible geometry queue
       interpreter->GetVertexBufferQueue(buffer->visibleGeometry);
@@ -146,12 +146,12 @@ void GraphicsCamera::SetPosition(const Vector3 &newPosition) {
 
     // lights
 
-    std::deque < boost::intrusive_ptr<Light> >::iterator visibleLightIter = visibleLights.begin();
+    std::deque < blunted::intrusive_ptr<Light> >::iterator visibleLightIter = visibleLights.begin();
     while (visibleLightIter != visibleLights.end()) {
       DO_VALIDATION;
       LightQueueEntry entry;
 
-      boost::intrusive_ptr<GraphicsLight_LightInterpreter> interpreter = boost::static_pointer_cast<GraphicsLight_LightInterpreter>((*visibleLightIter)->GetInterpreter(e_SystemType_Graphics));
+      blunted::intrusive_ptr<GraphicsLight_LightInterpreter> interpreter = blunted::static_pointer_cast<GraphicsLight_LightInterpreter>((*visibleLightIter)->GetInterpreter(e_SystemType_Graphics));
 
       if (interpreter->GetShadow()) {
         DO_VALIDATION;
@@ -183,10 +183,10 @@ void GraphicsCamera::SetPosition(const Vector3 &newPosition) {
 
     // skyboxes
 
-    std::deque < boost::intrusive_ptr<Skybox> >::iterator skyboxIter = skyboxes.begin();
+    std::deque < blunted::intrusive_ptr<Skybox> >::iterator skyboxIter = skyboxes.begin();
     while (skyboxIter != skyboxes.end()) {
       DO_VALIDATION;
-      boost::intrusive_ptr<GraphicsGeometry_SkyboxInterpreter> interpreter = boost::static_pointer_cast<GraphicsGeometry_SkyboxInterpreter>((*skyboxIter)->GetInterpreter(e_SystemType_Graphics));
+      blunted::intrusive_ptr<GraphicsGeometry_SkyboxInterpreter> interpreter = blunted::static_pointer_cast<GraphicsGeometry_SkyboxInterpreter>((*skyboxIter)->GetInterpreter(e_SystemType_Graphics));
       // add buffers to skybox queue
       interpreter->GetVertexBufferQueue(buffer->skyboxes);
       skyboxIter++;

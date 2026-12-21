@@ -32,23 +32,23 @@ GraphicsGeometry::GraphicsGeometry(GraphicsScene *graphicsScene)
 
 GraphicsGeometry::~GraphicsGeometry() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Interpreter> GraphicsGeometry::GetInterpreter(
+blunted::intrusive_ptr<Interpreter> GraphicsGeometry::GetInterpreter(
     e_ObjectType objectType) {
   DO_VALIDATION;
   if (objectType == e_ObjectType_Geometry) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsGeometry_GeometryInterpreter>
+    blunted::intrusive_ptr<GraphicsGeometry_GeometryInterpreter>
         geometryInterpreter(new GraphicsGeometry_GeometryInterpreter(this));
     return geometryInterpreter;
   } else if (objectType == e_ObjectType_Skybox) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsGeometry_SkyboxInterpreter> skyboxInterpreter(
+    blunted::intrusive_ptr<GraphicsGeometry_SkyboxInterpreter> skyboxInterpreter(
         new GraphicsGeometry_SkyboxInterpreter(this));
     return skyboxInterpreter;
   }
   Log(e_FatalError, "GraphicsGeometry", "GetInterpreter",
       "No appropriate interpreter found for this ObjectType");
-  return boost::intrusive_ptr<GraphicsGeometry_GeometryInterpreter>();
+  return blunted::intrusive_ptr<GraphicsGeometry_GeometryInterpreter>();
 }
 
 void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
@@ -78,13 +78,13 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
   void LoadMaterials(Renderer3D *renderer3D, const Material *material,
                      Renderer3DMaterial &r3dMaterial) {
     DO_VALIDATION;
-    boost::intrusive_ptr < Resource<Texture> > diffuseTexture;
-    boost::intrusive_ptr < Resource<Texture> > normalTexture;
-    boost::intrusive_ptr < Resource<Texture> > specularTexture;
-    boost::intrusive_ptr < Resource<Texture> > illuminationTexture;
+    blunted::intrusive_ptr < Resource<Texture> > diffuseTexture;
+    blunted::intrusive_ptr < Resource<Texture> > normalTexture;
+    blunted::intrusive_ptr < Resource<Texture> > specularTexture;
+    blunted::intrusive_ptr < Resource<Texture> > illuminationTexture;
     if (material->diffuseTexture) {
       DO_VALIDATION;
-      boost::intrusive_ptr < Resource<Surface> > surface = material->diffuseTexture;
+      blunted::intrusive_ptr < Resource<Surface> > surface = material->diffuseTexture;
 
       bool texAlreadyThere = false;
       diffuseTexture = GetContext().texture_manager.Fetch(
@@ -107,7 +107,7 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
 
     if (material->normalTexture) {
       DO_VALIDATION;
-      boost::intrusive_ptr < Resource<Surface> > surface = material->normalTexture;
+      blunted::intrusive_ptr < Resource<Surface> > surface = material->normalTexture;
 
       bool texAlreadyThere = false;
       normalTexture = GetContext().texture_manager.Fetch(
@@ -125,7 +125,7 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
 
     if (material->specularTexture) {
       DO_VALIDATION;
-      boost::intrusive_ptr < Resource<Surface> > surface = material->specularTexture;
+      blunted::intrusive_ptr < Resource<Surface> > surface = material->specularTexture;
 
       bool texAlreadyThere = false;
       specularTexture = GetContext().texture_manager.Fetch(
@@ -143,7 +143,7 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
 
     if (material->illuminationTexture) {
       DO_VALIDATION;
-      boost::intrusive_ptr < Resource<Surface> > surface = material->illuminationTexture;
+      blunted::intrusive_ptr < Resource<Surface> > surface = material->illuminationTexture;
 
       bool texAlreadyThere = false;
       illuminationTexture = GetContext().texture_manager.Fetch(
@@ -169,14 +169,14 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
   }
 
   void GraphicsGeometry_GeometryInterpreter::OnLoad(
-      boost::intrusive_ptr<Geometry> geometry) {
+      blunted::intrusive_ptr<Geometry> geometry) {
     DO_VALIDATION;
 
 
 
     //printf("loading %s\n", geometry->GetName().c_str());
 
-    boost::intrusive_ptr < Resource<GeometryData> > resource = geometry->GetGeometryData();
+    blunted::intrusive_ptr < Resource<GeometryData> > resource = geometry->GetGeometryData();
 
     bool dynamicBuffer = resource->GetResource()->IsDynamic();
 
@@ -280,12 +280,12 @@ void GraphicsGeometry::SetPosition(const Vector3 &newPosition) {
   }
 
   void GraphicsGeometry_GeometryInterpreter::OnUpdateGeometry(
-      boost::intrusive_ptr<Geometry> geometry, bool updateMaterials) {
+      blunted::intrusive_ptr<Geometry> geometry, bool updateMaterials) {
     DO_VALIDATION;
 
 
 
-    boost::intrusive_ptr < Resource<GeometryData> > resource = geometry->GetGeometryData();
+    blunted::intrusive_ptr < Resource<GeometryData> > resource = geometry->GetGeometryData();
 
     bool dynamicBuffer = resource->GetResource()->IsDynamic();
     const std::vector < MaterializedTriangleMesh >& triangleMeshes = resource->GetResource()->GetTriangleMeshesRef();

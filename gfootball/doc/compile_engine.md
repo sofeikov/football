@@ -46,7 +46,7 @@ git clone https://github.com/microsoft/vcpkg.git
 
 If you have `vcpkg` already installed, consider updating it to the latest commit and running `.\bootstrap-vcpkg.bat`.
 
-As for the C++ engine dependencies (`boost`, `SDL`, etc.), you don't have to install them manually, `vcpkg's`
+As for the C++ engine dependencies (`SDL` and its add-on libraries), you don't have to install them manually, `vcpkg's`
 [manifest mode](https://github.com/microsoft/vcpkg/blob/master/docs/users/manifests.md) will handle it.
 
 Next, run the following lines in the command prompt to install Google Research Football environment:
@@ -74,7 +74,7 @@ uv pip install .
 First, install [brew](https://brew.sh/). It should automatically download Command Line Tools.
 Next, install the required packages:
 ```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost uv
+brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx uv
 ```
 Clone the repository and navigate to the directory:
 ```shell
@@ -115,7 +115,7 @@ Install required packages:
 
 ```shell
 sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
-libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
+libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
 libdirectfb-dev libst-dev xvfb python3
 
 # Install uv:

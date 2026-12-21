@@ -45,7 +45,7 @@ namespace blunted {
       virtual void GetPosition(float &x_percent, float &y_percent) const;
       virtual void GetDerivedPosition(float &x_percent, float &y_percent) const;
       virtual void CenterPosition();
-      virtual void GetImages(std::vector < boost::intrusive_ptr<Image2D> > &target);
+      virtual void GetImages(std::vector < blunted::intrusive_ptr<Image2D> > &target);
 
       virtual void Redraw() { DO_VALIDATION;}
 

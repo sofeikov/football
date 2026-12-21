@@ -35,8 +35,8 @@ namespace blunted {
       virtual void Init();
       virtual void Exit(); // ATOMIC
 
-      void AddObject(boost::intrusive_ptr<Object> object);
-      void DeleteObject(boost::intrusive_ptr<Object> object);
+      void AddObject(blunted::intrusive_ptr<Object> object);
+      void DeleteObject(blunted::intrusive_ptr<Object> object);
 
       void PokeObjects(e_ObjectType targetObjectType,
                        e_SystemType targetSystemType);

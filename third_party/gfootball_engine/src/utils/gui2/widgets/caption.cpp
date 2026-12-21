@@ -50,7 +50,7 @@ Gui2Caption::Gui2Caption(Gui2WindowManager *windowManager,
 Gui2Caption::~Gui2Caption() { DO_VALIDATION; }
 
 void Gui2Caption::GetImages(
-    std::vector<boost::intrusive_ptr<Image2D> > &target) {
+    std::vector<blunted::intrusive_ptr<Image2D> > &target) {
   DO_VALIDATION;
   target.push_back(image);
   Gui2View::GetImages(target);
@@ -140,7 +140,7 @@ void Gui2Caption::Redraw() {
     height_percent = windowManager->GetHeightPercent(resH * zoomy);
   }
 
-  boost::intrusive_ptr<Resource<Surface> > surfaceRes = image->GetImage();
+  blunted::intrusive_ptr<Resource<Surface> > surfaceRes = image->GetImage();
   SDL_Surface *surface = surfaceRes->GetResource()->GetData();
 
   Uint32 color32 = SDL_MapRGBA(surface->format, 0, 0, 0, 0);

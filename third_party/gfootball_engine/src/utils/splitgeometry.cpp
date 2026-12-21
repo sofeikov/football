@@ -29,11 +29,11 @@ namespace blunted {
   struct GeomIndex {
     float x = 0.0f;
     float y = 0.0f;
-    boost::intrusive_ptr < Resource<GeometryData> > geomData;
+    blunted::intrusive_ptr < Resource<GeometryData> > geomData;
   };
 
-  boost::intrusive_ptr<Resource<GeometryData> > GetGridGeom(
-      const std::string &name, boost::shared_ptr<Scene3D> scene3D,
+  blunted::intrusive_ptr<Resource<GeometryData> > GetGridGeom(
+      const std::string &name, std::shared_ptr<Scene3D> scene3D,
       std::vector<GeomIndex> &geomVec, const AABB &aabb, float gridSize) {
     DO_VALIDATION;
 
@@ -78,17 +78,17 @@ namespace blunted {
     return newIndex.geomData;
   }
 
-  boost::intrusive_ptr<Node> SplitGeometry(
-      boost::shared_ptr<Scene3D> scene3D, boost::intrusive_ptr<Geometry> source,
+  blunted::intrusive_ptr<Node> SplitGeometry(
+      std::shared_ptr<Scene3D> scene3D, blunted::intrusive_ptr<Geometry> source,
       float gridSize) {
     DO_VALIDATION;
 
-    boost::intrusive_ptr<Node> resultNode(new Node(source->GetName()));
+    blunted::intrusive_ptr<Node> resultNode(new Node(source->GetName()));
 
     std::vector<GeomIndex> geomVec;
 
     // iterate trianglemeshes
-    boost::intrusive_ptr < Resource<GeometryData> > geomData = source->GetGeometryData();
+    blunted::intrusive_ptr < Resource<GeometryData> > geomData = source->GetGeometryData();
 
     std::vector < MaterializedTriangleMesh > tmeshes = geomData->GetResource()->GetTriangleMeshes();
 
@@ -98,7 +98,7 @@ namespace blunted {
 
       std::vector<unsigned int> indices; // empty == don't use indices
       AABB aabb = GetTriangleMeshAABB(tmeshes[i].vertices, tmeshes[i].verticesDataSize, indices);
-      boost::intrusive_ptr < Resource<GeometryData> > subGeomData = GetGridGeom(source->GetName(), scene3D, geomVec, aabb, gridSize);
+      blunted::intrusive_ptr < Resource<GeometryData> > subGeomData = GetGridGeom(source->GetName(), scene3D, geomVec, aabb, gridSize);
 
       float *newTMesh = new float[tmeshes[i].verticesDataSize];
       memcpy(newTMesh, tmeshes[i].vertices, tmeshes[i].verticesDataSize * sizeof(float));
@@ -109,7 +109,7 @@ namespace blunted {
       DO_VALIDATION;
       float x = geomVec[i].x;
       float y = geomVec[i].y;
-      boost::intrusive_ptr<Geometry> geom(
+      blunted::intrusive_ptr<Geometry> geom(
           new Geometry(source->GetName() + " gridGeom @ " + int_to_str(x) +
                        ", " + int_to_str(y)));
       scene3D->CreateSystemObjects(geom);

@@ -42,7 +42,7 @@ Ball::Ball(Match *match) : match(match) {
   ballNode = loader.LoadObject("media/objects/balls/generic.object");
   match->GetDynamicNode()->AddNode(ballNode);
 
-  std::list < boost::intrusive_ptr<Geometry> > children;
+  std::list < blunted::intrusive_ptr<Geometry> > children;
   ballNode->GetObjects<Geometry>(e_ObjectType_Geometry, children);
   ball = (*children.begin());
 

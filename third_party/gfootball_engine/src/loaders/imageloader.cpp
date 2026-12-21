@@ -30,7 +30,7 @@ ImageLoader::~ImageLoader() { DO_VALIDATION; }
 
 // load file into resource
 void ImageLoader::Load(std::string filename,
-                       boost::intrusive_ptr<Resource<Surface> > resource) {
+                       blunted::intrusive_ptr<Resource<Surface> > resource) {
   DO_VALIDATION;
   SDL_Surface *surface = IMG_LoadBmp(filename.c_str());
   if (!surface)

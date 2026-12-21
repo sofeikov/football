@@ -50,7 +50,7 @@ void Scene2D::Exit() {
   Scene::Exit();
 }
 
-void Scene2D::AddObject(boost::intrusive_ptr<Object> object) {
+void Scene2D::AddObject(blunted::intrusive_ptr<Object> object) {
   DO_VALIDATION;
   if (!SupportedObjectType(object->GetObjectType())) {
     DO_VALIDATION;
@@ -59,9 +59,9 @@ void Scene2D::AddObject(boost::intrusive_ptr<Object> object) {
   objects.push_back(object);
 }
 
-void Scene2D::DeleteObject(boost::intrusive_ptr<Object> object) {
+void Scene2D::DeleteObject(blunted::intrusive_ptr<Object> object) {
   DO_VALIDATION;
-  std::vector<boost::intrusive_ptr<Object> >::iterator objIter =
+  std::vector<blunted::intrusive_ptr<Object> >::iterator objIter =
       objects.begin();
   while (objIter != objects.end()) {
     DO_VALIDATION;
@@ -75,8 +75,8 @@ void Scene2D::DeleteObject(boost::intrusive_ptr<Object> object) {
   }
 }
 
-bool SortObjects(const boost::intrusive_ptr<Object> &a,
-                 const boost::intrusive_ptr<Object> &b) {
+bool SortObjects(const blunted::intrusive_ptr<Object> &a,
+                 const blunted::intrusive_ptr<Object> &b) {
   DO_VALIDATION;
   return a->GetPokePriority() < b->GetPokePriority();
 }

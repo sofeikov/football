@@ -87,9 +87,9 @@ void Camera::SetCapping(float nearCap, float farCap) {
 }
 
 void Camera::EnqueueView(
-    std::deque<boost::intrusive_ptr<Geometry> > &visibleGeometry,
-    std::deque<boost::intrusive_ptr<Light> > &visibleLights,
-    std::deque<boost::intrusive_ptr<Skybox> > &skyboxes) {
+    std::deque<blunted::intrusive_ptr<Geometry> > &visibleGeometry,
+    std::deque<blunted::intrusive_ptr<Light> > &visibleLights,
+    std::deque<blunted::intrusive_ptr<Skybox> > &skyboxes) {
   DO_VALIDATION;
 
   int observersSize = observers.size();

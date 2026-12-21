@@ -25,7 +25,7 @@
 
 namespace blunted {
 
-Gui2WindowManager::Gui2WindowManager(boost::shared_ptr<Scene2D> scene2D,
+Gui2WindowManager::Gui2WindowManager(std::shared_ptr<Scene2D> scene2D,
                                      float aspectRatio, float margin)
     : scene2D(scene2D),
       aspectRatio(aspectRatio),
@@ -65,7 +65,7 @@ Gui2WindowManager::Gui2WindowManager(boost::shared_ptr<Scene2D> scene2D,
   scene2D->GetContextSize(contextW, contextH, bpp);
   SDL_Surface *sdlSurface = CreateSDLSurface(contextW, contextH);
 
-  boost::intrusive_ptr<Resource<Surface> > resource =
+  blunted::intrusive_ptr<Resource<Surface> > resource =
       GetContext().surface_manager.Fetch("gui2_blackoutbackground", false,
                                          true);
   Surface *surface = resource->GetResource();
@@ -97,12 +97,12 @@ Gui2WindowManager::~Gui2WindowManager() {
 
 void Gui2WindowManager::Exit() {
   DO_VALIDATION;
-  std::vector<boost::intrusive_ptr<Image2D> > images;
+  std::vector<blunted::intrusive_ptr<Image2D> > images;
   root->GetImages(images);
   for (unsigned int i = 0; i < images.size(); i++) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Image2D> &image = images[i];
-    if (image != boost::intrusive_ptr<Image2D>()) {
+    blunted::intrusive_ptr<Image2D> &image = images[i];
+    if (image != blunted::intrusive_ptr<Image2D>()) {
       DO_VALIDATION;
       Log(e_Warning, "Gui2WindowManager", "Exit",
           "GUI2 image still here on wm exit: " + image->GetName());
@@ -170,19 +170,19 @@ void Gui2WindowManager::GetCoordinates(float x_percent, float y_percent, float w
     return pixels / (effectiveH * 0.01f);
   }
 
-  boost::intrusive_ptr<Image2D> Gui2WindowManager::CreateImage2D(
+  blunted::intrusive_ptr<Image2D> Gui2WindowManager::CreateImage2D(
       const std::string &name, int width, int height, bool sceneRegister) {
     DO_VALIDATION;
 
     SDL_Surface *sdlSurface = CreateSDLSurface(width, height);
 
-    boost::intrusive_ptr<Resource<Surface> > resource =
+    blunted::intrusive_ptr<Resource<Surface> > resource =
         GetContext().surface_manager.Fetch(name, false, true);
     Surface *surface = resource->GetResource();
 
     surface->SetData(sdlSurface);
 
-    boost::intrusive_ptr<Image2D> image(new Image2D(name));
+    blunted::intrusive_ptr<Image2D> image(new Image2D(name));
     if (sceneRegister) scene2D->CreateSystemObjects(image);
     image->SetImage(resource);
 
@@ -201,12 +201,12 @@ void Gui2WindowManager::GetCoordinates(float x_percent, float y_percent, float w
   }
 
   void Gui2WindowManager::UpdateImagePosition(Gui2View *view) const {
-    std::vector < boost::intrusive_ptr<Image2D> > images;
+    std::vector < blunted::intrusive_ptr<Image2D> > images;
     view->GetImages(images);
     for (unsigned int i = 0; i < images.size(); i++) {
       DO_VALIDATION;
-      boost::intrusive_ptr<Image2D> &image = images[i];
-      if (image != boost::intrusive_ptr<Image2D>()) {
+      blunted::intrusive_ptr<Image2D> &image = images[i];
+      if (image != blunted::intrusive_ptr<Image2D>()) {
         DO_VALIDATION;
         float x_percent, y_percent;
         int x, y, w, h;
@@ -217,18 +217,18 @@ void Gui2WindowManager::GetCoordinates(float x_percent, float y_percent, float w
     }
   }
 
-  void Gui2WindowManager::RemoveImage(boost::intrusive_ptr<Image2D> image) const {
+  void Gui2WindowManager::RemoveImage(blunted::intrusive_ptr<Image2D> image) const {
     scene2D->DeleteObject(image);
   }
 
   void Gui2WindowManager::Show(Gui2View *view) {
     DO_VALIDATION;
-    std::vector < boost::intrusive_ptr<Image2D> > images;
+    std::vector < blunted::intrusive_ptr<Image2D> > images;
     view->GetImages(images);
     for (unsigned int i = 0; i < images.size(); i++) {
       DO_VALIDATION;
-      boost::intrusive_ptr<Image2D> &image = images[i];
-      if (image != boost::intrusive_ptr<Image2D>()) {
+      blunted::intrusive_ptr<Image2D> &image = images[i];
+      if (image != blunted::intrusive_ptr<Image2D>()) {
         DO_VALIDATION;
         image->Enable();
       }
@@ -237,12 +237,12 @@ void Gui2WindowManager::GetCoordinates(float x_percent, float y_percent, float w
 
   void Gui2WindowManager::Hide(Gui2View *view) {
     DO_VALIDATION;
-    std::vector < boost::intrusive_ptr<Image2D> > images;
+    std::vector < blunted::intrusive_ptr<Image2D> > images;
     view->GetImages(images);
     for (unsigned int i = 0; i < images.size(); i++) {
       DO_VALIDATION;
-      boost::intrusive_ptr<Image2D> &image = images[i];
-      if (image != boost::intrusive_ptr<Image2D>()) {
+      blunted::intrusive_ptr<Image2D> &image = images[i];
+      if (image != blunted::intrusive_ptr<Image2D>()) {
         DO_VALIDATION;
         image->Disable();
       }

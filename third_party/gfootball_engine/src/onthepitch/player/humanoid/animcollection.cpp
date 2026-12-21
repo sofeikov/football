@@ -27,11 +27,11 @@
 #include "humanoid.hpp"
 #include "humanoid_utils.hpp"
 
-void FillNodeMap(boost::intrusive_ptr<Node> targetNode, NodeMap &nodeMap) {
+void FillNodeMap(blunted::intrusive_ptr<Node> targetNode, NodeMap &nodeMap) {
   DO_VALIDATION;
   nodeMap[BodyPartFromString(targetNode->GetName())] = targetNode;
 
-  std::vector < boost::intrusive_ptr<Node> > gatherNodes;
+  std::vector < blunted::intrusive_ptr<Node> > gatherNodes;
   targetNode->GetNodes(gatherNodes);
   for (unsigned int i = 0; i < gatherNodes.size(); i++) {
     DO_VALIDATION;
@@ -372,12 +372,12 @@ void AnimCollection::Load() {
   // load utility player to get things like foot position in the frames around the balltouch etc.
 
   ObjectLoader loader;
-  boost::intrusive_ptr<Node> playerNode;
+  blunted::intrusive_ptr<Node> playerNode;
   playerNode = loader.LoadObject("media/objects/players/player.object");
   playerNode->SetName("player");
   playerNode->SetLocalMode(e_LocalMode_Absolute);
 
-  std::list < boost::intrusive_ptr<Object> > bodyParts;
+  std::list < blunted::intrusive_ptr<Object> > bodyParts;
   playerNode->GetObjects(e_ObjectType_Geometry, bodyParts, true);
 
   NodeMap nodeMap;
@@ -419,7 +419,7 @@ void AnimCollection::Load() {
   for (unsigned int i = 0; i < autoAnims.size(); i++) {
     DO_VALIDATION;
     Animation *animation = new Animation(*autoAnims[i]);
-    boost::shared_ptr<FootballAnimationExtension> extension(new FootballAnimationExtension(animation));
+    std::shared_ptr<FootballAnimationExtension> extension(new FootballAnimationExtension(animation));
     animation->AddExtension("football", extension);
     animation->Mirror();
     _PrepareAnim(animation, playerNode, bodyParts, nodeMap, false);
@@ -452,7 +452,7 @@ void AnimCollection::Load() {
       for (int mirror = 0; mirror < 2; mirror++) {
         DO_VALIDATION;
         Animation *animation = new Animation();
-        boost::shared_ptr<FootballAnimationExtension> extension(new FootballAnimationExtension(animation));
+        std::shared_ptr<FootballAnimationExtension> extension(new FootballAnimationExtension(animation));
         animation->AddExtension("football", extension);
         animation->Load(files[i]);
         if (mirror == 1) animation->Mirror();
@@ -477,7 +477,7 @@ void AnimCollection::Load() {
         e_Velocity_Dribble) { DO_VALIDATION;
 
               Animation *animation2 = new Animation();
-              boost::shared_ptr<FootballAnimationExtension> extension(new
+              std::shared_ptr<FootballAnimationExtension> extension(new
         FootballAnimationExtension(animation));
               animation2->AddExtension("football", extension);
               animation2->Load(files[i], mirror == 0 ? false : true);
@@ -884,13 +884,13 @@ void AnimCollection::ProcessState(EnvState *state) {
 }
 
 // adds touches around main touch
-int AddExtraTouches(Animation *animation, boost::intrusive_ptr<Node> playerNode,
-                    const std::list<boost::intrusive_ptr<Object> > &bodyParts,
+int AddExtraTouches(Animation *animation, blunted::intrusive_ptr<Node> playerNode,
+                    const std::list<blunted::intrusive_ptr<Object> > &bodyParts,
                     const NodeMap &nodeMap) {
   DO_VALIDATION;
   Vector3 animBallPos;
   int animTouchFrame = -1;
-  bool isTouch = boost::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
+  bool isTouch = std::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
   //printf("touchframe: %i\n", animTouchFrame);
   if (isTouch) {
     DO_VALIDATION;
@@ -899,10 +899,10 @@ int AddExtraTouches(Animation *animation, boost::intrusive_ptr<Node> playerNode,
     // find out what body part the balltouchpos is closest to
     animation->Apply(nodeMap, animTouchFrame, 0, false);
 
-    boost::intrusive_ptr<Object> closestBodyPart = (*bodyParts.begin());
+    blunted::intrusive_ptr<Object> closestBodyPart = (*bodyParts.begin());
     float closestDistance = 100;
     Vector3 toBallVector = Vector3(0);
-    std::list < boost::intrusive_ptr<Object> > ::const_iterator iter = bodyParts.begin();
+    std::list < blunted::intrusive_ptr<Object> > ::const_iterator iter = bodyParts.begin();
 
     while (iter != bodyParts.end()) {
       DO_VALIDATION;
@@ -928,7 +928,7 @@ int AddExtraTouches(Animation *animation, boost::intrusive_ptr<Node> playerNode,
 
     int frameOffset = 0;
 
-    boost::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->DeleteKeyFrame(animTouchFrame);
+    std::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->DeleteKeyFrame(animTouchFrame);
 
     /*
         float bodypartBias = 0.9f;
@@ -979,7 +979,7 @@ int AddExtraTouches(Animation *animation, boost::intrusive_ptr<Node> playerNode,
         */
 
         Quaternion orientation;
-        boost::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->SetKeyFrame(i + frameOffset, orientation, resultPosition, 0);
+        std::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->SetKeyFrame(i + frameOffset, orientation, resultPosition, 0);
       }
     }
     return animTouchFrame + frameOffset;
@@ -992,7 +992,7 @@ float CalculateAnimDifficulty(Animation *animation, float &absoluteDifficulty) {
   DO_VALIDATION;
   Vector3 animBallPos;
   int animTouchFrame = 0;
-  bool isTouch = boost::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
+  bool isTouch = std::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
 
   float bodyDirDifficulty = clamp(fabs(animation->GetIncomingBodyDirection().GetAngle2D(animation->GetOutgoingBodyDirection()) / pi), 0.0, 1.0);
 
@@ -1041,8 +1041,8 @@ float CalculateAnimDifficulty(Animation *animation, float &absoluteDifficulty) {
 }
 
 void AnimCollection::_PrepareAnim(
-    Animation *animation, boost::intrusive_ptr<Node> playerNode,
-    const std::list<boost::intrusive_ptr<Object> > &bodyParts,
+    Animation *animation, blunted::intrusive_ptr<Node> playerNode,
+    const std::list<blunted::intrusive_ptr<Object> > &bodyParts,
     const NodeMap &nodeMap, bool convertAngledDribbleToWalk) {
   DO_VALIDATION;
 
@@ -1050,7 +1050,7 @@ void AnimCollection::_PrepareAnim(
 
   Vector3 animBallPos;
   int animTouchFrame = 0;
-  bool isTouch = boost::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
+  bool isTouch = std::static_pointer_cast<FootballAnimationExtension>(animation->GetExtension("football"))->GetFirstTouch(animBallPos, animTouchFrame);
   if (isTouch && (animation->GetAnimType() == e_DefString_Movement || animation->GetAnimType() == e_DefString_Trip || animation->GetAnimType() == e_DefString_Special)) printf("invalid ball touch for animtype: %s\n", animation->GetName().c_str());
   if (!isTouch && (animation->GetAnimType() != e_DefString_Movement && animation->GetAnimType() != e_DefString_Trip && animation->GetAnimType() != e_DefString_Special)) printf("invalid ball touch for animtype: %s\n", animation->GetName().c_str());
 

@@ -154,7 +154,7 @@ struct Quadrant {
   }
 };
 
-void FillNodeMap(boost::intrusive_ptr<Node> targetNode, NodeMap &nodeMap);
+void FillNodeMap(blunted::intrusive_ptr<Node> targetNode, NodeMap &nodeMap);
 
 class AnimCollection {
 
@@ -184,7 +184,7 @@ class AnimCollection {
 
   protected:
 
-    void _PrepareAnim(Animation *animation, boost::intrusive_ptr<Node> playerNode, const std::list < boost::intrusive_ptr<Object> > &bodyParts, const NodeMap &nodeMap, bool convertAngledDribbleToWalk = false);
+    void _PrepareAnim(Animation *animation, blunted::intrusive_ptr<Node> playerNode, const std::list < blunted::intrusive_ptr<Object> > &bodyParts, const NodeMap &nodeMap, bool convertAngledDribbleToWalk = false);
 
     bool _CheckFunctionType(e_DefString functionType, e_FunctionType queryFunctionType) const;
 

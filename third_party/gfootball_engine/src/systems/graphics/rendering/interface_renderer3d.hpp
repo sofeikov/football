@@ -36,16 +36,16 @@ namespace blunted {
   class Texture;
 
   struct Overlay2DQueueEntry {
-    boost::intrusive_ptr < Resource<Texture> > texture;
+    blunted::intrusive_ptr < Resource<Texture> > texture;
     int position[2];
     int size[2];
   };
 
   struct Renderer3DMaterial {
-    boost::intrusive_ptr < Resource<Texture> > diffuseTexture;
-    boost::intrusive_ptr < Resource<Texture> > normalTexture;
-    boost::intrusive_ptr < Resource<Texture> > specularTexture;
-    boost::intrusive_ptr < Resource<Texture> > illuminationTexture;
+    blunted::intrusive_ptr < Resource<Texture> > diffuseTexture;
+    blunted::intrusive_ptr < Resource<Texture> > normalTexture;
+    blunted::intrusive_ptr < Resource<Texture> > specularTexture;
+    blunted::intrusive_ptr < Resource<Texture> > illuminationTexture;
     float shininess = 0.0f;
     float specular_amount = 0.0f;
     Vector3 self_illumination;
@@ -59,7 +59,7 @@ namespace blunted {
 
   struct VertexBufferQueueEntry {
     std::list<VertexBufferIndex>* vertexBufferIndices;
-    boost::intrusive_ptr < Resource<VertexBuffer> > vertexBuffer;
+    blunted::intrusive_ptr < Resource<VertexBuffer> > vertexBuffer;
     AABB aabb;
     Vector3 position;
     Quaternion rotation;
@@ -71,7 +71,7 @@ namespace blunted {
     Matrix4 lightProjectionMatrix;
     Matrix4 lightViewMatrix;
     std::deque < VertexBufferQueueEntry > visibleGeometry;
-    boost::intrusive_ptr < Resource<Texture> > texture;
+    blunted::intrusive_ptr < Resource<Texture> > texture;
     int frameBufferID = 0;
   };
 
@@ -100,7 +100,7 @@ namespace blunted {
     bool hasShadow = false;
     Matrix4 lightProjectionMatrix;
     Matrix4 lightViewMatrix;
-    boost::intrusive_ptr < Resource<Texture> > shadowMapTexture;
+    blunted::intrusive_ptr < Resource<Texture> > shadowMapTexture;
     Vector3 position;
     int type = 0; // 0 == directional, 1 == point
     Vector3 color;

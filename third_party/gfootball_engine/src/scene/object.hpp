@@ -79,7 +79,7 @@ namespace blunted {
 
       MustUpdateSpatialData updateSpatialDataAfterPoke;
 
-      virtual boost::intrusive_ptr<Interpreter> GetInterpreter(e_SystemType targetSystemType);
+      virtual blunted::intrusive_ptr<Interpreter> GetInterpreter(e_SystemType targetSystemType);
 
       virtual void SetPokePriority(int prio) { DO_VALIDATION; pokePriority = prio; }
       virtual int GetPokePriority() const { return pokePriority; }

@@ -28,7 +28,7 @@ void Scene::Exit() {
   DetachAll();
 }
 
-void Scene::CreateSystemObjects(boost::intrusive_ptr<Object> object) {
+void Scene::CreateSystemObjects(blunted::intrusive_ptr<Object> object) {
   DO_VALIDATION;
   int observersSize = observers.size();
   for (int i = 0; i < observersSize; i++) {
