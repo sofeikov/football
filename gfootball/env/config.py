@@ -103,6 +103,8 @@ class Config:
     # it after a call with a seed. None: the scenario builder draws the seed
     # from the `random` module.
     self._next_engine_seed = None
+    # True if the next episode is the first one after reset(seed=...).
+    self._next_seed_starts_sequence = False
     # True if the scenario builder derived 'reverse_team_processing' from an
     # engine seed, that is, the caller did not set it.
     self.derived_reverse_team_processing = False
@@ -115,15 +117,36 @@ class Config:
     """Sets the episode number to its value in a new environment."""
     self._values['episode_number'] = self._first_episode_number
 
-  def set_next_engine_seed(self, seed):
-    """Sets the seed of the game engine for the next episode only."""
+  def set_next_engine_seed(self, seed, starts_sequence=False):
+    """Sets the seed of the game engine for the next episode only.
+
+    Args:
+      seed: the engine seed.
+      starts_sequence: True if the episode is the first one after
+        reset(seed=...). The scenario builder then derives
+        'reverse_team_processing' from this seed again.
+    """
     self._next_engine_seed = seed
+    self._next_seed_starts_sequence = starts_sequence
 
   def take_next_engine_seed(self):
-    """Returns the seed from set_next_engine_seed (or None) and clears it."""
-    seed = self._next_engine_seed
+    """Returns (seed, starts_sequence) from set_next_engine_seed and clears it.
+
+    The seed is None if set_next_engine_seed was not called.
+    """
+    result = (self._next_engine_seed, self._next_seed_starts_sequence)
     self._next_engine_seed = None
-    return seed
+    self._next_seed_starts_sequence = False
+    return result
+
+  def set_derived_reverse_team_processing(self, value):
+    """Sets 'reverse_team_processing' to a value derived from an engine seed.
+
+    The value stays for the next episodes, and for an engine that
+    FootballEnvCore.render() builds in the middle of an episode.
+    """
+    self._values['reverse_team_processing'] = value
+    self.derived_reverse_team_processing = True
 
   def number_of_left_players(self):
     return sum([count_left_players(player)
@@ -149,6 +172,9 @@ class Config:
     return self._values[key]
 
   def __setitem__(self, key, value):
+    if key == 'reverse_team_processing':
+      # The caller set the value: the scenario builder must not replace it.
+      self.derived_reverse_team_processing = False
     self._values[key] = value
 
   def __contains__(self, key):
@@ -167,6 +193,8 @@ class Config:
     return self._values
 
   def update(self, config):
+    if 'reverse_team_processing' in config:
+      self.derived_reverse_team_processing = False
     self._values.update(config)
 
   def ScenarioConfig(self):

@@ -173,7 +173,8 @@ def create_environment(env_name='',
     render_mode: the Gymnasium render mode: None, 'human' or 'rgb_array'.
        A value other than None enables rendering, as render=True does.
        With 'rgb_array', env.render() returns the current frame as an RGB
-       array. render=True without a render_mode is the same as 'human'.
+       array. render=True does not set a render mode: env.render_mode stays
+       None, and env.render() without arguments works as in 'human' mode.
        Both modes need a display, because the engine renders with OpenGL.
   Returns:
     Google Research Football environment.
@@ -181,8 +182,6 @@ def create_environment(env_name='',
   assert env_name
   if render_mode is not None:
     render = True
-  elif render:
-    render_mode = 'human'
 
   scenario_config = config.Config({'level': env_name}).ScenarioConfig()
   left_players = int(number_of_left_players_agent_controls)

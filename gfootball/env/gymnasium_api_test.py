@@ -20,6 +20,7 @@ import warnings
 
 from absl.testing import absltest
 import gfootball.env as football_env
+from gfootball.env import football_action_set
 from gfootball.env import football_env as football_env_lib
 import gymnasium as gym
 from gymnasium.utils import env_checker
@@ -66,8 +67,18 @@ class EnvCheckerTest(absltest.TestCase):
       env = gym.make('GFootball-academy_empty_goal_close-simple115v2-v0')
       env.reset(seed=1)
       for _ in range(5):
-        env.step(env.action_space.sample())
+        env.step(football_action_set.action_idle)
       env.close()
+
+  def test_raw_representation_needs_the_checker_off(self):
+    """The raw representation has no observation space."""
+    env_id = 'GFootball-academy_empty_goal_close-SMM-v0'
+    with self.assertRaises(AttributeError):
+      gym.make(env_id, representation='raw')
+    env = gym.make(env_id, representation='raw', disable_env_checker=True)
+    observation, _ = env.reset()
+    self.assertIn('ball', observation[0])
+    env.close()
 
 
 class SeedTest(absltest.TestCase):
@@ -107,10 +118,35 @@ class SeedTest(absltest.TestCase):
       env.reset(seed=11)
       config = env.unwrapped._config
       seed = config['game_engine_random_seed']
-      self.assertEqual(bool(seed % 2), config['reverse_team_processing'])
+      team_order = config['reverse_team_processing']
+      self.assertEqual(bool(seed % 2), team_order)
       values.append((seed, config['episode_number']))
+      # The team order stays for the next episodes of the sequence. It is a
+      # value of the config and not of one episode, because render() builds
+      # an engine from the config in the middle of an episode.
+      env.reset()
+      self.assertNotEqual(seed, config['game_engine_random_seed'])
+      self.assertEqual(team_order, config['reverse_team_processing'])
+      self.assertEqual(team_order, config._values['reverse_team_processing'])
       env.close()
     self.assertLen(set(values), 1)
+
+  def test_team_order_of_the_caller_has_priority(self):
+    for team_order in (False, True):
+      # In the config of a new environment.
+      env = _create(
+          other_config_options={'reverse_team_processing': team_order})
+      # Set after the environment is made.
+      env2 = _create()
+      env2.unwrapped._config['reverse_team_processing'] = team_order
+      env3 = _create()
+      env3.unwrapped._config.update({'reverse_team_processing': team_order})
+      for e in (env, env2, env3):
+        for seed in (11, 12, None):
+          e.reset(seed=seed)
+          self.assertEqual(
+              team_order, e.unwrapped._config['reverse_team_processing'])
+        e.close()
 
   def test_seed_in_config_has_priority(self):
     env = _create(other_config_options={'game_engine_random_seed': 42})
@@ -123,12 +159,46 @@ class SeedTest(absltest.TestCase):
   def test_no_seed_uses_the_random_module(self):
     env = _create()
     seeds = []
-    for _ in range(2):
-      random.seed(5)
-      env.reset()
-      seeds.append(env.unwrapped._config['game_engine_random_seed'])
+    state = random.getstate()
+    try:
+      for _ in range(2):
+        random.seed(5)
+        env.reset()
+        seeds.append(env.unwrapped._config['game_engine_random_seed'])
+    finally:
+      random.setstate(state)
     self.assertEqual(seeds[0], seeds[1])
     env.close()
+
+  def test_render_does_not_change_a_seeded_episode(self):
+    """render() in the middle of an episode builds a new engine."""
+    if 'UNITTEST_IN_DOCKER' in os.environ:
+      # Rendering needs a display.
+      return
+    state = random.getstate()
+    try:
+      episodes = []
+      for render_at in (None, 20):
+        # With this state of the `random` module, the team order of a new
+        # environment is not the team order that seed 7 gives.
+        random.seed(0)
+        env = _create()
+        observation, _ = env.reset(seed=7)
+        team_order = env.unwrapped._config['reverse_team_processing']
+        observations = [observation]
+        for step in range(60):
+          if step == render_at:
+            env.render()
+            self.assertEqual(
+                team_order, env.unwrapped._config['reverse_team_processing'])
+          observation, _, _, _, _ = env.step(
+              football_action_set.action_right)
+          observations.append(observation)
+        env.close()
+        episodes.append(np.array(observations))
+    finally:
+      random.setstate(state)
+    np.testing.assert_array_equal(episodes[0], episodes[1])
 
 
 class RenderModeTest(absltest.TestCase):
@@ -143,7 +213,7 @@ class RenderModeTest(absltest.TestCase):
     env.close()
 
   def test_unknown_render_mode_is_rejected(self):
-    with self.assertRaises(AssertionError):
+    with self.assertRaises(ValueError):
       _create(render_mode='ansi')
 
   def test_render_rgb_array(self):
@@ -165,10 +235,12 @@ class RenderModeTest(absltest.TestCase):
     env = gym.make('GFootball-academy_empty_goal_close-simple115v2-v0')
     env_checker.check_env(env)
     env.close()
-    # render=True is the same as render_mode='human'.
+    # render=True enables rendering and does not set a render mode. Thus the
+    # environments of a vector environment report the same render mode, also
+    # if only one of them renders (run_ppo.py --render).
     env = football_env.create_environment(
         env_name='academy_empty_goal_close', render=True)
-    self.assertEqual('human', env.render_mode)
+    self.assertIsNone(env.render_mode)
     env.reset()
     self.assertIsNone(env.render())
     self.assertEqual((720, 1280, 3), env.render(mode='rgb_array').shape)

@@ -18,11 +18,12 @@ from gfootball.env import scenario_builder
 from gymnasium.envs.registration import register
 
 
-# The environments accept render_mode ('human' or 'rgb_array') and pass the
-# environment checker of Gymnasium. With more than one controlled player
-# (number_of_left_players_agent_controls > 1) the reward is an array, and the
-# checker gives a warning; pass disable_env_checker=True to gymnasium.make
-# to turn the checker off.
+# The environments accept render_mode ('human' or 'rgb_array'), and
+# gymnasium.make adds the passive environment checker. With more than one
+# controlled player (number_of_left_players_agent_controls > 1) the reward is
+# an array, and the checker gives a warning. With representation='raw' the
+# environment has no observation space, and the checker raises an exception.
+# Pass disable_env_checker=True to gymnasium.make to turn the checker off.
 for env_name in scenario_builder.all_scenarios():
   register(
       id=f'GFootball-{env_name}-SMM-v0',

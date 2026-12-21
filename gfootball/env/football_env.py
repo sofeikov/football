@@ -34,8 +34,9 @@ class FootballEnv(gym.Env):
   metadata = {'render_modes': ['human', 'rgb_array'], 'render_fps': 10}
 
   def __init__(self, config, render_mode=None):
-    assert render_mode is None or render_mode in self.metadata['render_modes'], (
-        f'Unsupported render_mode: {render_mode!r}')
+    if (render_mode is not None and
+        render_mode not in self.metadata['render_modes']):
+      raise ValueError(f'Unsupported render_mode: {render_mode!r}')
     self.render_mode = render_mode
     # True after reset() got a seed. From then on, self.np_random gives the
     # seed of the game engine for each episode.
@@ -198,7 +199,10 @@ class FootballEnv(gym.Env):
         with a seed starts the same sequence of episodes in each environment
         with the same config: the game engine gets the seed of each episode
         from that generator, and the episode number starts again (some
-        scenarios use it to select the team that kicks off). Without a seed
+        scenarios use it to select the team that kicks off). The order in
+        which the engine processes the teams ('reverse_team_processing') is
+        derived from the first engine seed, if the config does not set it.
+        Without a seed
         in this call and in all calls before it, the engine seed comes from
         the `random` module. A 'game_engine_random_seed' value in the config
         has priority over this argument. Scenarios with
@@ -211,7 +215,8 @@ class FootballEnv(gym.Env):
       self._config.restart_episode_number()
     if self._seeded_by_reset:
       self._config.set_next_engine_seed(
-          int(self.np_random.integers(0, 2000000000, endpoint=True)))
+          int(self.np_random.integers(0, 2000000000, endpoint=True)),
+          starts_sequence=seed is not None)
     self._env.reset()
     for player in self._players:
       player.reset()

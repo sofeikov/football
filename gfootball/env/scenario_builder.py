@@ -72,7 +72,7 @@ class Scenario:
     self._scenario_cfg.left_agents = self._config.number_of_left_players()
     self._scenario_cfg.right_agents = self._config.number_of_right_players()
     # Seed from FootballEnv.reset(seed=...), or None.
-    episode_seed = self._config.take_next_engine_seed()
+    episode_seed, starts_sequence = self._config.take_next_engine_seed()
     # This is needed to record 'game_engine_random_seed' in the dump.
     if 'game_engine_random_seed' not in self._config._values:
       if episode_seed is None:
@@ -87,16 +87,16 @@ class Scenario:
     if not self._scenario_cfg.deterministic:
       self._scenario_cfg.game_engine_random_seed = (
           self._config['game_engine_random_seed'])
-      if 'reverse_team_processing' not in self._config:
-        self._config['reverse_team_processing'] = (
-            bool(self._config['game_engine_random_seed'] % 2))
-        self._config.derived_reverse_team_processing = True
-      elif seeded_by_reset and self._config.derived_reverse_team_processing:
-        # The first episode set the value from a seed that reset() did not
-        # control. Derive it from the seed of this episode, so that
-        # reset(seed=...) gives the same episode in each environment.
-        self._config.set_scenario_value(
-            'reverse_team_processing',
+      if 'reverse_team_processing' not in self._config or (
+          seeded_by_reset and starts_sequence and
+          self._config.derived_reverse_team_processing):
+        # The second condition: an earlier episode set the value from a seed
+        # that reset() did not control. Derive it again from the first seed
+        # after reset(seed=...), so that the call gives the same episodes in
+        # each environment. The value then stays until the next
+        # reset(seed=...), as the state of an episode can only be loaded
+        # into an engine with the same value.
+        self._config.set_derived_reverse_team_processing(
             bool(self._config['game_engine_random_seed'] % 2))
     if 'reverse_team_processing' in self._config:
       self._scenario_cfg.reverse_team_processing = (
