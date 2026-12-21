@@ -48,14 +48,15 @@ class EnvState:
 
 class FootballEnvCore:
 
-  # The types are those of an environment in use. close() sets _env to None,
-  # and the end of an episode sets _trace to None: the object must not be
-  # used in these states (reset() makes a new _trace).
+  # The engine. close() sets it to None: the object must not be used after
+  # close().
   _env: libgame.GameEnv
-  # The raw observation of the current step (see _retrieve_observation).
+  # The raw observation of the current step. _reset() sets it to None, and
+  # _retrieve_observation() gives it a value before _reset() returns.
   _observation: dict[str, Any]
-  # Collects the steps of the episode for the dumps.
-  _trace: observation_processor.ObservationProcessor
+  # Collects the steps of the episode for the dumps. It is None from the end
+  # of an episode until reset() or set_state().
+  _trace: observation_processor.ObservationProcessor | None
 
   def __init__(self, config):
     global _unused_engines
@@ -153,6 +154,9 @@ class FootballEnvCore:
         'Cant call step() once episode finished (call reset() instead)')
     assert self._env.state == GameState.game_running, (
         'reset() must be called before step()')
+    # reset() and set_state() make the trace of the episode.
+    episode_trace = self._trace
+    assert episode_trace is not None
     action = [
         football_action_set.named_action_from_action_set(self._action_set, a)
         for a in action
@@ -193,7 +197,7 @@ class FootballEnvCore:
       if self._retrieve_observation():
         break
       if 'frame' in self._observation:
-        self._trace.add_frame(self._observation['frame'])
+        episode_trace.add_frame(self._observation['frame'])
     debug['frame_cnt'] = self._step
 
     # Finish the episode on score.
@@ -225,9 +229,9 @@ class FootballEnvCore:
     reward = score_diff - self._state.previous_score_diff
     self._state.previous_score_diff = score_diff
     if reward == 1:
-      self._trace.write_dump('score')
+      episode_trace.write_dump('score')
     elif reward == -1:
-      self._trace.write_dump('lost_score')
+      episode_trace.write_dump('lost_score')
     debug['reward'] = reward
     if self._observation['game_mode'] != int(
         libgame.e_GameMode.e_GameMode_Normal):
@@ -249,8 +253,8 @@ class FootballEnvCore:
         'cumulative_reward': self._cumulative_reward
     }
     info = {}
-    self._trace.update(trace)
-    dumps = self._trace.process_pending_dumps(episode_done)
+    episode_trace.update(trace)
+    dumps = episode_trace.process_pending_dumps(episode_done)
     if dumps:
       info['dumps'] = dumps
     if episode_done:
@@ -405,6 +409,8 @@ class FootballEnvCore:
     self._env.tracker_setup(start, end)
 
   def write_dump(self, name):
+    assert self._trace is not None, (
+        'write_dump() needs an episode in progress (call reset() first)')
     return self._trace.write_dump(name)
 
   def render(self, mode):

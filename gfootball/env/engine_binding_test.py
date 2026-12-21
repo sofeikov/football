@@ -87,39 +87,63 @@ class EngineBindingTest(unittest.TestCase):
   def test_type_stub_has_the_names_of_the_module(self):
     """_gameplayfootball.pyi must change together with ai.cpp.
 
-    The test compares the names of the classes and of their public members.
-    It does not compare the types.
+    The test compares the names of the classes, the names of their members
+    (special functions such as __init__ and __getitem__ included) and which
+    attributes can be set. It does not compare the types of the arguments
+    and of the results.
     """
     stub_path = os.path.join(
         os.path.dirname(libgame.__file__), '_gameplayfootball.pyi')
     with open(stub_path) as stub_file:
       tree = ast.parse(stub_file.read())
-    stub_names = {}
+    stub_members = {}
+    stub_writable = {}
     for node in tree.body:
       if not isinstance(node, ast.ClassDef):
         continue
       members = set()
+      writable = set()
       for item in node.body:
         if isinstance(item, ast.FunctionDef):
           members.add(item.name)
+          if any(isinstance(d, ast.Attribute) and d.attr == 'setter'
+                 for d in item.decorator_list):
+            writable.add(item.name)
         elif isinstance(item, ast.AnnAssign):
           assert isinstance(item.target, ast.Name)
           members.add(item.target.id)
-      stub_names[node.name] = {m for m in members if not m.startswith('_')}
+          if not item.target.id.startswith('_'):
+            writable.add(item.target.id)
+      stub_members[node.name] = members
+      stub_writable[node.name] = writable
 
-    module_names = {}
-    for name, cls in vars(libgame._gameplayfootball).items():
-      if not isinstance(cls, type) or name.startswith('_'):
-        continue
+    def public(names):
+      return sorted(name for name in names if not name.startswith('_'))
+
+    module_classes = {
+        name: cls for name, cls in vars(libgame._gameplayfootball).items()
+        if isinstance(cls, type) and not name.startswith('_')}
+    self.assertEqual(sorted(module_classes), sorted(stub_members))
+    for name, cls in module_classes.items():
       if issubclass(cls, enum.Enum):
-        members = set(cls.__members__)
-      else:
-        members = {m for m in vars(cls) if not m.startswith('_')}
-      module_names[name] = members
-
-    self.assertEqual(sorted(module_names), sorted(stub_names))
-    for name, members in module_names.items():
-      self.assertEqual(sorted(members), sorted(stub_names[name]), name)
+        # The other members of an enumeration come from enum.IntEnum.
+        self.assertEqual(sorted(cls.__members__), public(stub_members[name]),
+                         name)
+        continue
+      # Names that Python and pybind11 add to each class.
+      members = {
+          member for member in vars(cls)
+          if member not in ('__doc__', '__module__') and
+          'pybind11' not in member}
+      # A class with no constructor in ai.cpp has an __init__ that raises
+      # TypeError. The stub does not declare it.
+      if not (cls.__init__.__doc__ or '').startswith('__init__('):
+        members.discard('__init__')
+      self.assertEqual(sorted(members), sorted(stub_members[name]), name)
+      writable = {
+          member for member, value in vars(cls).items()
+          if isinstance(value, property) and value.fset is not None}
+      self.assertEqual(sorted(writable), sorted(stub_writable[name]), name)
 
 
 if __name__ == '__main__':

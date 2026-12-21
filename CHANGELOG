@@ -74,7 +74,8 @@ v2.10.3. The major version changes because the Python API changed.
   engine module has a type stub (_gameplayfootball.pyi). The functions of the
   engine module have named arguments. GameEnv.get_state() and
   GameEnv.set_state() of the engine module accept bytes only (they accepted
-  str also). The parameter of observation() in PixelsStateWrapper, SMMWrapper
+  str and bytearray also). The parameter of observation() in
+  PixelsStateWrapper, SMMWrapper
   and SingleAgentObservationWrapper has the name `observation` (it was
   `obs`), as in gymnasium.ObservationWrapper.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
