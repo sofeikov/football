@@ -1,11 +1,10 @@
 # Packaging / build configuration for Google Research Football.
 #
-# Project metadata and dependencies live here, in the PEP 621 `[project]` table
-# (the single source of truth — there is no requirements.txt). Only the custom
-# C++ engine build remains in setup.py: a compiled extension needs a custom
-# build_ext command class (CMakeExtension / CustomBuild) that pyproject.toml
-# cannot express. setup.py is the build *script* invoked by the setuptools
-# backend; uv drives the install in place of pip.
+# Project metadata and dependencies are in the PEP 621 `[project]` table
+# (there is no requirements.txt and no setup.py). The build backend is
+# scikit-build-core: it runs CMake on third_party/gfootball_engine to compile
+# the C++ engine and puts the result into the wheel. uv is the build front
+# end.
 
 [project]
 name = "gfootball"
@@ -63,24 +62,36 @@ Changelog = "https://github.com/sofeikov/football/blob/master/CHANGELOG"
 Upstream = "https://github.com/google-research/football"
 
 [build-system]
-# psutil is a build-time dependency: gfootball/build_game_engine.sh uses it to
-# limit the number of parallel C++ compile jobs by the available memory.
-# Without psutil, the script uses the number of CPUs.
-# setuptools 77 is the first version that reads the SPDX `license` string. It
-# needs packaging 24.2 or later to check that string.
 # pybind11 gives the C++ headers and the CMake files for the Python module of
 # the engine. Version 3 is the first with native Python enumerations.
-requires = ["setuptools>=77", "packaging>=24.2", "psutil", "pybind11>=3.0"]
-build-backend = "setuptools.build_meta"
+# scikit-build-core gets CMake and Ninja from PyPI if the machine has none.
+requires = ["scikit-build-core>=0.11", "pybind11>=3.0"]
+build-backend = "scikit_build_core.build"
+
+[tool.scikit-build]
+minimum-version = "build-system.requires"
+cmake.version = ">=3.18"
+# The CMake project installs the package gfootball_engine: the engine module,
+# __init__.py, the game data and the font.
+cmake.source-dir = "third_party/gfootball_engine"
+# The package gfootball is copied from the source tree.
+wheel.packages = ["gfootball"]
+# Keep the symbols of the engine module (as the builds with setup.py did).
+# -C cmake.define.GFOOTBALL_DEBUG_SYMBOLS=ON adds the debug symbols.
+install.strip = false
+# The source distribution has all files that git does not ignore, less the
+# CI configuration.
+sdist.exclude = [".github"]
 
 [dependency-groups]
 # Development tools. They are not installed with the package.
 dev = ["ruff>=0.17"]
 # Test tools. The Docker images install this group.
 test = ["pytest>=8", "pytest-xdist>=3"]
-# Needed to compile the engine without the build front end (the Dockerfile
-# and gfootball/build_game_engine.sh). Keep it equal to [build-system].
-build = ["pybind11>=3.0"]
+# The build requirements, with their versions in uv.lock. The Dockerfile
+# uses these versions to compile the engine and to build the wheel. Keep the
+# list equal to [build-system].requires.
+build = ["scikit-build-core>=0.11", "pybind11>=3.0"]
 
 [tool.pytest.ini_options]
 # Not all of gfootball: gfootball/scenarios/tests has scenario files with the

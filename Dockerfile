@@ -6,14 +6,16 @@
 #   docker build . -t gfootball-examples --target examples  # + PyTorch, Stable-Baselines3
 #
 # The stages are ordered so that a change rebuilds only what depends on it:
-#   build-system  compiler and development packages  <- this file only
+#   build-requirements  versions of the build tools  <- pyproject.toml, uv.lock
+#   build-system  compiler, development packages     <- this file, build tool versions
 #   engine        compiled C++ engine                <- the C++ source of the engine
+#   wheel         the wheel of the package           <- any file (takes seconds)
 #   runtime       run-time system packages, user     <- this file only
 #   base          pinned Python dependencies         <- pyproject.toml, uv.lock
-#   core          the gfootball package              <- any file (takes seconds)
+#   core          the installed wheel                <- any file (takes seconds)
 # A change of a Python file does not compile the engine again.
 #
-# The compiler is only in the build-system and engine stages. The images
+# The compiler is only in the build-system, engine and wheel stages. The images
 # (core, examples) are built on the runtime stage: they have no compiler and
 # no development packages, and their default user is not root.
 #
@@ -23,25 +25,39 @@ ARG DOCKER_BASE=ubuntu:24.04
 # uv is pinned in its own stage, so that Dependabot can see and update the tag.
 FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
 
+# ---- build-requirements: the build tools at the versions in uv.lock ----------
+# The output is one file. The stages that copy it are built again only when
+# its content changes, not at each change of pyproject.toml.
+FROM $DOCKER_BASE AS build-requirements
+COPY --from=uv /uv /usr/local/bin/
+COPY pyproject.toml uv.lock /gfootball/
+RUN cd /gfootball \
+  && uv export -q --locked --no-emit-project --only-group build --no-hashes --no-header -o /requirements-build.txt
+
 # ---- build-system: the packages that the compile of the engine needs ---------
+# scikit-build-core and pybind11 (the dependency group "build") are installed
+# for the system Python.
 FROM $DOCKER_BASE AS build-system
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get --no-install-recommends install -yq git cmake build-essential ccache \
+RUN apt-get update && apt-get --no-install-recommends install -yq git cmake ninja-build build-essential ccache \
   libgl1-mesa-dev libsdl2-dev \
   libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
   libboost-thread-dev libboost-system-dev libboost-filesystem-dev \
   libdirectfb-dev libst-dev \
-  python3 python3-dev python3-psutil \
+  python3 python3-dev \
   && rm -rf /var/lib/apt/lists/*
 COPY --from=uv /uv /usr/local/bin/
+COPY --from=build-requirements /requirements-build.txt /requirements-build.txt
+RUN uv pip install --system --break-system-packages --no-cache -r /requirements-build.txt
 
 # ---- engine: compile the C++ engine -----------------------------------------
 # Only the inputs of the compile are copied (not the engine data or its
-# __init__.py), so this stage is built again only when the C++ source, the
-# CMake files, the build script, pyproject.toml or uv.lock change (uv.lock
-# gives the version of pybind11). ccache keeps the compiler output
-# between builds on the same machine, so a change of the engine source
-# compiles only the files that the change affects.
+# __init__.py), so this stage is built again only when the C++ source or the
+# CMake files change. ccache keeps the compiler output between builds on the
+# same machine, so a change of the engine source compiles only the files that
+# the change affects.
+# This is a direct CMake build of the engine module. The wheel stage puts the
+# module into the wheel.
 # To compile with debug symbols: --build-arg GFOOTBALL_DEBUG_SYMBOLS=ON
 FROM build-system AS engine
 ARG GFOOTBALL_DEBUG_SYMBOLS=OFF
@@ -55,16 +71,22 @@ COPY third_party/gfootball_engine/CMakeLists.txt \
 COPY third_party/gfootball_engine/CMakeModules \
      /gfootball/third_party/gfootball_engine/CMakeModules
 COPY third_party/gfootball_engine/src /gfootball/third_party/gfootball_engine/src
-COPY gfootball/build_game_engine.sh /gfootball/gfootball/build_game_engine.sh
-COPY pyproject.toml uv.lock /gfootball/
-# The module file has the tag of the Python version in its name. The copy
-# with a fixed name is the file that the later stages mount.
 RUN --mount=type=cache,target=/ccache \
-  cd /gfootball \
-  && uv export -q --locked --no-emit-project --only-group build --no-hashes -o /tmp/requirements-build.txt \
-  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements-build.txt \
-  && GFOOTBALL_DEBUG_SYMBOLS=$GFOOTBALL_DEBUG_SYMBOLS gfootball/build_game_engine.sh \
-  && cp third_party/gfootball_engine/_gameplayfootball.*.so /gfootball/_gameplayfootball.so
+  cmake -G Ninja -S /gfootball/third_party/gfootball_engine -B /engine \
+    -DGFOOTBALL_DEBUG_SYMBOLS=$GFOOTBALL_DEBUG_SYMBOLS \
+    -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)" \
+  && cmake --build /engine --target _gameplayfootball
+
+# ---- wheel: the wheel of the package -----------------------------------------
+# The build context is mounted for this command only. GFOOTBALL_PREBUILT_DIR
+# makes CMake install the module from the engine stage and compile nothing.
+# The build tools are installed already (build-system), thus the build runs
+# without isolation and without network access.
+FROM build-system AS wheel
+RUN --mount=type=bind,target=/src \
+    --mount=type=bind,from=engine,source=/engine,target=/engine \
+  uv build --wheel --no-build-isolation --python /usr/bin/python3 --no-cache \
+    -C cmake.define.GFOOTBALL_PREBUILT_DIR=/engine --out-dir /wheel /src
 
 # ---- runtime: the packages that the environment needs when it runs -----------
 # These are the shared libraries that the engine links to (SDL2, SDL2_ttf,
@@ -106,25 +128,15 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock /gfootball/
 RUN cd /gfootball \
   && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play -o /tmp/requirements.txt \
-  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
+  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements.txt
 
 # ---- core: the environment ---------------------------------------------------
 FROM base AS core
-# The package is installed from the build context, which is mounted for this
-# command only. Thus the image has one copy of the engine data, in the
-# installed package, and no third_party directory. (The installed package
-# gfootball_engine has the C++ source files of the engine, about 2 MB,
-# because MANIFEST.in includes them.)
-# GFOOTBALL_USE_PREBUILT_SO=1 makes setup.py use the engine from the engine
-# stage and not compile it. The dependencies are installed already, so use
-# --no-deps.
-RUN --mount=type=bind,target=/src,rw \
-    --mount=type=bind,from=engine,source=/gfootball/_gameplayfootball.so,target=/engine/_gameplayfootball.so \
-  cd /src \
-  && mkdir -p third_party/gfootball_engine/lib \
-  && cp /engine/_gameplayfootball.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
-  && GFOOTBALL_USE_PREBUILT_SO=1 \
-     uv pip install --system --break-system-packages --no-cache --no-build-isolation --no-deps .
+# The image has one copy of the engine data, in the installed package
+# gfootball_engine, and no third_party directory. The dependencies are
+# installed already, so use --no-deps.
+RUN --mount=type=bind,from=wheel,source=/wheel,target=/wheel \
+  uv pip install --system --break-system-packages --no-cache --no-deps /wheel/*.whl
 # /gfootball has the Python source with the tests, the pytest configuration
 # and the demo scripts. To use the source of a checkout, mount it on
 # /gfootball.
@@ -155,18 +167,13 @@ RUN cd /gfootball \
   && grep -E '^torch==' /tmp/requirements-all.txt > /tmp/requirements-torch.txt \
   && uv pip install --system --break-system-packages --no-cache \
        -r /tmp/requirements-torch.txt --index-url $TORCH_INDEX_URL \
-  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
+  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements.txt
 
 # ---- examples: the environment with the training example dependencies -------
 FROM examples-base AS examples
 # The same steps as in the core stage.
-RUN --mount=type=bind,target=/src,rw \
-    --mount=type=bind,from=engine,source=/gfootball/_gameplayfootball.so,target=/engine/_gameplayfootball.so \
-  cd /src \
-  && mkdir -p third_party/gfootball_engine/lib \
-  && cp /engine/_gameplayfootball.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
-  && GFOOTBALL_USE_PREBUILT_SO=1 \
-     uv pip install --system --break-system-packages --no-cache --no-build-isolation --no-deps .
+RUN --mount=type=bind,from=wheel,source=/wheel,target=/wheel \
+  uv pip install --system --break-system-packages --no-cache --no-deps /wheel/*.whl
 # /gfootball has the Python source with the tests, the pytest configuration
 # and the demo scripts. To use the source of a checkout, mount it on
 # /gfootball.

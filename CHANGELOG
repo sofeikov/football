@@ -41,6 +41,18 @@ v2.10.3. The major version changes because the Python API changed.
   for an index that is not 0, 1 or 2 (before, the engine stopped the
   process). Dump files from earlier versions stay readable.
 - Raise the CMake minimum version to 3.18.
+- The build backend is scikit-build-core (it was setuptools with a custom
+  build command). setup.py, MANIFEST.in, gfootball/build_game_engine.sh and
+  gfootball/build_game_engine.bat are removed. The environment variables
+  GFOOTBALL_USE_PREBUILT_SO and GFOOTBALL_DEBUG_SYMBOLS of the build are
+  replaced with the CMake options GFOOTBALL_PREBUILT_DIR and
+  GFOOTBALL_DEBUG_SYMBOLS (uv pip install -C cmake.define.NAME=VALUE .).
+- The engine module is gfootball_engine._gameplayfootball (it was the
+  top-level module _gameplayfootball, found through a change of sys.path).
+  gfootball_engine does not change sys.path.
+- The installed package gfootball_engine has no C++ source files.
+- An editable install (uv pip install -e .) makes no symbolic link in the
+  source directory.
 - Windows: one vcpkg manifest (third_party/gfootball_engine/vcpkg.json) for
   all Python versions; it has no python3 and no boost-python.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the

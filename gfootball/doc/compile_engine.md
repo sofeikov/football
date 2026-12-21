@@ -7,7 +7,14 @@ on different platforms and architectures. So far, it covers:
 * [Linux](#linux).
 
 Additionally, [Development mode](#development-mode) section explains how to install the game
-in the development (aka, editable) mode.
+in the development (aka, editable) mode, and [Build options](#build-options)
+gives the options of the build.
+
+The build backend is [scikit-build-core](https://scikit-build-core.readthedocs.io/).
+`uv pip install .` installs the build requirements (scikit-build-core and
+pybind11) into an isolated environment, runs CMake on
+`third_party/gfootball_engine` and installs the result. If the machine has no
+CMake or Ninja, the build gets them from PyPI.
 
 **Note:** the commands below install the environment without pygame. The
 `keyboard` and `gamepad` players, which `python3 -m gfootball.play_game` uses
@@ -17,7 +24,8 @@ place of `uv pip install .`.
 ## Windows
 Install prerequisites:
 - [Git](https://git-scm.com/download/win),
-- [CMake](https://cmake.org/download/) 3.12 or later,
+- [CMake](https://cmake.org/download/) 3.18 or later (optional: without it,
+  the build gets CMake from PyPI),
 - [Visual Studio 2019 Community Edition](https://visualstudio.microsoft.com/downloads/) (make sure to
   select "Desktop development with C++" component),
 - [Python 3](https://www.python.org/downloads/),
@@ -146,3 +154,32 @@ uv pip install -e .
 
 In such case, Python source files can be edited in-place without reinstallation,
 the changes will be reflected the next time an interpreter process is started.
+The engine (the package `gfootball_engine`) is not editable: the command
+installs the compiled engine and its data into the environment. Run the
+command again after a change of the C++ source.
+
+## Build options
+
+Pass CMake options with `-C cmake.define.NAME=VALUE`:
+
+```shell
+# Compile the engine with debug symbols.
+uv pip install -C cmake.define.GFOOTBALL_DEBUG_SYMBOLS=ON .
+```
+
+With the Ninja generator, the build limits the number of compile jobs by the
+available memory (about 0.5 GB for each job). To set a smaller number of
+jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`.
+
+For work on the C++ source, a direct CMake build compiles only the files that
+changed. It needs pybind11 in the active Python environment
+(`uv pip install "pybind11>=3.0"`):
+
+```shell
+cmake -S third_party/gfootball_engine -B build/engine \
+  -DPython_EXECUTABLE="$(which python3)" \
+  -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)"
+cmake --build build/engine --parallel
+# Install the package with this module, without a second compile:
+uv pip install -C cmake.define.GFOOTBALL_PREBUILT_DIR="$PWD/build/engine" .
+```

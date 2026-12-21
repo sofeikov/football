@@ -15,7 +15,7 @@ current Python versions. This fork makes it build and run on current tools.
 |---|---|---|
 | Python | Old versions only (needs `gym` 0.21 or older) | 3.10 and later (tested on 3.12) |
 | Environment API | OpenAI `gym` 0.x | [Gymnasium](https://gymnasium.farama.org/) 1.x |
-| Packaging | `pip`, `setup.py`, `requirements.txt` | [uv](https://docs.astral.sh/uv/), `pyproject.toml`, `uv.lock` |
+| Packaging | `pip`, `setup.py`, `requirements.txt` | [uv](https://docs.astral.sh/uv/), `pyproject.toml`, `uv.lock`, [scikit-build-core](https://scikit-build-core.readthedocs.io/) |
 | Training example | TensorFlow 1.15, OpenAI Baselines | PyTorch, [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) |
 | Python 2 code (`six`, `__future__`) | present | removed |
 | Continuous integration | macOS build only | Linux: lint, environment tests, training example. macOS build. |
@@ -464,13 +464,16 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   the engine or of the dependencies.
 - **Debug symbols.** The engine is compiled without debug symbols. To compile
   it with them, use `docker build --build-arg GFOOTBALL_DEBUG_SYMBOLS=ON .`
-  for an image, or `GFOOTBALL_DEBUG_SYMBOLS=ON uv pip install .` for an
+  for an image, or
+  `uv pip install -C cmake.define.GFOOTBALL_DEBUG_SYMBOLS=ON .` for an
   install from source.
 - **Dependency versions.** The Docker images install the versions that
-  `uv.lock` pins. There are two exceptions. The build tools `setuptools` and
-  `packaging` are not pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in the
-  `Dockerfile` sets, at the version in `uv.lock`; the packages that only
-  PyTorch needs are not pinned.
+  `uv.lock` pins, also for the build tools (scikit-build-core, pybind11:
+  the dependency group `build`). There is one exception. PyTorch comes from
+  the index that `TORCH_INDEX_URL` in the `Dockerfile` sets, at the version
+  in `uv.lock`; the packages that only PyTorch needs are not pinned. An
+  install from source outside Docker (`uv pip install .`) uses the newest
+  build tools that `[build-system]` of `pyproject.toml` permits.
   After a change of the dependencies in `pyproject.toml`, run `uv lock`.
   To move all dependencies to their newest versions, run `uv lock --upgrade`.
 - **Lint.** `uv run --only-group dev ruff check .` runs
@@ -482,7 +485,8 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   ([.pre-commit-config.yaml](.pre-commit-config.yaml)).
   `pre-commit run --all-files` runs them on all files.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
-  lint, a lock file check, the environment tests (without and with a virtual
+  lint, a lock file check, an install from source (`uv pip install .`) with
+  a smoke test, the environment tests (without and with a virtual
   display) and the tests of the training example (each in its image)
   on each push to `master` and on each pull request. It does not run
   for changes that touch only `gfootball/doc/`, `CONTRIBUTING.md` or

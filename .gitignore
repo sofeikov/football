@@ -1,5 +1,3 @@
-# When updating this file don't forget to update MANIFEST.in
-
 .omc
 demo/out/
 
