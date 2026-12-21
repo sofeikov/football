@@ -87,7 +87,9 @@ endif(UNIX)
 
 # With the Ninja generator, limit the number of compile jobs by the available
 # memory (about 0.5 GB for each job). Too many jobs can use all the memory of
-# a small machine or container.
+# a small machine. CMake reads the memory of the machine: it does not see the
+# memory limit of a container (docker run --memory). There, set the
+# environment variable CMAKE_BUILD_PARALLEL_LEVEL.
 cmake_host_system_information(RESULT GFOOTBALL_FREE_MB QUERY AVAILABLE_PHYSICAL_MEMORY)
 cmake_host_system_information(RESULT GFOOTBALL_CORES QUERY NUMBER_OF_LOGICAL_CORES)
 math(EXPR GFOOTBALL_COMPILE_JOBS "(${GFOOTBALL_FREE_MB} - 1000) / 500")
@@ -189,3 +191,18 @@ set_target_properties(_gameplayfootball PROPERTIES
 install(TARGETS _gameplayfootball
         LIBRARY DESTINATION ${GFOOTBALL_PACKAGE_DIR}
         RUNTIME DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+
+if(WIN32)
+  # After the link step, vcpkg copies the DLLs of its libraries into the
+  # directory of the module. Install the DLLs from there.
+  # X_VCPKG_APPLOCAL_DEPS_INSTALL (above) also copies them at install time,
+  # but it copies nothing, and gives no error, if no tool that reads the DLL
+  # list (dumpbin, llvm-objdump, objdump) is in PATH.
+  install(CODE "
+    file(GLOB gfootball_dlls \"$<TARGET_FILE_DIR:_gameplayfootball>/*.dll\")
+    if(gfootball_dlls)
+      file(INSTALL \${gfootball_dlls}
+           DESTINATION \"\${CMAKE_INSTALL_PREFIX}/${GFOOTBALL_PACKAGE_DIR}\")
+    endif()
+  ")
+endif()

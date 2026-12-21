@@ -116,7 +116,7 @@ Install required packages:
 ```shell
 sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
 libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
-libdirectfb-dev libst-dev xvfb python3
+libdirectfb-dev libst-dev xvfb python3 python3-dev
 
 # Install uv:
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -173,10 +173,13 @@ jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`.
 
 For work on the C++ source, a direct CMake build compiles only the files that
 changed. It needs pybind11 in the active Python environment
-(`uv pip install "pybind11>=3.0"`):
+(`uv pip install "pybind11>=3.0"`) and Ninja
+(`sudo apt-get install ninja-build`). Use `-G Ninja`: with a different
+generator, `cmake --build --parallel` has no limit on the number of compile
+jobs and can use all the memory of the machine.
 
 ```shell
-cmake -S third_party/gfootball_engine -B build/engine \
+cmake -G Ninja -S third_party/gfootball_engine -B build/engine \
   -DPython_EXECUTABLE="$(which python3)" \
   -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)"
 cmake --build build/engine --parallel

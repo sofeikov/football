@@ -16,11 +16,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Windows wheels target Python 3.10 (x64): it is the newest Python with a
-        # vcpkg manifest under third_party/gfootball_engine/vcpkg_manifests/, and
-        # the package supports 3.10+. The old windows-2016 + Python 3.6-3.9 entries
-        # were removed (that runner image is retired and those Pythons are
-        # end-of-life). Building for 3.11+ requires adding a matching vcpkg manifest.
+        # Windows wheels target Python 3.10 (x64), the oldest Python that the
+        # package supports. One vcpkg manifest
+        # (third_party/gfootball_engine/vcpkg.json) is used for all Python
+        # versions, thus more versions can be added here. This workflow was
+        # not run after the change to pybind11 and scikit-build-core.
         os: [windows-latest]
         python-version: [ '3.10' ]
         architecture: ['x64']
@@ -53,13 +53,6 @@ jobs:
         ref: b18b17865cfb6bd24620a00f30691be6775abb96
         path: vcpkg
         fetch-depth: 0
-
-     # Uncomment to speed up building by caching C++ dependencies. Requires `uv build --wheel` in the next step.
-#    - name: Restore vcpkg_installed cache
-#      uses: actions/cache@v4
-#      with:
-#        path: ${{ github.workspace }}/football/third_party/gfootball_engine/build_win/vcpkg_installed
-#        key: vcpkg-${{ runner.os }}-py${{ matrix.python-version }}-${{ matrix.architecture }}-${{ hashFiles('football/third_party/gfootball_engine/vcpkg.json') }}
 
     - name: Build package
       # `uv build` (sdist, then wheel from that sdist) is used to check if the wheel can be built from source:

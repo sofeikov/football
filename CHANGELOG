@@ -39,7 +39,10 @@ v2.10.3. The major version changes because the Python API changed.
   (e_BackendAction, e_PlayerRole, e_GameMode, e_Team, e_RenderingMode,
   GameState) are enum.IntEnum classes. Position and Vector3 raise IndexError
   for an index that is not 0, 1 or 2 (before, the engine stopped the
-  process). Dump files from earlier versions stay readable.
+  process). Dump files from earlier versions stay readable. An element that
+  was read from a list of the engine module (for example
+  config.left_team[0]) is not valid after an append to that list; read it
+  again.
 - Raise the CMake minimum version to 3.18.
 - The build backend is scikit-build-core (it was setuptools with a custom
   build command). setup.py, MANIFEST.in, gfootball/build_game_engine.sh and
@@ -62,7 +65,8 @@ v2.10.3. The major version changes because the Python API changed.
   Boost packages. The random numbers for a seed do not change, thus the
   results of a scenario with a given seed do not change. The byte string
   from get_state() of an earlier build is not valid for this build (the
-  layout of the random generator in it changed).
+  layout of the random generator in it changed, and it depends on the C++
+  standard library). Use a state only with the build that made it.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.
