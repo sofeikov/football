@@ -354,7 +354,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
              env.render(swap_buffer);
            },
            py::arg("swap_buffer"))
-      .def_readwrite("config", &GameEnv::scenario_config)
+      // Read-only: an assignment can remove elements of the team lists.
+      .def_readonly("config", &GameEnv::scenario_config)
       .def_readwrite("game_config", &GameEnv::game_config)
       .def_readwrite("state", &GameEnv::state)
       .def_readwrite("waiting_for_game_count",

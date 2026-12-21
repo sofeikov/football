@@ -43,8 +43,8 @@ v2.10.3. The major version changes because the Python API changed.
   process). Dump files from earlier versions stay readable. The lists
   ScenarioConfig.left_team and right_team have append, extend, [index],
   [index] = entry and len. They have no functions that remove or move
-  elements (del, slices), and the attributes cannot be set. The lists of
-  SharedInfo cannot be changed.
+  elements (del, slices), and the attributes cannot be set; the same applies
+  to the attribute GameEnv.config. The lists of SharedInfo cannot be changed.
 - Raise the CMake minimum version to 3.18.
 - The build backend is scikit-build-core (it was setuptools with a custom
   build command). setup.py, MANIFEST.in, gfootball/build_game_engine.sh and
@@ -70,8 +70,9 @@ v2.10.3. The major version changes because the Python API changed.
   generator in it changed, and it depends on the C++ standard library).
 - set_state() raises a ValueError for data that is damaged, that a different
   version of the engine made, or that comes from an environment with a
-  different scenario or number of controlled players. The environment does
-  not change then. Before, the engine stopped the process.
+  different ball position, number of players, number of controlled players or
+  rules. The environment does not change then. Before, the engine stopped the
+  process.
 - Type hints on the public API: create_environment() (it returns
   wrappers.GetStateWrapper), FootballEnv, the wrappers, PlayerBase, the
   scenario builder, the script helpers and the observation functions. The

@@ -322,6 +322,15 @@ uint64_t Hash(const char* data, size_t size) {
   return hash;
 }
 
+void CheckStarted(const GameEnv* env) {
+  if (env->context == nullptr) {
+    throw std::runtime_error("start_game() must be called first");
+  }
+}
+
+// The hash has the ball position, the number of players and the rules. It
+// does not have the players: some scenarios change them for each episode, and
+// a state from an earlier episode must stay valid.
 uint64_t ScenarioHash(GameEnv* env) {
   EnvState reader(env, "");
   env->scenario_config.ProcessStateConstant(&reader);
@@ -332,6 +341,7 @@ uint64_t ScenarioHash(GameEnv* env) {
 }  // namespace
 
 std::string GameEnv::get_state(const std::string& pickle) {
+  CheckStarted(this);
   ContextHolder c(this);
   EnvState reader(this, "");
   string mutable_picke = pickle;
@@ -351,6 +361,7 @@ std::string GameEnv::get_state(const std::string& pickle) {
 }
 
 std::string GameEnv::set_state(const std::string& state_with_header) {
+  CheckStarted(this);
   SetGame(this);
   StateHeader header;
   if (state_with_header.size() < sizeof(header) ||
@@ -371,8 +382,9 @@ std::string GameEnv::set_state(const std::string& state_with_header) {
   }
   if (header.scenario_hash != ScenarioHash(this)) {
     throw std::invalid_argument(
-        "the state is from an environment with a different scenario or with "
-        "a different number of controlled players");
+        "the state is from an environment with a different scenario config "
+        "(ball position, number of players, number of controlled players or "
+        "rules)");
   }
   EnvState writer(this, state);
   string pickle;

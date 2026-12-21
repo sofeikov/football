@@ -629,7 +629,6 @@ class ScenarioConfig:
     def second_half(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
 class GameEnv:
-    config: ScenarioConfig
     game_config: GameConfig
     state: GameState
     def __init__(self) -> None:
@@ -655,6 +654,9 @@ class GameEnv:
     def sticky_action_state(self, action: typing.SupportsInt | typing.SupportsIndex, left_team: bool, player: typing.SupportsInt | typing.SupportsIndex) -> bool:
         ...
     def tracker_setup(self, start: typing.SupportsInt | typing.SupportsIndex, end: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def config(self) -> ScenarioConfig:
         ...
     @property
     def waiting_for_game_count(self) -> int:

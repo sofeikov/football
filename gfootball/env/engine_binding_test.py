@@ -104,6 +104,13 @@ class EngineBindingTest(unittest.TestCase):
         team.append(self._entry(0.5))
     self.assertEqual(len(team), 1001)
 
+  def test_state_functions_need_a_started_game(self):
+    env = libgame.GameEnv()
+    with self.assertRaises(RuntimeError):
+      env.get_state(b'')
+    with self.assertRaises(RuntimeError):
+      env.set_state(b'')
+
   def test_ball_position_is_a_reference(self):
     config = libgame.ScenarioConfig.make()
     config.ball_position[0] = 0.5

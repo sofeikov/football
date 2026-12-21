@@ -38,10 +38,16 @@ On top of the standard API, we provide a number of additional methods:
 * `set_state(state)` - restores environment's state to previously snapshoted
   state using `get_state()`. This method can be used to check outcome of executing
   sequences of different actions starting at a fixed state.
-  The state can come from a different process, but both must use the same
-  version of the engine, the same scenario and the same number of controlled
-  players. If not, or if the state is damaged, `set_state` raises a
-  `ValueError` and the environment does not change.
+  The state can come from a different process, but both environments must use
+  the same version of the engine, the same scenario, the same number of
+  controlled players and the same arguments of `create_environment` (the
+  wrappers also save data in the state).
+  `set_state` raises a `ValueError`, and the environment does not change, if
+  the state is damaged, if a different version of the engine made it, or if
+  the ball position, the number of players or the rules of the scenario are
+  different. It does not find all differences: some scenarios differ only in
+  the positions of the players (for example `academy_run_to_score` and
+  `academy_run_to_score_with_keeper`), and `set_state` accepts such a state.
   Load only states from a source that you trust: a state contains data in the
   `pickle` format, which can run code.
 * `write_dump(name)` - writes a dump of the current scenario to the disk. Dump

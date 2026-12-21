@@ -752,7 +752,7 @@ class FootballEnvTest(parameterized.TestCase):
                   make_env('academy_empty_goal_close',
                            'agent:left_players=2')):
       other_state = other.get_state()
-      with self.assertRaisesRegex(ValueError, 'different scenario'):
+      with self.assertRaisesRegex(ValueError, 'different scenario config'):
         other.set_state(state)
       self.assertEqual(other.get_state(), other_state)
       other.step(other.action_space.sample())
