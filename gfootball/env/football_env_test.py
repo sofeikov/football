@@ -32,6 +32,7 @@ from gfootball.env import config
 from gfootball.env import football_action_set
 from gfootball.env import football_env
 from gfootball.env import scenario_builder
+from gfootball.env import test_conditions
 import numpy as np
 import psutil
 
@@ -247,11 +248,9 @@ class FootballEnvTest(parameterized.TestCase):
     self.assertTrue(done)
     env.close()
 
+  @test_conditions.needs_gpu_rendering
   def test___render(self):
     """Make sure rendering is not broken."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering is not supported.
-      return
     cfg = config.Config({
         'level': 'tests.11_vs_11_hard_deterministic',
     })
@@ -278,11 +277,9 @@ class FootballEnvTest(parameterized.TestCase):
     self.assertEqual(hash_value, expected_hash_value)
     env.close()
 
+  @test_conditions.needs_display
   def test_dynamic_render(self):
     """Verifies dynamic render support."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering is not supported.
-      return
     cfg = config.Config({
         'level': 'tests.11_vs_11_hard_deterministic',
     })
@@ -315,8 +312,6 @@ class FootballEnvTest(parameterized.TestCase):
     """Validates that two instances of the env can run in the same thread."""
 
     def run_episode():
-      if 'UNITTEST_IN_DOCKER' in os.environ:
-        return 0
       cfg = config.Config({
           'level': 'tests.11_vs_11_hard_deterministic'
       })
@@ -332,11 +327,9 @@ class FootballEnvTest(parameterized.TestCase):
     run2 = tpool.apply_async(run_episode)
     self.assertEqual(run1.get(), run2.get())
 
+  @test_conditions.needs_display
   def test_multi_render(self):
     """Only one rendering instance allowed at a time."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering is not supported.
-      return
     cfg = config.Config({})
     env1 = football_env.FootballEnv(cfg)
     env1.render()
@@ -365,12 +358,10 @@ class FootballEnvTest(parameterized.TestCase):
     process = psutil.Process(os.getpid())
     return process.memory_info().rss
 
+  @test_conditions.needs_display
   def test__memory_usage(self):
     """Make sure memory usage is low when not recording videos."""
     # This test has to go first, so that memory usage is not affected.
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Forge doesn't support rendering.
-      return
     cfg = config.Config({'write_video': False})
     env = football_env.FootballEnv(cfg)
     env.render()
@@ -589,11 +580,9 @@ class FootballEnvTest(parameterized.TestCase):
     env.close()
 
   @parameterized.parameters(range(1))
+  @test_conditions.needs_display
   def test_render_state_equals_norender(self, seed):
     """Checks that rendering game state is the same as non-rendering."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Forge doesn't support rendering.
-      return
     cfg1 = config.Config({
         'level': 'tests.symmetric',
         'game_engine_random_seed': seed,

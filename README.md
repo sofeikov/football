@@ -319,29 +319,33 @@ The environment gets one action for each 100 ms, so the controls can feel slow.
 
 ## Tests
 
-The environment tests run in the core image:
+The tests use [pytest](https://docs.pytest.org/). `-n auto` runs them in
+parallel processes (pytest-xdist). Both Docker images contain the test tools.
 
 ```shell
-docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 run_tests.py
+# Environment tests. The tests of the training example are skipped, because
+# this image has no PyTorch.
+docker run --rm gfootball python3 -m pytest -n auto
+
+# All tests, with the tests of the training example and the sb3_ppo player.
+docker run --rm gfootball-examples python3 -m pytest -n auto
+
+# One file, one test, and the reasons of the skipped tests.
+docker run --rm gfootball python3 -m pytest gfootball/env/wrappers_test.py
+docker run --rm gfootball python3 -m pytest -k test_setstate
+docker run --rm gfootball python3 -m pytest -n auto -rs
 ```
 
-[run_tests.py](run_tests.py) runs the test files in parallel processes and
-splits `football_env_test.py` into shards. It shows the output of a process
-only if the process fails. To run one test file directly:
-`docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 gfootball/env/wrappers_test.py`.
+pytest skips the tests that it cannot run, and shows them as skipped:
 
-`UNITTEST_IN_DOCKER=1` makes the tests that need rendering return early
-(6 tests in `football_env_test.py` and 1 test in `wrappers_test.py`). They
-then show as passed. One of them, `test___render`, compares a hash of the
-rendered pixels with a value recorded on a GPU, so it fails with software
-rendering.
+- The tests that render need a display. A container has none by default. To
+  run them, start a virtual display in the container (see
+  [Render a match to video](#render-a-match-to-video-no-gpu-no-display)).
+- `test___render` compares a hash of the rendered pixels with a value that
+  was recorded on a GPU. It is skipped with software rendering
+  (`LIBGL_ALWAYS_SOFTWARE=1`).
 
-The tests of the training example and the `sb3_ppo` player run in the examples
-image:
-
-```shell
-docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
-```
+Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
 
 ### Development
 
@@ -358,13 +362,12 @@ docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
   the source into an image that exists:
 
   ```shell
-  docker run --rm -v "$PWD:/gfootball" -e UNITTEST_IN_DOCKER=1 gfootball \
-    python3 run_tests.py
+  docker run --rm -v "$PWD:/gfootball" gfootball python3 -m pytest -n auto
   ```
 
   Add `--fast` for a quick check: the two long tests then run 10 steps, not
   3000. Continuous integration runs the full tests.
-  `run_tests.py` puts its directory first in `PYTHONPATH`, so the tests use
+  pytest puts the repository root first in the import path, so the tests use
   the mounted source. For other commands, add `-e PYTHONPATH=/gfootball`.
   The engine comes from the image. Build the image again after a change of
   the engine or of the dependencies.

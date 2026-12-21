@@ -14,10 +14,10 @@
 
 """Tests for gym wrappers."""
 
-import os
 import gymnasium as gym
 import numpy as np
 from absl.testing import absltest
+from gfootball.env import test_conditions
 from gfootball.env import wrappers
 
 
@@ -100,10 +100,8 @@ class SingleAgentWrapperTest(absltest.TestCase):
     self.assertEqual((2, 72, 96, 16), obs.shape)
     env.close()
 
+  @test_conditions.needs_display
   def test_consistent_observation_and_action_pixels(self):
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Forge doesn't support rendering.
-      return
     env = gym.make(
         'gfootball:GFootball-11_vs_11_easy_stochastic-Pixels-v0',
         number_of_left_players_agent_controls=1,

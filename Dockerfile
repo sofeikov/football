@@ -58,10 +58,11 @@ FROM system AS base
 # This project is managed with uv; there is no pip or requirements.txt.
 # The `play` extra (pygame) is installed so that gfootball.play_game works in
 # the image.
+# The `test` group (pytest) is installed so that the tests run in the image.
 COPY --from=uv /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock /gfootball/
 RUN cd /gfootball \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play -o /tmp/requirements.txt \
+  && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play -o /tmp/requirements.txt \
   && uv pip install --system --break-system-packages -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
 
 # ---- core: the environment ---------------------------------------------------
@@ -75,6 +76,9 @@ COPY . /gfootball
 RUN cd /gfootball && GFOOTBALL_USE_PREBUILT_SO=1 \
   uv pip install --system --break-system-packages --no-build-isolation --no-deps .
 WORKDIR /gfootball
+# No .pyc files. With a source directory that is mounted into the container,
+# root would own them on the host.
+ENV PYTHONDONTWRITEBYTECODE=1
 
 # ---- examples-base: PyTorch and Stable-Baselines3 ----------------------------
 # The training example (gfootball/examples/run_ppo.py) and the sb3_ppo player
@@ -85,8 +89,8 @@ WORKDIR /gfootball
 FROM base AS examples-base
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 RUN cd /gfootball \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play --extra examples -o /tmp/requirements-all.txt \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play --extra examples --prune torch -o /tmp/requirements.txt \
+  && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play --extra examples -o /tmp/requirements-all.txt \
+  && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play --extra examples --prune torch -o /tmp/requirements.txt \
   && grep -E '^torch==' /tmp/requirements-all.txt > /tmp/requirements-torch.txt \
   && uv pip install --system --break-system-packages --no-cache \
        -r /tmp/requirements-torch.txt --index-url $TORCH_INDEX_URL \
@@ -100,6 +104,9 @@ COPY . /gfootball
 RUN cd /gfootball && GFOOTBALL_USE_PREBUILT_SO=1 \
   uv pip install --system --break-system-packages --no-build-isolation --no-deps .
 WORKDIR /gfootball
+# No .pyc files. With a source directory that is mounted into the container,
+# root would own them on the host.
+ENV PYTHONDONTWRITEBYTECODE=1
 
 # ---- default target: the core image ------------------------------------------
 FROM core

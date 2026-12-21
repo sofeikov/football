@@ -18,16 +18,24 @@ These tests need the "examples" extra (stable-baselines3, torch).
 
 import os
 import tempfile
+import unittest
 
 from absl.testing import absltest
 import gfootball.env as football_env
 from gfootball.env import observation_preprocessing
-from gfootball.env.players import sb3_ppo
-from gfootball.examples import models
 import gymnasium as gym
 import numpy as np
-from stable_baselines3 import PPO
-import torch
+
+try:
+  from stable_baselines3 import PPO
+  import torch
+except ImportError as e:
+  # pytest reports the tests of this file as skipped.
+  raise unittest.SkipTest(
+      f'The "examples" extra is not installed: {e}') from e
+
+from gfootball.env.players import sb3_ppo
+from gfootball.examples import models
 
 LEVEL = 'academy_empty_goal_close'
 

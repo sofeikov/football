@@ -67,6 +67,15 @@ build-backend = "setuptools.build_meta"
 [dependency-groups]
 # Development tools. They are not installed with the package.
 dev = ["ruff>=0.17"]
+# Test tools. The Docker images install this group.
+test = ["pytest>=8", "pytest-xdist>=3"]
+
+[tool.pytest.ini_options]
+testpaths = ["gfootball"]
+python_files = ["*_test.py"]
+# No .pytest_cache directory: with a source directory that is mounted into a
+# container, root would own it on the host.
+addopts = "-p no:cacheprovider"
 
 [tool.ruff]
 # The code uses the Google style: 2-space indentation, 80 columns.
