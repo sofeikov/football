@@ -9,26 +9,40 @@
 
 [project]
 name = "gfootball"
-version = "2.10.3"
+# This fork continues the upstream numbering at 3.0.0. See CHANGELOG.
+version = "3.0.0"
 description = "Google Research Football - RL environment based on open-source game Gameplay Football"
-readme = { text = "Please see [our GitHub page](https://github.com/google-research/football) for details.", content-type = "text/markdown" }
-license = { text = "Apache 2.0" }
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 authors = [{ name = "Google LLC", email = "no-reply@google.com" }]
 # gymnasium 1.x requires Python >=3.10; no upper cap (supports 3.10-3.13).
 requires-python = ">=3.10"
-keywords = ["gfootball", "reinforcement-learning", "python", "machine learning"]
+keywords = ["gfootball", "reinforcement-learning", "gymnasium", "python", "machine learning"]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: C++",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 dependencies = [
-    "pygame>=1.9.6",
-    "opencv-python",
+    # The headless build has no GUI functions (cv2.imshow). The package does
+    # not use them, and the build needs no display libraries.
+    "opencv-python-headless",
     "psutil",
     "numpy",
     # gymnasium is the maintained successor to the (abandoned) OpenAI gym.
     "gymnasium",
     "absl-py",
-    "wheel",
 ]
 
 [project.optional-dependencies]
+# Needed only by the `keyboard` and `gamepad` players, which
+# `python3 -m gfootball.play_game` uses by default.
+play = [
+    "pygame>=1.9.6",
+]
 # Needed only by the PyTorch training example (gfootball/examples/run_ppo.py)
 # and by the `sb3_ppo` player. The environment itself does not need them.
 examples = [
@@ -37,13 +51,17 @@ examples = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/google-research/football"
+Homepage = "https://github.com/sofeikov/football"
+Changelog = "https://github.com/sofeikov/football/blob/master/CHANGELOG"
+Upstream = "https://github.com/google-research/football"
 
 [build-system]
 # psutil is a build-time dependency: gfootball/build_game_engine.sh uses it to
 # limit the number of parallel C++ compile jobs by the available memory.
 # Without psutil, the script uses the number of CPUs.
-requires = ["setuptools", "wheel", "psutil"]
+# setuptools 77 is the first version that reads the SPDX `license` string. It
+# needs packaging 24.2 or later to check that string.
+requires = ["setuptools>=77", "packaging>=24.2", "psutil"]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]

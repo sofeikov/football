@@ -40,7 +40,7 @@ jobs:
         python-version: ${{ matrix.python-version }}
         architecture: ${{ matrix.architecture }}
 
-    # uv replaces pip; build dependencies (setuptools, wheel, psutil) come from
+    # uv replaces pip; build dependencies (setuptools, packaging, psutil) come from
     # pyproject.toml's [build-system].requires during `uv build`, and runtime
     # dependencies are pulled when the built wheel is installed.
     - name: Set up uv

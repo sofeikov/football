@@ -68,6 +68,9 @@ class FootballEnv(gym.Env):
       except ImportError as e:
         logging.error('Failed loading player "%s"', name)
         logging.error(e)
+        if e.name == 'pygame':
+          logging.error('The "%s" player needs pygame. Install it with: '
+                        'uv pip install pygame', name)
         exit(1)
       player_config = copy.deepcopy(config)
       player_config.update(d)

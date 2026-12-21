@@ -21,7 +21,9 @@ current Python versions. This fork makes it build and run on current tools.
 | Continuous integration | macOS build only | Linux: lint, environment tests, training example. macOS build. |
 
 The game engine, the scenarios, the observations and the actions are the same
-as in upstream version 2.10.3.
+as in upstream version 2.10.3. This fork continues the version numbers at
+3.0.0, because the Python API changed. The [CHANGELOG](CHANGELOG) lists the
+changes.
 
 ## Contents
 
@@ -83,11 +85,16 @@ were not tested again for this fork.
    uv pip install .
    ```
 
-3. To use the training example, install with the `examples` extra in place of
-   the last command of step 2. The extra adds PyTorch and Stable-Baselines3.
+3. The package has two optional extras. Use them in place of the last
+   command of step 2.
+
+   | Extra | Adds | Needed for |
+   |---|---|---|
+   | `play` | pygame | The `keyboard` and `gamepad` players, which `play_game` uses by default |
+   | `examples` | PyTorch, Stable-Baselines3 | The training example and the `sb3_ppo` player |
 
    ```shell
-   uv pip install ".[examples]"
+   uv pip install ".[play,examples]"
    ```
 
 The `gfootball` package on PyPI is the upstream release. It does not contain
@@ -256,7 +263,8 @@ checkpoint, for example `CHECKPOINT=demo/out/ppo/final_model.zip`.
     --players "sb3_ppo:left_players=1,checkpoint=$CHECKPOINT"
   ```
 
-- Play against the agent with the keyboard:
+- Play against the agent with the keyboard (this also needs the `play`
+  extra):
 
   ```shell
   python3 -m gfootball.play_game \
@@ -278,7 +286,9 @@ checkpoint, for example `CHECKPOINT=demo/out/ppo/final_model.zip`.
 
 ## Play the game
 
-`play_game` opens a game window, so it needs a display.
+`play_game` opens a game window, so it needs a display. The keyboard and
+gamepad players need pygame: install the package with the `play` extra
+(`uv pip install ".[play]"`). The Docker images include it.
 
 ```shell
 python3 -m gfootball.play_game --action_set=full
@@ -359,8 +369,8 @@ docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
   for an image, or `GFOOTBALL_DEBUG_SYMBOLS=ON uv pip install .` for an
   install from source.
 - **Dependency versions.** The Docker images install the versions that
-  `uv.lock` pins. There are two exceptions. The build tool `setuptools` is not
-  pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in the
+  `uv.lock` pins. There are two exceptions. The build tools `setuptools` and
+  `packaging` are not pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in the
   `Dockerfile` sets, at the version in `uv.lock`; the packages that only
   PyTorch needs are not pinned.
   After a change of the dependencies in `pyproject.toml`, run `uv lock`.

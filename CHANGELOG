@@ -5,6 +5,32 @@ should not change, as modifications made to the environment are either
 new features or backward compatible bug fixes. We will maintain vX branches
 pointing at the most recent vX.Y.
 
+v3.0.0
+First release of the fork https://github.com/sofeikov/football. The game
+engine, the scenarios, the observations and the actions are the same as in
+v2.10.3. The major version changes because the Python API changed.
+- Replace OpenAI gym with Gymnasium 1.x: step() returns 5 values
+  (observation, reward, terminated, truncated, info) and reset() returns
+  (observation, info).
+- Require Python 3.10 or later. Remove the Python 2 code (six, __future__).
+- Replace pip, setup.py metadata and requirements.txt with uv, pyproject.toml
+  and uv.lock.
+- Replace the TensorFlow / OpenAI Baselines training example (run_ppo2.py,
+  ppo2_cnn player) with a PyTorch / Stable-Baselines3 example (run_ppo.py,
+  sb3_ppo player). The lstm and mlp policies are removed.
+- Remove the eval server client (gfootball/eval_server,
+  create_remote_environment) and the Colab notebooks.
+- Dependencies: opencv-python-headless replaces opencv-python; pygame moves
+  to the optional extra "play"; wheel is not a runtime dependency.
+- render() forwards its arguments through the wrappers.
+- Docker: one multi-stage Dockerfile for both images; the versions come from
+  uv.lock; the engine is compiled without debug symbols by default
+  (GFOOTBALL_DEBUG_SYMBOLS=ON turns them on).
+- Raise the CMake minimum version to 3.12.
+- Add run_tests.py (parallel test runner), ruff, Linux CI and Dependabot.
+- The package is not published to PyPI. The gfootball package on PyPI is the
+  upstream release.
+
 v2.10.3
 - Add Conda support on macOS.
 - Improve development setup on all platforms (symlink instead of copying).
