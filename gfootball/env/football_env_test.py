@@ -361,7 +361,9 @@ class FootballEnvTest(parameterized.TestCase):
   @test_conditions.needs_display
   def test__memory_usage(self):
     """Make sure memory usage is low when not recording videos."""
-    # This test has to go first, so that memory usage is not affected.
+    # In the upstream test order this test was the first one, so that the
+    # other tests had no effect on the memory usage. With pytest-xdist the
+    # order is not fixed.
     cfg = config.Config({'write_video': False})
     env = football_env.FootballEnv(cfg)
     env.render()

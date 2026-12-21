@@ -170,11 +170,9 @@ class SeedTest(absltest.TestCase):
     self.assertEqual(seeds[0], seeds[1])
     env.close()
 
+  @test_conditions.needs_display
   def test_render_does_not_change_a_seeded_episode(self):
     """render() in the middle of an episode builds a new engine."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering needs a display.
-      return
     state = random.getstate()
     try:
       episodes = []

@@ -71,7 +71,9 @@ dev = ["ruff>=0.17"]
 test = ["pytest>=8", "pytest-xdist>=3"]
 
 [tool.pytest.ini_options]
-testpaths = ["gfootball"]
+# Not all of gfootball: gfootball/scenarios/tests has scenario files with the
+# names *_test.py, which are not tests.
+testpaths = ["gfootball/env", "gfootball/examples"]
 python_files = ["*_test.py"]
 # No .pytest_cache directory: with a source directory that is mounted into a
 # container, root would own it on the host.
