@@ -50,11 +50,15 @@ _RENDER_REFERENCE = os.path.join(
     'render_reference.png')
 _RENDER_REFERENCE_SHAPE = (18, 32)  # Rows and columns of blocks.
 # Largest permitted mean difference of the block colours (range 0 to 255).
-# Measured values for the same scene: 0.1 with Mesa software rendering (the
-# renderer that recorded the image), 0.8 with an Intel GPU, 5.2 for the frame
-# with left and right exchanged, 10.3 for the frame upside down, 87 for a
-# black frame.
-_RENDER_TOLERANCE = 3.0
+# Measured values for the frame of the test: 0.24 with Mesa software rendering
+# (the renderer that recorded the image), 0.81 with an Intel GPU.
+# Measured values for other frames, with Mesa software rendering: 1.9 for the
+# frame 5 steps later, 3.7 for the frame 10 steps later, 4.1 or more for
+# other scenarios, 5.2 with left and right exchanged, 10.3 upside down, 19
+# with red and blue exchanged, 87 for a black frame.
+# The test finds a broken or a different picture. It does not find a small
+# change of the scene: the frames 5 and 10 steps before give 1.2 and 1.4.
+_RENDER_TOLERANCE = 1.5
 
 
 def block_means(frame, shape=_RENDER_REFERENCE_SHAPE):
@@ -282,7 +286,9 @@ class FootballEnvTest(parameterized.TestCase):
     with a tolerance, not a hash of the pixels.
 
     To record the image again, run this test with
-    GFOOTBALL_WRITE_RENDER_REFERENCE=1.
+    GFOOTBALL_WRITE_RENDER_REFERENCE=1 and a writable source directory (in
+    Docker: mount the checkout on /gfootball and use
+    --user "$(id -u):$(id -g)").
     """
     cfg = config.Config({
         'level': 'tests.11_vs_11_hard_deterministic',
@@ -310,8 +316,9 @@ class FootballEnvTest(parameterized.TestCase):
   # (4000732293) was removed: it agreed neither with Mesa software rendering
   # nor with Mesa on an Intel GPU. On Linux,
   # test___render_agrees_with_reference does this check.
-  @unittest.skipIf(sys.platform.startswith('linux'),
-                   'The pixel hash is recorded for Windows and macOS only.')
+  @unittest.skipUnless(
+      platform.system() in ('Windows', 'Darwin'),
+      'The pixel hash is recorded for Windows and macOS only.')
   @test_conditions.needs_display
   def test___render(self):
     """Make sure rendering is not broken."""

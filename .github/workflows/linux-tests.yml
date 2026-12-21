@@ -81,7 +81,7 @@ jobs:
           docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 gfootball bash -c
           'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset &
           export DISPLAY=:1;
-          until [ -e /tmp/.X11-unix/X1 ]; do sleep 0.1; done;
+          for i in $(seq 100); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.1; done;
           python3 -m pytest -n auto -rs'
 
   examples:
