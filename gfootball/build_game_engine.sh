@@ -21,10 +21,12 @@ if [[ "$OSTYPE" == "darwin"* ]] ; then
 fi
 
 # Take into account # of cores and available RAM for deciding on compilation parallelism.
-# TODO: Try importing psutil and if failed fall back to 1 thread
-PARALLELISM=$(python3 -c 'import psutil; import multiprocessing as mp; print(int(max(1,min((psutil.virtual_memory().available/1000000000-1)/0.5, mp.cpu_count()))))')
+# psutil gives the available RAM. Without psutil, use the number of cores.
+PARALLELISM=$(python3 -c 'import psutil; import multiprocessing as mp; print(int(max(1,min((psutil.virtual_memory().available/1000000000-1)/0.5, mp.cpu_count()))))' 2>/dev/null \
+  || python3 -c 'import os; print(len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else (os.cpu_count() or 1))')
 
 # Delete pre-existing version of CMakeCache.txt to force a clean reconfigure on reinstall.
 rm -f third_party/gfootball_engine/CMakeCache.txt
-pushd third_party/gfootball_engine && cmake . && make -j $PARALLELISM && popd
+# Set GFOOTBALL_DEBUG_SYMBOLS=ON to compile the engine with debug symbols (-g).
+pushd third_party/gfootball_engine && cmake -DGFOOTBALL_DEBUG_SYMBOLS="${GFOOTBALL_DEBUG_SYMBOLS:-OFF}" . && make -j $PARALLELISM && popd
 pushd third_party/gfootball_engine && ln -sf libgame.$LIB_EXTENSION _gameplayfootball.so && popd

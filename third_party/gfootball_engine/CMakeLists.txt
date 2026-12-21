@@ -33,9 +33,17 @@ set(PACKAGE gameplayfootball)
 
 set(CMAKE_CXX_STANDARD 14)
 
+# Debug symbols make the compile slower and the library 15 times larger
+# (53 MB, not 3.5 MB), so they are off by default.
+option(GFOOTBALL_DEBUG_SYMBOLS "Compile the engine with debug symbols (-g)" OFF)
+
 if(UNIX)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GCC_COVERAGE_COMPILE_FLAGS} -fPIC -g -O3")
-  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC -O3 -g")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${GCC_COVERAGE_COMPILE_FLAGS} -fPIC -O3")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -fPIC -O3")
+  if(GFOOTBALL_DEBUG_SYMBOLS)
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -g")
+    set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g")
+  endif()
   set(OpenGL_GL_PREFERENCE GLVND)
 endif(UNIX)
 

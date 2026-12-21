@@ -40,8 +40,9 @@ examples = [
 Homepage = "https://github.com/google-research/football"
 
 [build-system]
-# psutil is a genuine *build*-time dependency: gfootball/build_game_engine.sh
-# imports it to size the C++ compile parallelism.
+# psutil is a build-time dependency: gfootball/build_game_engine.sh uses it to
+# limit the number of parallel C++ compile jobs by the available memory.
+# Without psutil, the script uses the number of CPUs.
 requires = ["setuptools", "wheel", "psutil"]
 build-backend = "setuptools.build_meta"
 

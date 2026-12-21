@@ -21,7 +21,7 @@ updates:
         patterns:
           - "*"
 
-  # Images in the Dockerfiles in the root directory.
+  # Images in the Dockerfile in the root directory.
   - package-ecosystem: "docker"
     directory: "/"
     schedule:
