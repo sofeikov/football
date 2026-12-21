@@ -20,7 +20,7 @@ if exist build_win\CMakeCache.txt del build_win\CMakeCache.txt
 if exist build_win\%BUILD_CONFIGURATION% rmdir /s /q build_win\%BUILD_CONFIGURATION%
 
 pushd build_win
-cmake .. -A%GENERATOR_PLATFORM%
+cmake .. -A%GENERATOR_PLATFORM% -DPython_EXECUTABLE="%GFOOTBALL_PYTHON%" -Dpybind11_DIR="%PYBIND11_DIR%"
 if errorlevel 1 exit /B 1
 
 cmake --build . --parallel --config %BUILD_CONFIGURATION%

@@ -46,13 +46,12 @@ void DoValidation(int line, const char* file);
 #include "loaders/imageloader.hpp"
 #include "base/properties.hpp"
 #include <boost/random.hpp>
-#include <boost/shared_ptr.hpp>
-#include <boost/weak_ptr.hpp>
 #include <condition_variable>
+#include <memory>
 #include <mutex>
 
-#define SHARED_PTR boost::shared_ptr
-#define WEAK_PTR boost::weak_ptr
+// pybind11 holds GameConfig and ScenarioConfig objects in this pointer type.
+#define SHARED_PTR std::shared_ptr
 
 enum e_RenderingMode {
   e_Disabled,

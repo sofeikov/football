@@ -37,13 +37,9 @@ if 'GFOOTBALL_DATA_DIR' not in os.environ:
 
 try:
   from _gameplayfootball import *
-except:
-  if not (os.path.isfile(os.path.join(game_path, 'libgame.so')) and
-          os.path.isfile(os.path.join(game_path, '_gameplayfootball.so'))):
-    logging.warning('Looks like game engine is not compiled, please run:')
-    engine_path = os.path.abspath(os.path.dirname(__file__))
-    logging.warning(
-        '  pushd {} && cmake . && make -j `nproc` && popd'.format(game_path))
-    logging.warning('  pushd {} && ln -s libgame.so '
-                    '_gameplayfootball.so && popd'.format(engine_path))
+except ImportError:
+  logging.warning(
+      'Cannot import the game engine module (_gameplayfootball) from %s. '
+      'Compile the engine: install the package (uv pip install .) or run '
+      'gfootball/build_game_engine.sh in the source directory.', game_path)
   raise

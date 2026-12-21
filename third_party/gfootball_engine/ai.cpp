@@ -12,90 +12,134 @@
 // limitations under the License.
 
 #undef NDEBUG
-
 #include "src/game_env.hpp"
-#include <Python.h>
 
-#ifdef WIN32
-#define BOOST_USE_WINDOWS_H
-#endif
-#include <boost/python.hpp>
-#include <boost/interprocess/managed_shared_memory.hpp>
-#include <boost/interprocess/sync/interprocess_mutex.hpp>
-#include <boost/python/suite/indexing/vector_indexing_suite.hpp>
+#include <pybind11/native_enum.h>
+#include <pybind11/pybind11.h>
+#include <pybind11/stl_bind.h>
 
-namespace bp = boost::python;
-using namespace boost::python;
-using namespace boost::interprocess;
-using std::string;
+#include <string>
+#include <vector>
 
-class GameEnv_Python : public GameEnv {
- public:
-  PyObject* get_frame_python() {
-    ContextHolder c(this);
-    screenshoot screen = get_frame();
-    PyObject* str = PyBytes_FromStringAndSize(screen.data(), screen.size());
-    return str;
+namespace py = pybind11;
+
+// These containers are passed to Python by reference: a change that Python
+// makes (for example ScenarioConfig.left_team.append) changes the C++ object.
+PYBIND11_MAKE_OPAQUE(std::vector<float>)
+PYBIND11_MAKE_OPAQUE(std::vector<int>)
+PYBIND11_MAKE_OPAQUE(std::vector<std::string>)
+PYBIND11_MAKE_OPAQUE(std::vector<PlayerInfo>)
+PYBIND11_MAKE_OPAQUE(std::vector<ControllerInfo>)
+PYBIND11_MAKE_OPAQUE(std::vector<FormationEntry>)
+
+namespace {
+
+// Checks the index of a 3-element coordinate. The engine stops the process
+// for an index that is out of range, thus Python gets an IndexError before
+// the call.
+int CoordIndex(int index) {
+  if (index < 0 || index > 2) {
+    throw py::index_error("coordinate index out of range");
   }
+  return index;
+}
 
-  PyObject* get_state_python(const std::string& to_pickle) {
-    std::string state = get_state(to_pickle);
-    PyObject* str = PyBytes_FromStringAndSize(state.data(), state.size());
-    return str;
-  }
+}  // namespace
 
-  PyObject* set_state_python(const std::string& state) {
-    std::string from_pickle = set_state(state);
-    PyObject* str = PyBytes_FromStringAndSize(from_pickle.data(), from_pickle.size());
-    return str;
-  }
+PYBIND11_MODULE(_gameplayfootball, m) {
+  // The enumerations are Python enum.IntEnum classes. They must be registered
+  // before the classes that have members of these types.
+  py::native_enum<GameState>(m, "GameState", "enum.IntEnum")
+      .value("game_created", GameState::game_created)
+      .value("game_initiated", GameState::game_initiated)
+      .value("game_running", GameState::game_running)
+      .value("game_done", GameState::game_done)
+      .finalize();
 
-  void step_python() {
-    ContextHolder c(this);
-    PyThreadState* _save = NULL;
-    Py_UNBLOCK_THREADS;
-    step();
-    Py_BLOCK_THREADS;
-  }
+  py::native_enum<e_PlayerRole>(m, "e_PlayerRole", "enum.IntEnum")
+      .value("e_PlayerRole_GK", e_PlayerRole::e_PlayerRole_GK)
+      .value("e_PlayerRole_CB", e_PlayerRole::e_PlayerRole_CB)
+      .value("e_PlayerRole_LB", e_PlayerRole::e_PlayerRole_LB)
+      .value("e_PlayerRole_RB", e_PlayerRole::e_PlayerRole_RB)
+      .value("e_PlayerRole_DM", e_PlayerRole::e_PlayerRole_DM)
+      .value("e_PlayerRole_CM", e_PlayerRole::e_PlayerRole_CM)
+      .value("e_PlayerRole_LM", e_PlayerRole::e_PlayerRole_LM)
+      .value("e_PlayerRole_RM", e_PlayerRole::e_PlayerRole_RM)
+      .value("e_PlayerRole_AM", e_PlayerRole::e_PlayerRole_AM)
+      .value("e_PlayerRole_CF", e_PlayerRole::e_PlayerRole_CF)
+      .finalize();
 
-  void render_python(bool swap_buffer) {
-    ContextHolder c(this);
-    PyThreadState* _save = NULL;
-    Py_UNBLOCK_THREADS;
-    render(swap_buffer);
-    Py_BLOCK_THREADS;
-  }
+  py::native_enum<e_RenderingMode>(m, "e_RenderingMode", "enum.IntEnum")
+      .value("e_Disabled", e_RenderingMode::e_Disabled)
+      .value("e_Onscreen", e_RenderingMode::e_Onscreen)
+      .value("e_Offscreen", e_RenderingMode::e_Offscreen)
+      .finalize();
 
-  void reset_python(ScenarioConfig& game_config, bool init_animation) {
-    ContextHolder c(this);
-    context->step = -1;
-    PyThreadState* _save = NULL;
-    Py_UNBLOCK_THREADS;
-    GetTracker()->setDisabled(true);
-    reset(game_config, init_animation);
-    GetTracker()->setDisabled(false);
-    Py_BLOCK_THREADS;
-  }
-};
+  py::native_enum<e_GameMode>(m, "e_GameMode", "enum.IntEnum")
+      .value("e_GameMode_Normal", e_GameMode::e_GameMode_Normal)
+      .value("e_GameMode_KickOff", e_GameMode::e_GameMode_KickOff)
+      .value("e_GameMode_GoalKick", e_GameMode::e_GameMode_GoalKick)
+      .value("e_GameMode_FreeKick", e_GameMode::e_GameMode_FreeKick)
+      .value("e_GameMode_Corner", e_GameMode::e_GameMode_Corner)
+      .value("e_GameMode_ThrowIn", e_GameMode::e_GameMode_ThrowIn)
+      .value("e_GameMode_Penalty", e_GameMode::e_GameMode_Penalty)
+      .finalize();
 
-BOOST_PYTHON_MODULE(_gameplayfootball) {
-  class_<std::vector<float> >("FloatVec")
-      .def(vector_indexing_suite<std::vector<float> >());
+  py::native_enum<Action>(m, "e_BackendAction", "enum.IntEnum")
+      .value("idle", Action::game_idle)
+      .value("left", Action::game_left)
+      .value("top_left", Action::game_top_left)
+      .value("top", Action::game_top)
+      .value("top_right", Action::game_top_right)
+      .value("right", Action::game_right)
+      .value("bottom_right", Action::game_bottom_right)
+      .value("bottom", Action::game_bottom)
+      .value("bottom_left", Action::game_bottom_left)
+      .value("long_pass", Action::game_long_pass)
+      .value("high_pass", Action::game_high_pass)
+      .value("short_pass", Action::game_short_pass)
+      .value("shot", Action::game_shot)
+      .value("keeper_rush", Action::game_keeper_rush)
+      .value("sliding", Action::game_sliding)
+      .value("pressure", Action::game_pressure)
+      .value("team_pressure", Action::game_team_pressure)
+      .value("switch", Action::game_switch)
+      .value("sprint", Action::game_sprint)
+      .value("dribble", Action::game_dribble)
+      .value("release_direction", Action::game_release_direction)
+      .value("release_long_pass", Action::game_release_long_pass)
+      .value("release_high_pass", Action::game_release_high_pass)
+      .value("release_short_pass", Action::game_release_short_pass)
+      .value("release_shot", Action::game_release_shot)
+      .value("release_keeper_rush", Action::game_release_keeper_rush)
+      .value("release_sliding", Action::game_release_sliding)
+      .value("release_pressure", Action::game_release_pressure)
+      .value("release_team_pressure", Action::game_release_team_pressure)
+      .value("release_switch", Action::game_release_switch)
+      .value("release_sprint", Action::game_release_sprint)
+      .value("release_dribble", Action::game_release_dribble)
+      .value("builtin_ai", Action::game_builtin_ai)
+      .finalize();
 
-  class_<std::vector<int> >("IntVec")
-      .def(vector_indexing_suite<std::vector<int> >());
+  py::native_enum<e_Team>(m, "e_Team", "enum.IntEnum")
+      .value("e_Left", e_Team::e_Left)
+      .value("e_Right", e_Team::e_Right)
+      .finalize();
 
-  class_<std::vector<PlayerInfo> >("PlayerInfoVec")
-      .def(vector_indexing_suite<std::vector<PlayerInfo> >());
+  py::bind_vector<std::vector<float>>(m, "FloatVec");
+  py::bind_vector<std::vector<int>>(m, "IntVec");
+  py::bind_vector<std::vector<std::string>>(m, "StringVector");
 
-  class_<StringVector>("StringVector")
-      .def(boost::python::vector_indexing_suite<StringVector>());
-
-  class_<Position>("Position")
-      .def("__getitem__", &Position::env_coord)
+  py::class_<Position>(m, "Position")
+      .def(py::init<>())
+      .def("__getitem__",
+           [](const Position& p, int index) {
+             return p.env_coord(CoordIndex(index));
+           })
       .def("__str__", &Position::debug);
 
-  class_<PlayerInfo>("PlayerInfo")
+  py::class_<PlayerInfo>(m, "PlayerInfo")
+      .def(py::init<>())
       .def_readonly("position", &PlayerInfo::player_position)
       .def_readonly("direction", &PlayerInfo::player_direction)
       .def_readonly("tired_factor", &PlayerInfo::tired_factor)
@@ -103,14 +147,15 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def_readonly("is_active", &PlayerInfo::is_active)
       .def_readonly("role", &PlayerInfo::role)
       .def_readonly("designated_player", &PlayerInfo::designated_player);
+  py::bind_vector<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
 
-  class_<ControllerInfo>("ControllerInfo", init<int>())
-      .add_property("controlled_player", &ControllerInfo::controlled_player);
+  py::class_<ControllerInfo>(m, "ControllerInfo")
+      .def(py::init<int>())
+      .def_readonly("controlled_player", &ControllerInfo::controlled_player);
+  py::bind_vector<std::vector<ControllerInfo>>(m, "ControllerInfoVec");
 
-  class_<std::vector<ControllerInfo> >("ControllerInfoVec").def(
-      vector_indexing_suite<std::vector<ControllerInfo> >());
-
-  class_<SharedInfo>("SharedInfo")
+  py::class_<SharedInfo>(m, "SharedInfo")
+      .def(py::init<>())
       .def_readonly("ball_position", &SharedInfo::ball_position)
       .def_readonly("ball_rotation", &SharedInfo::ball_rotation)
       .def_readonly("ball_direction", &SharedInfo::ball_direction)
@@ -121,54 +166,42 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def_readonly("is_in_play", &SharedInfo::is_in_play)
       .def_readonly("ball_owned_team", &SharedInfo::ball_owned_team)
       .def_readonly("ball_owned_player", &SharedInfo::ball_owned_player)
-      .add_property("left_controllers", &SharedInfo::left_controllers)
-      .add_property("right_controllers", &SharedInfo::right_controllers)
+      .def_readonly("left_controllers", &SharedInfo::left_controllers)
+      .def_readonly("right_controllers", &SharedInfo::right_controllers)
       .def_readonly("game_mode", &SharedInfo::game_mode)
       .def_readonly("step", &SharedInfo::step);
 
-  enum_<GameState>("GameState")
-      .value("game_created", GameState::game_created)
-      .value("game_initiated", GameState::game_initiated)
-      .value("game_running", GameState::game_running)
-      .value("game_done", GameState::game_done);
+  py::class_<Vector3>(m, "Vector3")
+      .def(py::init<float, float, float>())
+      .def("__getitem__",
+           [](const Vector3& v, int index) {
+             return v.GetEnvCoord(CoordIndex(index));
+           })
+      .def("__setitem__",
+           [](Vector3& v, int index, float value) {
+             v.SetEnvCoord(CoordIndex(index), value);
+           });
 
-  class_<GameEnv_Python>("GameEnv")
-      .def("start_game", &GameEnv_Python::start_game)
-      .def("get_info", &GameEnv_Python::get_info)
-      .def("get_frame", &GameEnv_Python::get_frame_python)
-      .def("perform_action", &GameEnv_Python::action)
-      .def("sticky_action_state", &GameEnv_Python::sticky_action_state)
-      .def("step", &GameEnv_Python::step_python)
-      .def("get_state", &GameEnv_Python::get_state_python)
-      .def("set_state", &GameEnv_Python::set_state_python)
-      .def("reset", &GameEnv_Python::reset_python)
-      .def("render", &GameEnv_Python::render_python)
-      .def_readwrite("config", &GameEnv_Python::scenario_config)
-      .def_readwrite("game_config", &GameEnv_Python::game_config)
-      .def_readwrite("state", &GameEnv_Python::state)
-      .def_readwrite("waiting_for_game_count",
-                     &GameEnv_Python::waiting_for_game_count)
-      .def("tracker_setup", &GameEnv::tracker_setup);
+  py::class_<FormationEntry>(m, "FormationEntry")
+      .def(py::init<float, float, e_PlayerRole, bool, bool>())
+      .def_readonly("role", &FormationEntry::role)
+      .def_property_readonly("position", &FormationEntry::position_env)
+      .def_readwrite("lazy", &FormationEntry::lazy)
+      .def_readwrite("controllable", &FormationEntry::controllable);
+  py::bind_vector<std::vector<FormationEntry>>(m, "FormationEntryVec");
 
-  class_<Vector3>("Vector3", init<float, float, float>())
-     .def("__getitem__", &Vector3::GetEnvCoord)
-     .def("__setitem__", &Vector3::SetEnvCoord);
-
-  class_<GameConfig, SHARED_PTR<GameConfig>, boost::noncopyable>("GameConfig", no_init)
-      .def("make", &GameConfig::make)
-      .staticmethod("make")
+  // GameConfig and ScenarioConfig have no public constructor. Python gets a
+  // new object from the static function make().
+  py::class_<GameConfig, SHARED_PTR<GameConfig>>(m, "GameConfig")
+      .def_static("make", &GameConfig::make)
       .def_readwrite("render", &GameConfig::render)
       .def_readwrite("physics_steps_per_frame",
                      &GameConfig::physics_steps_per_frame)
-      .def_readwrite("render_resolution_x",
-                     &GameConfig::render_resolution_x)
-      .def_readwrite("render_resolution_y",
-                     &GameConfig::render_resolution_y);
+      .def_readwrite("render_resolution_x", &GameConfig::render_resolution_x)
+      .def_readwrite("render_resolution_y", &GameConfig::render_resolution_y);
 
-  class_<ScenarioConfig, SHARED_PTR<ScenarioConfig>, boost::noncopyable>(
-      "ScenarioConfig", no_init)
-      .def("make", &ScenarioConfig::make)
-      .staticmethod("make")
+  py::class_<ScenarioConfig, SHARED_PTR<ScenarioConfig>>(m, "ScenarioConfig")
+      .def_static("make", &ScenarioConfig::make)
       .def_readwrite("ball_position", &ScenarioConfig::ball_position)
       .def_readwrite("left_team", &ScenarioConfig::left_team)
       .def_readwrite("right_team", &ScenarioConfig::right_team)
@@ -196,85 +229,60 @@ BOOST_PYTHON_MODULE(_gameplayfootball) {
       .def_readwrite("second_half", &ScenarioConfig::second_half)
       .def_readwrite("control_all_players",
                      &ScenarioConfig::control_all_players)
-      .def_readonly("dynamic_player_selection",
-                    &ScenarioConfig::DynamicPlayerSelection)
-      .def_readonly("controllable_left_players",
-                    &ScenarioConfig::ControllableLeftPlayers)
-      .def_readonly("controllable_right_players",
-                    &ScenarioConfig::ControllableRightPlayers);
+      .def_property_readonly("dynamic_player_selection",
+                             &ScenarioConfig::DynamicPlayerSelection)
+      .def_property_readonly("controllable_left_players",
+                             &ScenarioConfig::ControllableLeftPlayers)
+      .def_property_readonly("controllable_right_players",
+                             &ScenarioConfig::ControllableRightPlayers);
 
-  class_<std::vector<FormationEntry> >("FormationEntryVec").def(
-      vector_indexing_suite<std::vector<FormationEntry> >());
-
-  class_<FormationEntry>("FormationEntry",
-                         init<float, float, e_PlayerRole, bool, bool>())
-      .def_readonly("role", &FormationEntry::role)
-      .add_property("position", &FormationEntry::position_env)
-      .def_readwrite("lazy", &FormationEntry::lazy)
-      .def_readwrite("controllable", &FormationEntry::controllable);
-
-  enum_<e_PlayerRole>("e_PlayerRole")
-      .value("e_PlayerRole_GK", e_PlayerRole::e_PlayerRole_GK)
-      .value("e_PlayerRole_CB", e_PlayerRole::e_PlayerRole_CB)
-      .value("e_PlayerRole_LB", e_PlayerRole::e_PlayerRole_LB)
-      .value("e_PlayerRole_RB", e_PlayerRole::e_PlayerRole_RB)
-      .value("e_PlayerRole_DM", e_PlayerRole::e_PlayerRole_DM)
-      .value("e_PlayerRole_CM", e_PlayerRole::e_PlayerRole_CM)
-      .value("e_PlayerRole_LM", e_PlayerRole::e_PlayerRole_LM)
-      .value("e_PlayerRole_RM", e_PlayerRole::e_PlayerRole_RM)
-      .value("e_PlayerRole_AM", e_PlayerRole::e_PlayerRole_AM)
-      .value("e_PlayerRole_CF", e_PlayerRole::e_PlayerRole_CF);
-
-  enum_<e_RenderingMode>("e_RenderingMode")
-      .value("e_Disabled", e_RenderingMode::e_Disabled)
-      .value("e_Onscreen", e_RenderingMode::e_Onscreen)
-      .value("e_Offscreen", e_RenderingMode::e_Offscreen);
-
-  enum_<e_GameMode>("e_GameMode")
-      .value("e_GameMode_Normal", e_GameMode::e_GameMode_Normal)
-      .value("e_GameMode_KickOff", e_GameMode::e_GameMode_KickOff)
-      .value("e_GameMode_GoalKick", e_GameMode::e_GameMode_GoalKick)
-      .value("e_GameMode_FreeKick", e_GameMode::e_GameMode_FreeKick)
-      .value("e_GameMode_Corner", e_GameMode::e_GameMode_Corner)
-      .value("e_GameMode_ThrowIn", e_GameMode::e_GameMode_ThrowIn)
-      .value("e_GameMode_Penalty", e_GameMode::e_GameMode_Penalty);
-
-  enum_<Action>("e_BackendAction")
-    .value("idle", Action::game_idle)
-    .value("left", Action::game_left)
-    .value("top_left", Action::game_top_left)
-    .value("top", Action::game_top)
-    .value("top_right", Action::game_top_right)
-    .value("right", Action::game_right)
-    .value("bottom_right", Action::game_bottom_right)
-    .value("bottom", Action::game_bottom)
-    .value("bottom_left", Action::game_bottom_left)
-    .value("long_pass", Action::game_long_pass)
-    .value("high_pass", Action::game_high_pass)
-    .value("short_pass", Action::game_short_pass)
-    .value("shot", Action::game_shot)
-    .value("keeper_rush", Action::game_keeper_rush)
-    .value("sliding", Action::game_sliding)
-    .value("pressure", Action::game_pressure)
-    .value("team_pressure", Action::game_team_pressure)
-    .value("switch", Action::game_switch)
-    .value("sprint", Action::game_sprint)
-    .value("dribble", Action::game_dribble)
-    .value("release_direction", Action::game_release_direction)
-    .value("release_long_pass", Action::game_release_long_pass)
-    .value("release_high_pass", Action::game_release_high_pass)
-    .value("release_short_pass", Action::game_release_short_pass)
-    .value("release_shot", Action::game_release_shot)
-    .value("release_keeper_rush", Action::game_release_keeper_rush)
-    .value("release_sliding", Action::game_release_sliding)
-    .value("release_pressure", Action::game_release_pressure)
-    .value("release_team_pressure", Action::game_release_team_pressure)
-    .value("release_switch", Action::game_release_switch)
-    .value("release_sprint", Action::game_release_sprint)
-    .value("release_dribble", Action::game_release_dribble)
-    .value("builtin_ai", Action::game_builtin_ai);
-
-  enum_<e_Team>("e_Team")
-      .value("e_Left", e_Team::e_Left)
-      .value("e_Right", e_Team::e_Right);
+  // The functions that run the simulation or the renderer release the GIL.
+  // Other Python threads can then run at the same time.
+  py::class_<GameEnv>(m, "GameEnv")
+      .def(py::init<>())
+      .def("start_game", &GameEnv::start_game)
+      .def("get_info", &GameEnv::get_info)
+      .def("get_frame",
+           [](GameEnv& env) {
+             ContextHolder c(&env);
+             return py::bytes(env.get_frame());
+           })
+      .def("perform_action", &GameEnv::action)
+      .def("sticky_action_state", &GameEnv::sticky_action_state)
+      .def("step",
+           [](GameEnv& env) {
+             ContextHolder c(&env);
+             py::gil_scoped_release release;
+             env.step();
+           })
+      .def("get_state",
+           [](GameEnv& env, const std::string& to_pickle) {
+             return py::bytes(env.get_state(to_pickle));
+           })
+      .def("set_state",
+           [](GameEnv& env, const std::string& state) {
+             return py::bytes(env.set_state(state));
+           })
+      .def("reset",
+           [](GameEnv& env, ScenarioConfig& game_config,
+              bool init_animation) {
+             ContextHolder c(&env);
+             env.context->step = -1;
+             py::gil_scoped_release release;
+             GetTracker()->setDisabled(true);
+             env.reset(game_config, init_animation);
+             GetTracker()->setDisabled(false);
+           })
+      .def("render",
+           [](GameEnv& env, bool swap_buffer) {
+             ContextHolder c(&env);
+             py::gil_scoped_release release;
+             env.render(swap_buffer);
+           })
+      .def_readwrite("config", &GameEnv::scenario_config)
+      .def_readwrite("game_config", &GameEnv::game_config)
+      .def_readwrite("state", &GameEnv::state)
+      .def_readwrite("waiting_for_game_count",
+                     &GameEnv::waiting_for_game_count)
+      .def("tracker_setup", &GameEnv::tracker_setup);
 }
