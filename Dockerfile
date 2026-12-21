@@ -1,4 +1,7 @@
-ARG DOCKER_BASE
+ARG DOCKER_BASE=ubuntu:24.04
+# uv is pinned in its own stage, so that Dependabot can see and update the tag.
+FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+
 FROM $DOCKER_BASE
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -10,15 +13,20 @@ RUN apt-get update && apt-get --no-install-recommends install -yq git cmake buil
 
 # This project is managed with uv; there is no pip or requirements.txt. Copy the
 # uv binary from its official image instead of installing python3-pip.
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+COPY --from=uv /uv /uvx /usr/local/bin/
 
-# Provide the build toolchain + psutil (gfootball/build_game_engine.sh imports
-# psutil to size compile parallelism) in the system environment up front, so the
-# package builds with --no-build-isolation: the C++ compile step and the
-# setuptools backend then share one interpreter.
-RUN uv pip install --system --break-system-packages setuptools wheel psutil
+# Install the runtime dependencies at the versions pinned in uv.lock. This layer
+# changes only when pyproject.toml or uv.lock change. psutil (a runtime
+# dependency) is also needed at build time: gfootball/build_game_engine.sh
+# imports it to size the compile parallelism.
+COPY pyproject.toml uv.lock /gfootball/
+RUN cd /gfootball \
+  && uv export -q --locked --no-emit-project --no-dev --no-hashes -o /tmp/requirements.txt \
+  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools
 
+# Build the C++ engine and install the package. The dependencies are installed
+# already, so use --no-deps. --no-build-isolation makes the C++ compile step and
+# the setuptools backend share the system interpreter.
 COPY . /gfootball
-# The runtime dependencies come from pyproject.toml.
-RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation .
+RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation --no-deps .
 WORKDIR '/gfootball'

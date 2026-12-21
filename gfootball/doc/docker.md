@@ -24,7 +24,7 @@ command to `/etc/profile` to not worry about it in the future.
 ### Environment only
 
 ```
-docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball
+docker build . -t gfootball
 ```
 
 ### Environment with the PyTorch training example
@@ -33,7 +33,7 @@ This image also has PyTorch and Stable-Baselines3, which the example PPO
 training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 
 ```
-docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball-examples -f Dockerfile_examples
+docker build . -t gfootball-examples -f Dockerfile_examples
 ```
 
 By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
