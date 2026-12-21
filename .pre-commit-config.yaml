@@ -2,8 +2,9 @@
 # .github/workflows/linux-tests.yml, and they use the same ruff version
 # (from uv.lock).
 #
-# Install the git hook one time:    uvx pre-commit install
-# Run the checks on all files:      uvx pre-commit run --all-files
+# Install pre-commit one time:      uv tool install pre-commit
+# Install the git hook one time:    pre-commit install
+# Run the checks on all files:      pre-commit run --all-files
 repos:
   - repo: local
     hooks:
