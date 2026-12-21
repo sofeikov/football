@@ -102,27 +102,5 @@ class Sb3PpoPlayerTest(absltest.TestCase):
         sb3_ppo.Player(player_config, {'action_set': 'full'})
 
 
-class EvalClientTest(absltest.TestCase):
-
-  def test_generate_actions(self):
-    try:
-      from gfootball.eval_server import example_client
-    except ImportError as e:
-      # The eval server client needs grpcio, which is not a dependency.
-      self.skipTest(f'eval server client is not importable: {e}')
-    with tempfile.TemporaryDirectory() as tmp:
-      checkpoint = os.path.join(tmp, 'model.zip')
-      _train_tiny_model(checkpoint)
-      model = PPO.load(checkpoint, device='cpu')
-      single = np.zeros((72, 96, 16), dtype=np.uint8)
-      multi = np.zeros((4, 72, 96, 16), dtype=np.uint8)
-      for obs, count in [(single, 1), (multi, 4)]:
-        actions = example_client.generate_actions(obs, model)
-        self.assertLen(actions, count)
-        for action in actions:
-          self.assertIsInstance(action, int)
-          self.assertBetween(action, 0, example_client.NUM_ACTIONS - 1)
-
-
 if __name__ == '__main__':
   absltest.main()

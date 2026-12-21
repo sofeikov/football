@@ -1,7 +1,5 @@
 include gfootball/build_game_engine.*
-recursive-include gfootball/colabs *
 recursive-include gfootball/doc *
-recursive-include gfootball/eval_server/proto *
 recursive-include gfootball/examples *
 
 include Dockerfile .dockerignore CHANGELOG CONTRIBUTING.md run_docker_test.sh run_tests.py uv.lock
