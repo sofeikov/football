@@ -1,29 +1,66 @@
 cmake_minimum_required(VERSION 3.18)
 
-if(WIN32)
-  # Check for required Environment variables
-  if(NOT DEFINED CMAKE_GENERATOR_PLATFORM)
-    message(FATAL_ERROR "CMAKE_GENERATOR_PLATFORM is not defined. Add -Ax64 or -AWin32 to cmake command")
-  elseif(NOT DEFINED ENV{VCPKG_ROOT})
-    message(FATAL_ERROR "VCPKG_ROOT is not defined. Set the location of vcpkg")
-  endif()
+# This file builds the Python package gfootball_engine: the engine module
+# (_gameplayfootball), __init__.py, the game data and the font. The usual way
+# to run it is through the Python build (uv pip install . or uv build), where
+# scikit-build-core calls CMake and puts the installed files into the wheel.
+# gfootball/doc/compile_engine.md gives the commands for a direct CMake build.
 
-  if(${CMAKE_GENERATOR_PLATFORM} STREQUAL Win32)
-    set(VCPKG_TARGET_TRIPLET "x86-windows")
-  elseif(${CMAKE_GENERATOR_PLATFORM} STREQUAL x64)
-    set(VCPKG_TARGET_TRIPLET "x64-windows")
-  else()
-    message(FATAL_ERROR "Unsupported Generator Platform, only Win32 or x64 are supported")
-  endif()
+# A directory that has a compiled engine module (_gameplayfootball.*). When
+# it is set, CMake compiles nothing and installs that module. The Dockerfile
+# uses this to compile the engine in a stage of its own.
+set(GFOOTBALL_PREBUILT_DIR "" CACHE PATH
+    "Directory with a compiled engine module to install without a compile")
 
-  # vcpkg reads the list of libraries from vcpkg.json in this directory.
+if(WIN32 AND NOT GFOOTBALL_PREBUILT_DIR AND NOT DEFINED CMAKE_TOOLCHAIN_FILE)
+  # vcpkg supplies the C++ libraries. It reads the list from vcpkg.json in
+  # this directory and selects the triplet from the target architecture.
+  if(NOT DEFINED ENV{VCPKG_ROOT})
+    message(FATAL_ERROR "VCPKG_ROOT is not defined. Set it to the location of vcpkg. "
+            "See gfootball/doc/compile_engine.md#windows")
+  endif()
   set(CMAKE_TOOLCHAIN_FILE "$ENV{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake")
-else()  # UNIX
-  set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules")
+  # Copy the DLLs of the vcpkg libraries next to the module at install time.
+  set(X_VCPKG_APPLOCAL_DEPS_INSTALL ON)
 endif()
 
-project(gameplayfootball)
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+endif()
+
+if(GFOOTBALL_PREBUILT_DIR)
+  project(gameplayfootball LANGUAGES NONE)
+else()
+  project(gameplayfootball LANGUAGES C CXX)
+endif()
 set(PACKAGE gameplayfootball)
+
+# ---- Files of the Python package ---------------------------------------------
+# The destination is relative to the install prefix. scikit-build-core uses
+# the root of the wheel as the prefix.
+set(GFOOTBALL_PACKAGE_DIR gfootball_engine)
+install(FILES __init__.py LICENSE DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+install(DIRECTORY data DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+install(DIRECTORY ../fonts/ DESTINATION ${GFOOTBALL_PACKAGE_DIR}/fonts)
+
+if(GFOOTBALL_PREBUILT_DIR)
+  file(GLOB GFOOTBALL_PREBUILT_MODULES
+       "${GFOOTBALL_PREBUILT_DIR}/_gameplayfootball.*.so"
+       "${GFOOTBALL_PREBUILT_DIR}/_gameplayfootball.*.pyd")
+  list(LENGTH GFOOTBALL_PREBUILT_MODULES GFOOTBALL_PREBUILT_COUNT)
+  if(NOT GFOOTBALL_PREBUILT_COUNT EQUAL 1)
+    message(FATAL_ERROR "GFOOTBALL_PREBUILT_DIR (${GFOOTBALL_PREBUILT_DIR}) must have "
+            "one engine module, found ${GFOOTBALL_PREBUILT_COUNT}: ${GFOOTBALL_PREBUILT_MODULES}")
+  endif()
+  message(STATUS "Install the compiled engine module ${GFOOTBALL_PREBUILT_MODULES}")
+  install(PROGRAMS ${GFOOTBALL_PREBUILT_MODULES} DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+  return()
+endif()
+
+# ---- Compile of the engine ---------------------------------------------------
+if(NOT WIN32)
+  set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules")
+endif()
 
 set(CMAKE_CXX_STANDARD 14)
 
@@ -39,7 +76,28 @@ if(UNIX)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -g")
   endif()
   set(OpenGL_GL_PREFERENCE GLVND)
+  # The engine code uses assert() for its checks, and the builds before
+  # scikit-build-core had no build type, thus no NDEBUG. Keep the checks on
+  # in a Release build.
+  foreach(flags CMAKE_C_FLAGS_RELEASE CMAKE_CXX_FLAGS_RELEASE)
+    string(REPLACE "-DNDEBUG" "" ${flags} "${${flags}}")
+  endforeach()
 endif(UNIX)
+
+# With the Ninja generator, limit the number of compile jobs by the available
+# memory (about 0.5 GB for each job). Too many jobs can use all the memory of
+# a small machine or container.
+cmake_host_system_information(RESULT GFOOTBALL_FREE_MB QUERY AVAILABLE_PHYSICAL_MEMORY)
+cmake_host_system_information(RESULT GFOOTBALL_CORES QUERY NUMBER_OF_LOGICAL_CORES)
+math(EXPR GFOOTBALL_COMPILE_JOBS "(${GFOOTBALL_FREE_MB} - 1000) / 500")
+if(GFOOTBALL_COMPILE_JOBS LESS 1)
+  set(GFOOTBALL_COMPILE_JOBS 1)
+elseif(GFOOTBALL_COMPILE_JOBS GREATER GFOOTBALL_CORES)
+  set(GFOOTBALL_COMPILE_JOBS ${GFOOTBALL_CORES})
+endif()
+message(STATUS "Compile jobs (Ninja): ${GFOOTBALL_COMPILE_JOBS}")
+set_property(GLOBAL PROPERTY JOB_POOLS gfootball_compile=${GFOOTBALL_COMPILE_JOBS})
+set(CMAKE_JOB_POOL_COMPILE gfootball_compile)
 
 # Find required libraries
 FIND_PACKAGE(OpenGL REQUIRED)
@@ -67,9 +125,10 @@ include_directories(${SDL2_IMAGE_DIRS})
 include_directories(${SDL2_TTF_DIRS})
 include_directories(${SDL2_GFX_DIRS})
 
-# The Python module is a pybind11 extension. Set Python_EXECUTABLE to select
-# the Python version, and pybind11_DIR (python3 -m pybind11 --cmakedir) if
-# CMake does not find pybind11.
+# The Python module is a pybind11 extension. scikit-build-core tells CMake
+# where Python and pybind11 are. In a direct CMake build, set
+# Python_EXECUTABLE to select the Python version, and pybind11_DIR
+# (python3 -m pybind11 --cmakedir) if CMake does not find pybind11.
 find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 3.0 CONFIG REQUIRED)
 message("Using Python: ${Python_VERSION}, pybind11: ${pybind11_VERSION}")
@@ -129,3 +188,7 @@ target_link_libraries(_gameplayfootball PRIVATE pybind11::module pybind11::windo
 pybind11_extension(_gameplayfootball)
 set_target_properties(_gameplayfootball PROPERTIES
    CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN ON)
+
+install(TARGETS _gameplayfootball
+        LIBRARY DESTINATION ${GFOOTBALL_PACKAGE_DIR}
+        RUNTIME DESTINATION ${GFOOTBALL_PACKAGE_DIR})

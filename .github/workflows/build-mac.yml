@@ -29,11 +29,7 @@ jobs:
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
-      # The engine is built without isolation, for the brew python.
-      # --no-build-isolation skips [build-system].requires of pyproject.toml,
-      # thus this step installs the build dependencies.
-      - name: Install build dependencies
-        run: uv pip install --python python3 --system --break-system-packages 'setuptools>=77' 'packaging>=24.2' psutil 'pybind11>=3.0'
-
+      # uv installs the build requirements (scikit-build-core, pybind11) from
+      # [build-system].requires of pyproject.toml into an isolated environment.
       - name: Build package
-        run: uv build --python python3 --no-build-isolation --wheel
+        run: uv build --python python3 --wheel

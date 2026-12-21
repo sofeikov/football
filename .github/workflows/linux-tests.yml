@@ -43,6 +43,42 @@ jobs:
       - name: Run ruff
         run: uv run --only-group dev --locked ruff check .
 
+  # The Docker images get the engine from a direct CMake build. This job
+  # checks the build that a user runs: uv pip install . from the source tree,
+  # where scikit-build-core calls CMake.
+  source-install:
+    name: Install from source
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Check out football repository
+        uses: actions/checkout@v4
+
+      - name: Install the system packages
+        run: >
+          sudo apt-get update && sudo apt-get --no-install-recommends install -yq
+          cmake ninja-build build-essential libgl1-mesa-dev libsdl2-dev
+          libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev
+          libboost-thread-dev libboost-system-dev libboost-filesystem-dev
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      # A Python that uv manages has the C headers. The build needs them.
+      - name: Install the package into a virtual environment
+        run: |
+          uv venv --python 3.12 --managed-python
+          uv pip install .
+
+      # Run from another directory, so that Python imports the installed
+      # package and not the source tree.
+      - name: Smoke test
+        run: |
+          source .venv/bin/activate
+          cd "$RUNNER_TEMP"
+          python "$GITHUB_WORKSPACE/demo/smoke_test.py"
+          python "$GITHUB_WORKSPACE/gfootball/env/engine_binding_test.py"
+
   core:
     name: Environment (core image)
     runs-on: ubuntu-latest
@@ -56,7 +92,7 @@ jobs:
 
       # The layer cache keeps the compiled engine between runs. The engine is
       # compiled again only when its C++ source, its CMake files, the build
-      # script or the system packages change.
+      # tool versions or the system packages change.
       - name: Build the core image
         uses: docker/build-push-action@v7
         with:
