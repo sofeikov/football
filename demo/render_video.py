@@ -4,13 +4,15 @@ Run under a virtual display that has the GLX extension. Start Xvfb manually
 (see "Render a match to video" in the README); xvfb-run stops responding in
 containers.
 The engine renders the pitch + players; GRF writes an .avi (and a trace dump)
-into /out/video when an episode dump is triggered.
+into /out/video when an episode dump is triggered. To use another directory
+than /out, give it as the first argument.
 """
 import os
 import numpy as np
 from gfootball.env import create_environment
+from output_dir import output_dir
 
-LOGDIR = '/out/video'
+LOGDIR = os.path.join(output_dir(), 'video')
 os.makedirs(LOGDIR, exist_ok=True)
 
 env = create_environment(

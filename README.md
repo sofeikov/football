@@ -70,7 +70,7 @@ were not tested again for this fork.
    ```shell
    sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
      libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
-     libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3 python3-dev
+     libdirectfb-dev libst-dev xvfb python3 python3-dev
 
    curl -LsSf https://astral.sh/uv/install.sh | sh
    ```
@@ -86,14 +86,13 @@ were not tested again for this fork.
    uv pip install .
    ```
 
-3. The package has three optional extras. Use them in place of the last
+3. The package has two optional extras. Use them in place of the last
    command of step 2.
 
    | Extra | Adds | Needed for |
    |---|---|---|
    | `play` | pygame | The `keyboard` and `gamepad` players, which `play_game` uses by default |
    | `examples` | PyTorch, Stable-Baselines3 | The training example and the `sb3_ppo` player |
-   | `rllib` | PyTorch, Ray RLlib | The multi-agent training example. Python 3.11 or later. |
 
    ```shell
    uv pip install ".[play,examples]"
@@ -303,10 +302,20 @@ player is one RLlib agent. Agent `N` uses the policy `N` modulo
 `--num-policies`. The scenario is `test_example_multiagent` and the
 observation is the minimap (SMM) at 42 x 42.
 
-With Docker, build the image that has PyTorch and Ray RLlib:
+Ray RLlib and PyTorch are not dependencies of this package and are not in
+`uv.lock`. The example was tested with Ray 2.61.0. With Docker, make an image
+that adds them to the `gfootball` image:
 
 ```shell
-docker build . -t gfootball-rllib --target rllib
+docker build -t gfootball-rllib - <<'EOF'
+FROM gfootball
+USER root
+RUN uv pip install --system --break-system-packages --no-cache \
+      torch --index-url https://download.pytorch.org/whl/cpu \
+ && uv pip install --system --break-system-packages --no-cache \
+      "ray[rllib]==2.61.0"
+USER gfootball
+EOF
 
 # Quick check: 2 iterations.
 docker run --rm gfootball-rllib \
@@ -328,8 +337,10 @@ docker run --rm --user "$(id -u):$(id -g)" \
     --checkpoint-dir=/checkpoints
 ```
 
-Without Docker, install the `rllib` extra (`uv pip install ".[rllib]"`) and
-run the same `python3 -m gfootball.examples.run_multiagent_rllib ...` command.
+Without Docker, install the two packages into the environment that has
+gfootball (`uv pip install torch "ray[rllib]==2.61.0"`, Python 3.11 or later)
+and run the same `python3 -m gfootball.examples.run_multiagent_rllib ...`
+command.
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -344,10 +355,13 @@ run the same `python3 -m gfootball.examples.run_multiagent_rllib ...` command.
 
 Notes:
 
-- Ray RLlib 2.61 needs `gymnasium==1.2.2`. The other installs of this
-  repository use a newer Gymnasium version, which `uv.lock` records. Thus the
-  `rllib` extra and the `examples` extra cannot be in the same lock-based
-  install, and the `gfootball-rllib` image does not have Stable-Baselines3.
+- Ray RLlib 2.61 needs `gymnasium==1.2.2`, so the install of Ray replaces
+  the Gymnasium version of the environment (the one that `uv.lock` records)
+  with 1.2.2. The environment tests pass with Gymnasium 1.2.2.
+- No automatic check runs this example. Its tests
+  (`gfootball/examples/run_multiagent_rllib_test.py`) are skipped when Ray is
+  not installed. To run them:
+  `docker run --rm gfootball-rllib python3 -m pytest gfootball/examples`.
 - Ray 2.61 has no wheel for Python 3.10.
 - Only short runs were made (see the quick check above). No training result
   is available for this example.
@@ -396,9 +410,6 @@ docker run --rm gfootball python3 -m pytest -n auto
 # Environment tests and the tests of the training example and the sb3_ppo
 # player.
 docker run --rm gfootball-examples python3 -m pytest -n auto
-
-# Tests of the multi-agent RLlib example.
-docker run --rm gfootball-rllib python3 -m pytest -n auto gfootball/examples
 
 # One file, one test, and the reasons of the skipped tests.
 docker run --rm gfootball python3 -m pytest gfootball/env/wrappers_test.py
@@ -470,8 +481,8 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   ([.pre-commit-config.yaml](.pre-commit-config.yaml)).
   `pre-commit run --all-files` runs them on all files.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
-  lint, a lock file check, the environment tests, the tests of the training
-  example and the tests of the multi-agent RLlib example (each in its image)
+  lint, a lock file check, the environment tests (without and with a virtual
+  display) and the tests of the training example (each in its image)
   on each push to `master` and on each pull request. It does not run
   for changes that touch only `gfootball/doc/`, `CONTRIBUTING.md` or
   `.gitignore`.

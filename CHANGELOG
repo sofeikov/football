@@ -35,8 +35,8 @@ v2.10.3. The major version changes because the Python API changed.
   (GFOOTBALL_DEBUG_SYMBOLS=ON turns them on).
 - Raise the CMake minimum version to 3.12.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
-  current Ray RLlib API (Ray 2.61). New optional extra "rllib" and new Docker
-  target "rllib".
+  current Ray RLlib API (Ray 2.61). Ray RLlib and PyTorch are not
+  dependencies of the package; README.md gives the install commands.
 - Tests: pytest with pytest-xdist runs all tests in parallel
   (python3 -m pytest -n auto). The tests that render have skip marks.
   A new render test compares the frame with a recorded image with a
@@ -63,6 +63,9 @@ v2.10.3. The major version changes because the Python API changed.
 - Fix: ScriptHelpers.replay() (python3 -m gfootball.replay) removes its
   temporary trace file and does not change the config_update dictionary of
   the caller.
+- Docker: the images do not have x11vnc and mesa-utils.
+- The demo scripts accept an output directory as their first argument, and
+  they stop with a message if the directory is not writable.
 - The package is not published to PyPI. The gfootball package on PyPI is the
   upstream release.
 

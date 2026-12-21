@@ -24,9 +24,10 @@ It is up to the caller to unpack/postprocess it in a desirable way.
 ## Training example with Ray RLlib
 
 [examples/run_multiagent_rllib.py](../examples/run_multiagent_rllib.py) trains
-PPO policies for more than one player with Ray RLlib. It needs the `rllib`
-extra (`uv pip install ".[rllib]"`, Python 3.11 or later) or the
-`gfootball-rllib` Docker image (`docker build . -t gfootball-rllib --target rllib`).
+PPO policies for more than one player with Ray RLlib. It needs PyTorch and
+Ray RLlib, which are not dependencies of this package
+(`uv pip install torch "ray[rllib]==2.61.0"`, Python 3.11 or later). For a
+Docker image with them, see [docker.md](docker.md).
 
 ```
 python3 -m gfootball.examples.run_multiagent_rllib --num-agents=3 --num-policies=3

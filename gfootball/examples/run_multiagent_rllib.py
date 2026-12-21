@@ -17,8 +17,9 @@
 Each controlled player is one RLlib agent. The agents are mapped to
 `--num-policies` policies (RLModules), which train at the same time.
 
-The example needs Ray RLlib and PyTorch:
-  uv pip install ".[rllib]"
+The example needs Ray RLlib and PyTorch. They are not dependencies of the
+package. The example was tested with Ray 2.61.0:
+  uv pip install torch "ray[rllib]==2.61.0"
 
 Quick check on a CPU (2 iterations):
   python3 -m gfootball.examples.run_multiagent_rllib --num-iters=2 \\

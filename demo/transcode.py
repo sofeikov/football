@@ -1,9 +1,15 @@
-"""Transcode every .avi under /out to .mp4 (MPEG-4) using OpenCV's bundled FFmpeg."""
+"""Transcode every .avi under /out to .mp4 (MPEG-4) using OpenCV's bundled FFmpeg.
+
+To use another directory than /out, give it as the first argument.
+"""
 import cv2
 import glob
 import os
 
-avis = sorted(glob.glob('/out/**/*.avi', recursive=True))
+from output_dir import output_dir
+
+avis = sorted(glob.glob(os.path.join(output_dir(), '**', '*.avi'),
+                        recursive=True))
 print('found', len(avis), 'avi files')
 for avi in avis:
     mp4 = avi[:-4] + '.mp4'
