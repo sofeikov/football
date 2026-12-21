@@ -88,7 +88,7 @@ class FootballEnvCore:
     # Variables that are part of the set_state/get_state snapshot.
     self._state = EnvState()
     # Variables being re-computed upon set_state call, no need to snapshot.
-    self._observation = None
+    self._observation = None  # ty: ignore[invalid-assignment]
     # Not snapshoted variables.
     self._steps_time = 0
     self._step = 0
@@ -138,13 +138,13 @@ class FootballEnvCore:
         _active_rendering = False
       else:
         _unused_engines.append(self._env)
-      self._env = None
+      self._env = None  # ty: ignore[invalid-assignment]
 
   def close(self):
     self._release_engine()
     if self._trace:
       del self._trace
-      self._trace = None
+      self._trace = None  # ty: ignore[invalid-assignment]
 
   def __del__(self):
     self.close()
@@ -259,7 +259,7 @@ class FootballEnvCore:
       info['dumps'] = dumps
     if episode_done:
       del self._trace
-      self._trace = None
+      self._trace = None  # ty: ignore[invalid-assignment]
       fps = self._step_count / (debug['time'] - self._episode_start)
       game_fps = self._step_count / self._steps_time
       logging.info(

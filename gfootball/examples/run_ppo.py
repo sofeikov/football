@@ -17,6 +17,7 @@ import functools
 import os
 import tempfile
 import time
+from typing import Any
 
 from absl import app
 from absl import flags
@@ -113,7 +114,7 @@ def train(_):
       for i in range(FLAGS.num_envs)
   ])
 
-  ppo_kwargs = dict(
+  ppo_kwargs: dict[str, Any] = dict(
       n_steps=FLAGS.nsteps,
       batch_size=FLAGS.nsteps * FLAGS.num_envs // FLAGS.nminibatches,
       n_epochs=FLAGS.noptepochs,

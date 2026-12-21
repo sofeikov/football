@@ -85,7 +85,7 @@ sdist.exclude = [".github"]
 
 [dependency-groups]
 # Development tools. They are not installed with the package.
-dev = ["ruff>=0.17"]
+dev = ["ruff>=0.17", "ty>=1.5"]
 # Test tools. The Docker images install this group.
 test = ["pytest>=8", "pytest-xdist>=3"]
 # The build requirements, with their versions in uv.lock. The Dockerfile
@@ -117,3 +117,30 @@ select = ["E4", "E7", "E9", "F", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Scenario files use `from . import *` by design.
 "gfootball/scenarios/*.py" = ["F403", "F405"]
+
+[tool.ty.environment]
+# The oldest Python version that the package supports.
+python-version = "3.10"
+# The source of the package gfootball_engine is in third_party. With this
+# path, ty finds it (and the type stub of the engine module) without an
+# install of the package, which would compile the engine.
+extra-paths = ["third_party"]
+
+[tool.ty.src]
+# third_party: the engine package has its own type stub, and its C++ tree
+# has no Python code to check.
+# gfootball/scenarios: each scenario file gets its names from
+# `from . import *`, and the names of some files start with a digit. ty
+# cannot resolve the names in such a file.
+exclude = ["third_party", "gfootball/scenarios"]
+
+[tool.ty.analysis]
+# Optional dependencies (the extras `play` and `examples`, and Ray RLlib for
+# the multi-agent example). The lint environment does not install them:
+# PyTorch is large.
+allowed-unresolved-imports = [
+    "pygame.**",
+    "ray.**",
+    "stable_baselines3.**",
+    "torch.**",
+]

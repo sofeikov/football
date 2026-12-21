@@ -78,6 +78,9 @@ v2.10.3. The major version changes because the Python API changed.
   PixelsStateWrapper, SMMWrapper
   and SingleAgentObservationWrapper has the name `observation` (it was
   `obs`), as in gymnasium.ObservationWrapper.
+- ty is the type checker of the project: configuration in [tool.ty] of
+  pyproject.toml, a step in the "lint" job of the continuous integration and
+  a pre-commit hook. ty is in the dependency group "dev".
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

@@ -1,6 +1,6 @@
 # Checks before each commit. They are the checks of the "lint" job of
-# .github/workflows/linux-tests.yml, and they use the same ruff version
-# (from uv.lock).
+# .github/workflows/linux-tests.yml, and they use the same ruff and ty
+# versions (from uv.lock).
 #
 # Install pre-commit one time:      uv tool install pre-commit
 # Install the git hook one time:    pre-commit install
@@ -14,6 +14,17 @@ repos:
         language: system
         types_or: [python, pyi]
         require_serial: true
+      # ty checks the full project: a change in one file can cause an error in
+      # a different file. The first run installs the dependencies of the
+      # package (not the package: that would compile the engine).
+      - id: ty
+        name: ty check
+        entry: >-
+          bash -c 'uv sync -q --locked --no-install-project --group dev
+          --group test && uv run --no-sync ty check'
+        language: system
+        types_or: [python, pyi, toml]
+        pass_filenames: false
       - id: uv-lock
         name: uv.lock agrees with pyproject.toml
         entry: uv lock --check

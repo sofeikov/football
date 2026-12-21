@@ -23,6 +23,7 @@ import unittest
 from absl.testing import absltest
 import gfootball.env as football_env
 from gfootball.env import observation_preprocessing
+from gfootball.env.football_env import FootballEnv
 import gymnasium as gym
 import numpy as np
 
@@ -67,8 +68,10 @@ class ObservationStackerTest(absltest.TestCase):
     env = football_env.create_environment(env_name=LEVEL, stacked=True)
     stacker = sb3_ppo.ObservationStacker(4)
     obs, _ = env.reset()
+    core_env = env.unwrapped
+    assert isinstance(core_env, FootballEnv)
     for _ in range(10):
-      raw = env.unwrapped.observation()
+      raw = core_env.observation()
       player_obs = stacker.get(observation_preprocessing.generate_smm(raw))
       np.testing.assert_array_equal(obs, player_obs[0])
       obs, _, terminated, truncated, _ = env.step(env.action_space.sample())

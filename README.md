@@ -479,13 +479,28 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
 - **Lint.** `uv run --only-group dev ruff check .` runs
   [ruff](https://docs.astral.sh/ruff/) with the rules in `pyproject.toml`.
   This command does not build the engine.
+- **Type check.** [ty](https://docs.astral.sh/ty/) is the type checker of
+  the project. The public API has type hints (`create_environment`,
+  `FootballEnv`, the wrappers, `PlayerBase`, the scenario builder), and the
+  engine module has a type stub (`_gameplayfootball.pyi`). Run:
+
+  ```shell
+  uv sync --no-install-project --group dev --group test
+  uv run --no-sync ty check
+  ```
+
+  The first command installs the dependencies and does not build the engine.
+  The configuration is in `[tool.ty]` of `pyproject.toml`. ty does not check
+  the scenario files (`gfootball/scenarios`). It does not need the optional
+  dependencies (PyTorch, Stable-Baselines3, Ray, pygame): without them, it
+  gives their names the type `Unknown`.
 - **Checks before a commit.** `uv tool install pre-commit`, then
-  `pre-commit install`, installs a git hook that runs the lint and the lock
-  file check before each commit
+  `pre-commit install`, installs a git hook that runs the lint, the type
+  check and the lock file check before each commit
   ([.pre-commit-config.yaml](.pre-commit-config.yaml)).
   `pre-commit run --all-files` runs them on all files.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
-  lint, a lock file check, an install from source (`uv pip install .`) with
+  lint, the type check, a lock file check, an install from source (`uv pip install .`) with
   a smoke test, the environment tests (without and with a virtual
   display) and the tests of the training example (each in its image)
   on each push to `master` and on each pull request. It does not run

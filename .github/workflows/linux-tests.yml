@@ -43,6 +43,15 @@ jobs:
       - name: Run ruff
         run: uv run --only-group dev --locked ruff check .
 
+      # ty needs the dependencies of the package to resolve the imports.
+      # --no-install-project installs them without a build of the C++ engine:
+      # ty reads the engine package and its type stub from third_party.
+      - name: Install the dependencies for the type check
+        run: uv sync --locked --no-install-project --group dev --group test
+
+      - name: Run ty
+        run: uv run --no-sync ty check
+
   # The Docker images get the engine from a direct CMake build. This job
   # checks the build that a user runs: uv pip install . from the source tree,
   # where scikit-build-core calls CMake.

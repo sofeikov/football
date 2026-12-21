@@ -16,7 +16,7 @@ for avi in avis:
     cap = cv2.VideoCapture(avi)
     fps = cap.get(cv2.CAP_PROP_FPS) or 10.0
     w, h = int(cap.get(3)), int(cap.get(4))
-    out = cv2.VideoWriter(mp4, cv2.VideoWriter_fourcc(*'mp4v'), fps, (w, h))
+    out = cv2.VideoWriter(mp4, cv2.VideoWriter.fourcc(*'mp4v'), fps, (w, h))
     n = 0
     while True:
         ok, fr = cap.read()
