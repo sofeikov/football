@@ -18,7 +18,10 @@ import path. The tests then import the gfootball package from this directory
 and the compiled engine (gfootball_engine) from the installed package.
 """
 
+import math
 import os
+
+import pytest
 
 
 def pytest_addoption(parser):
@@ -62,3 +65,46 @@ def pytest_collection_modifyitems(config, items):
     end = None if index == len(long_tests) - 1 else (index + 1) * step
     ordered.extend(others[index * step:end])
   items[:] = ordered
+
+
+def _cgroup_cpu_limit():
+  """Returns the CPU limit of the container (docker run --cpus=N), or None.
+
+  Reads the limit of control group version 2 only.
+  """
+  try:
+    with open('/sys/fs/cgroup/cpu.max') as f:
+      quota, period = f.read().split()
+    if quota == 'max':
+      return None
+    return int(quota) / int(period)
+  except (OSError, ValueError):
+    return None
+
+
+def _usable_cpus():
+  """Returns the number of CPUs that this process can use.
+
+  Returns None if the process can use all CPUs of the machine.
+  """
+  total = os.cpu_count() or 1
+  usable = total
+  if hasattr(os, 'sched_getaffinity'):
+    # Less than the total with `docker run --cpuset-cpus` or `taskset`.
+    usable = min(usable, len(os.sched_getaffinity(0)))
+  limit = _cgroup_cpu_limit()
+  if limit is not None:
+    usable = min(usable, max(1, math.ceil(limit)))
+  return usable if usable < total else None
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_auto_num_workers(config):
+  """Number of worker processes for `pytest -n auto`.
+
+  pytest-xdist uses the number of CPU cores of the machine. A container with
+  a CPU limit then gets more worker processes than CPUs, and the tests
+  become slower. With a limit, this hook returns the number of usable CPUs.
+  Without a limit it returns None, and pytest-xdist uses its default.
+  """
+  return _usable_cpus()
