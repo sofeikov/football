@@ -30,7 +30,7 @@ namespace blunted {
       ObjectFactory();
       virtual ~ObjectFactory();
 
-      boost::intrusive_ptr<Object> CopyObject(boost::intrusive_ptr<Object> source, std::string postfix = "_copy");
+      blunted::intrusive_ptr<Object> CopyObject(blunted::intrusive_ptr<Object> source, std::string postfix = "_copy");
   };
 
 }

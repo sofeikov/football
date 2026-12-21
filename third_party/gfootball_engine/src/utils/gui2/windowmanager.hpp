@@ -36,7 +36,7 @@ namespace blunted {
   class Gui2WindowManager {
 
     public:
-      Gui2WindowManager(boost::shared_ptr<Scene2D> scene2D, float aspectRatio, float margin);
+      Gui2WindowManager(std::shared_ptr<Scene2D> scene2D, float aspectRatio, float margin);
       virtual ~Gui2WindowManager();
 
       void Exit();
@@ -49,9 +49,9 @@ namespace blunted {
                           int &height) const;
       float GetWidthPercent(int pixels);
       float GetHeightPercent(int pixels);
-      boost::intrusive_ptr<Image2D> CreateImage2D(const std::string &name, int width, int height, bool sceneRegister = false);
+      blunted::intrusive_ptr<Image2D> CreateImage2D(const std::string &name, int width, int height, bool sceneRegister = false);
       void UpdateImagePosition(Gui2View *view) const;
-      void RemoveImage(boost::intrusive_ptr<Image2D> image) const;
+      void RemoveImage(blunted::intrusive_ptr<Image2D> image) const;
 
       void SetTimeStep_ms(unsigned long timeStep_ms) { DO_VALIDATION;
         this->timeStep_ms = timeStep_ms;
@@ -71,13 +71,13 @@ namespace blunted {
       Gui2PagePath *GetPagePath() { DO_VALIDATION; return pagePath; }
 
     protected:
-      boost::shared_ptr<Scene2D> scene2D;
+      std::shared_ptr<Scene2D> scene2D;
       float aspectRatio = 0.0f;
       float margin = 0.0f;
       float effectiveW = 0.0f;
       float effectiveH = 0.0f;
 
-      boost::intrusive_ptr<Image2D> blackoutBackground;
+      blunted::intrusive_ptr<Image2D> blackoutBackground;
 
       Gui2Root *root;
       Gui2View *focus;

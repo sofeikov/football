@@ -32,6 +32,7 @@ set(BASE_MATH_HEADERS
    src/base/math/matrix4.hpp
    src/base/math/vector3.hpp
    src/base/math/bluntmath.hpp
+   src/base/math/uniform_random.hpp
 )
 
 set(BASE_SOURCES
@@ -112,6 +113,7 @@ set(TYPES_HEADERS
    src/types/observer.hpp
    src/types/interpreter.hpp
    src/types/refcounted.hpp
+   src/base/intrusive_ptr.hpp
    src/types/command.hpp
    src/types/loader.hpp
    src/types/messagequeue.hpp

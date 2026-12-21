@@ -23,7 +23,7 @@ namespace blunted {
 
 Scene3D::Scene3D() {
   DO_VALIDATION;
-  boost::intrusive_ptr<Node> root(new Node("Scene3D root node"));
+  blunted::intrusive_ptr<Node> root(new Node("Scene3D root node"));
   hierarchyRoot = root;
 
   supportedObjectTypes.push_back(e_ObjectType_Geometry);
@@ -62,12 +62,12 @@ void Scene3D::Exit() {
   Scene::Exit();
 }
 
-void Scene3D::AddNode(boost::intrusive_ptr<Node> node) {
+void Scene3D::AddNode(blunted::intrusive_ptr<Node> node) {
   DO_VALIDATION;
   hierarchyRoot->AddNode(node);
 }
 
-void Scene3D::DeleteNode(boost::intrusive_ptr<Node> node) {
+void Scene3D::DeleteNode(blunted::intrusive_ptr<Node> node) {
   DO_VALIDATION;
   hierarchyRoot->DeleteNode(node);
 }

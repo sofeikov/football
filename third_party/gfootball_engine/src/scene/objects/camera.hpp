@@ -48,7 +48,7 @@ namespace blunted {
       virtual void GetCapping(float &nearCap, float &farCap) const { nearCap = this->nearCap; farCap = this->farCap; }
 
 
-      virtual void EnqueueView(std::deque < boost::intrusive_ptr<Geometry> > &visibleGeometry, std::deque < boost::intrusive_ptr<Light> > &visibleLights, std::deque < boost::intrusive_ptr<Skybox> > &skyboxes);
+      virtual void EnqueueView(std::deque < blunted::intrusive_ptr<Geometry> > &visibleGeometry, std::deque < blunted::intrusive_ptr<Light> > &visibleLights, std::deque < blunted::intrusive_ptr<Skybox> > &skyboxes);
       virtual void Poke(e_SystemType targetSystemType);
 
       virtual void RecursiveUpdateSpatialData(e_SpatialDataType spatialDataType, e_SystemType excludeSystem = e_SystemType_None);
@@ -69,7 +69,7 @@ namespace blunted {
       virtual void SetCapping(float nearCap, float farCap) = 0;
       virtual void OnSpatialChange(const Vector3 &position, const Quaternion &rotation) = 0;
 
-      virtual void EnqueueView(const std::string &camName, std::deque < boost::intrusive_ptr<Geometry> > &visibleGeometry, std::deque < boost::intrusive_ptr<Light> > &visibleLights, std::deque < boost::intrusive_ptr<Skybox> > &skyboxes) = 0;
+      virtual void EnqueueView(const std::string &camName, std::deque < blunted::intrusive_ptr<Geometry> > &visibleGeometry, std::deque < blunted::intrusive_ptr<Light> > &visibleLights, std::deque < blunted::intrusive_ptr<Skybox> > &skyboxes) = 0;
       virtual void OnPoke() = 0;
 
     protected:

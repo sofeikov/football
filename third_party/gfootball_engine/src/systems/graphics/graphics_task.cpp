@@ -47,9 +47,9 @@ void GraphicsTask::Render(bool swap_buffer) {
     GetContext().scene2D->PokeObjects(e_ObjectType_Image2D,
                                       e_SystemType_Graphics);
   }
-  std::list<boost::intrusive_ptr<Camera> > cameras;
+  std::list<blunted::intrusive_ptr<Camera> > cameras;
   GetContext().scene3D->GetObjects<Camera>(e_ObjectType_Camera, cameras);
-  std::list<boost::intrusive_ptr<Camera> >::iterator cameraIter =
+  std::list<blunted::intrusive_ptr<Camera> >::iterator cameraIter =
       cameras.begin();
   // enqueue all camera views
   while (cameraIter != cameras.end()) {
@@ -82,7 +82,7 @@ void GraphicsTask::Render(bool swap_buffer) {
   }
 }
 
-bool GraphicsTask::Execute(boost::intrusive_ptr<Camera> camera) {
+bool GraphicsTask::Execute(blunted::intrusive_ptr<Camera> camera) {
   DO_VALIDATION;
   // test
   // camera->SetPosition(Vector3(sin((float)GetContext().environment_manager.GetTime_ms()
@@ -120,14 +120,14 @@ bool GraphicsTask::Execute(boost::intrusive_ptr<Camera> camera) {
 
   // altogether function (may be slow in scenes with lots of objects)
 
-  std::deque<boost::intrusive_ptr<Object> > visibleObjects;
+  std::deque<blunted::intrusive_ptr<Object> > visibleObjects;
   GetContext().scene3D->GetObjects(visibleObjects, bounding);
 
-  std::deque<boost::intrusive_ptr<Geometry> > visibleGeometry;
-  std::deque<boost::intrusive_ptr<Light> > visibleLights;
-  std::deque<boost::intrusive_ptr<Skybox> > skyboxes;
+  std::deque<blunted::intrusive_ptr<Geometry> > visibleGeometry;
+  std::deque<blunted::intrusive_ptr<Light> > visibleLights;
+  std::deque<blunted::intrusive_ptr<Skybox> > skyboxes;
 
-  std::deque<boost::intrusive_ptr<Object> >::iterator objectIter =
+  std::deque<blunted::intrusive_ptr<Object> >::iterator objectIter =
       visibleObjects.begin();
   while (objectIter != visibleObjects.end()) {
     DO_VALIDATION;
@@ -136,11 +136,11 @@ bool GraphicsTask::Execute(boost::intrusive_ptr<Camera> camera) {
       e_ObjectType objectType = (*objectIter)->GetObjectType();
       if (objectType == e_ObjectType_Geometry)
         visibleGeometry.push_back(
-            boost::static_pointer_cast<Geometry>(*objectIter));
+            blunted::static_pointer_cast<Geometry>(*objectIter));
       else if (objectType == e_ObjectType_Light)
-        visibleLights.push_back(boost::static_pointer_cast<Light>(*objectIter));
+        visibleLights.push_back(blunted::static_pointer_cast<Light>(*objectIter));
       else if (objectType == e_ObjectType_Skybox)
-        skyboxes.push_back(boost::static_pointer_cast<Skybox>(*objectIter));
+        skyboxes.push_back(blunted::static_pointer_cast<Skybox>(*objectIter));
     }
     objectIter++;
   }
@@ -158,11 +158,11 @@ bool GraphicsTask::Execute(boost::intrusive_ptr<Camera> camera) {
   return true;
 }
 
-void GraphicsTask::EnqueueShadowMap(boost::intrusive_ptr<Camera> camera,
-                                    boost::intrusive_ptr<Light> light) {
+void GraphicsTask::EnqueueShadowMap(blunted::intrusive_ptr<Camera> camera,
+                                    blunted::intrusive_ptr<Light> light) {
   DO_VALIDATION;
 
-  std::deque<boost::intrusive_ptr<Geometry> > visibleGeometry;
+  std::deque<blunted::intrusive_ptr<Geometry> > visibleGeometry;
   vector_Planes bounding;
   Plane plane(Vector3(0, -40, 0), Vector3(0, 1, 0.3).GetNormalized());
   bounding.push_back(plane);
@@ -174,7 +174,7 @@ void GraphicsTask::EnqueueShadowMap(boost::intrusive_ptr<Camera> camera,
   bounding.push_back(plane);
   GetContext().scene3D->GetObjects<Geometry>(e_ObjectType_Geometry,
                                              visibleGeometry, bounding);
-  // boost::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry,
+  // blunted::static_pointer_cast<Scene3D>(scene)->GetObjects<Geometry>(e_ObjectType_Geometry,
   // visibleGeometry);
   light->EnqueueShadowMap(camera, visibleGeometry);
 }

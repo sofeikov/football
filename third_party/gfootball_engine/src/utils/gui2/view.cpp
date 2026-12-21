@@ -64,12 +64,12 @@ void Gui2View::Exit() {
 
   if (parent) parent->RemoveView(this);
 
-  std::vector<boost::intrusive_ptr<Image2D> > images;
+  std::vector<blunted::intrusive_ptr<Image2D> > images;
   GetImages(images);
   for (unsigned int i = 0; i < images.size(); i++) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Image2D> &image = images[i];
-    if (image != boost::intrusive_ptr<Image2D>()) {
+    blunted::intrusive_ptr<Image2D> &image = images[i];
+    if (image != blunted::intrusive_ptr<Image2D>()) {
       DO_VALIDATION;
       windowManager->RemoveImage(image);
     }
@@ -174,7 +174,7 @@ void Gui2View::SetPosition(float x_percent, float y_percent) {
   void Gui2View::CenterPosition() { DO_VALIDATION; }
 
   void Gui2View::GetImages(
-      std::vector<boost::intrusive_ptr<Image2D> > &target) {
+      std::vector<blunted::intrusive_ptr<Image2D> > &target) {
     DO_VALIDATION;
   }
 
@@ -232,7 +232,7 @@ void Gui2View::SetPosition(float x_percent, float y_percent) {
 
   void Gui2View::SetZPriority(int prio) {
     DO_VALIDATION;
-    std::vector < boost::intrusive_ptr<Image2D> > images;
+    std::vector < blunted::intrusive_ptr<Image2D> > images;
     GetImages(images);
     for (unsigned int i = 0; i < images.size(); i++) {
       DO_VALIDATION;

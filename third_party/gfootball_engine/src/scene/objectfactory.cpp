@@ -32,10 +32,10 @@ ObjectFactory::ObjectFactory() { DO_VALIDATION; }
 
 ObjectFactory::~ObjectFactory() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Object> ObjectFactory::CopyObject(
-    boost::intrusive_ptr<Object> source, std::string postfix) {
+blunted::intrusive_ptr<Object> ObjectFactory::CopyObject(
+    blunted::intrusive_ptr<Object> source, std::string postfix) {
   DO_VALIDATION;
-  boost::intrusive_ptr<Object> bla;
+  blunted::intrusive_ptr<Object> bla;
 
   switch (source->GetObjectType()) {
     DO_VALIDATION;
@@ -59,7 +59,7 @@ boost::intrusive_ptr<Object> ObjectFactory::CopyObject(
           "Object type " + int_to_str(source->GetObjectType()) + " not found");
       break;
   }
-  assert(bla != boost::intrusive_ptr<Object>());
+  assert(bla != blunted::intrusive_ptr<Object>());
   return bla;
 }
 }

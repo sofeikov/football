@@ -45,7 +45,8 @@ void DoValidation(int line, const char* file);
 #include "loaders/aseloader.hpp"
 #include "loaders/imageloader.hpp"
 #include "base/properties.hpp"
-#include <boost/random.hpp>
+#include "base/math/uniform_random.hpp"
+#include <filesystem>
 #include <condition_variable>
 #include <memory>
 #include <mutex>
@@ -74,13 +75,13 @@ class GameConfig {
   int render_resolution_y = 720;
   std::string updatePath(const std::string& path) {
 #ifdef WIN32
-    boost::filesystem::path boost_path(path);
-    if (boost_path.is_absolute()) {
+    std::filesystem::path relative_path(path);
+    if (relative_path.is_absolute()) {
       return path;
     }
-    boost::filesystem::path data_dir_boost(data_dir);
-    data_dir_boost /= boost_path;
-    return data_dir_boost.string();
+    std::filesystem::path full_path(data_dir);
+    full_path /= relative_path;
+    return full_path.string();
 #else
     if (path[0] == '/') {
       return path;
@@ -238,16 +239,16 @@ enum GameState {
 
 class GameContext {
  public:
-  GameContext() : rng(BaseGenerator(), Distribution()), rng_non_deterministic(BaseGenerator(), Distribution()) { }
+  GameContext() { }
   GraphicsSystem graphicsSystem;
-  boost::shared_ptr<GameTask> gameTask;
-  boost::shared_ptr<MenuTask> menuTask;
-  boost::shared_ptr<Scene2D> scene2D;
-  boost::shared_ptr<Scene3D> scene3D;
-  boost::intrusive_ptr<Node> fullbodyNode;
-  boost::intrusive_ptr<Node> goalsNode;
-  boost::intrusive_ptr<Node> stadiumRender;
-  boost::intrusive_ptr<Node> stadiumNoRender;
+  std::shared_ptr<GameTask> gameTask;
+  std::shared_ptr<MenuTask> menuTask;
+  std::shared_ptr<Scene2D> scene2D;
+  std::shared_ptr<Scene3D> scene3D;
+  blunted::intrusive_ptr<Node> fullbodyNode;
+  blunted::intrusive_ptr<Node> goalsNode;
+  blunted::intrusive_ptr<Node> stadiumRender;
+  blunted::intrusive_ptr<Node> stadiumNoRender;
   Properties *config = nullptr;
   std::string font;
   TTF_Font *defaultFont = nullptr;
@@ -262,9 +263,7 @@ class GameContext {
   ASELoader aseLoader;
   ImageLoader imageLoader;
 
-  typedef boost::mt19937 BaseGenerator;
-  typedef boost::uniform_real<float> Distribution;
-  typedef boost::variate_generator<BaseGenerator, Distribution> Generator;
+  typedef blunted::UniformRandom Generator;
   Generator rng;
 
   // Two random number generators are needed. One (deterministic when running
@@ -276,7 +275,7 @@ class GameContext {
   int playerCount = 0;
   int stablePlayerCount = 0;
   BiasedOffsets emptyOffsets;
-  boost::shared_ptr<AnimCollection> anims;
+  std::shared_ptr<AnimCollection> anims;
   std::map<Animation*, std::vector<Vector3>> animPositionCache;
   std::map<Vector3, Vector3> colorCoords;
   int step = 0;
@@ -289,11 +288,11 @@ class Match;
 
 void SetGame(GameEnv* c);
 GameContext& GetContext();
-boost::shared_ptr<Scene2D> GetScene2D();
-boost::shared_ptr<Scene3D> GetScene3D();
+std::shared_ptr<Scene2D> GetScene2D();
+std::shared_ptr<Scene3D> GetScene3D();
 GraphicsSystem *GetGraphicsSystem();
-boost::shared_ptr<GameTask> GetGameTask();
-boost::shared_ptr<MenuTask> GetMenuTask();
+std::shared_ptr<GameTask> GetGameTask();
+std::shared_ptr<MenuTask> GetMenuTask();
 
 Properties *GetConfiguration();
 ScenarioConfig& GetScenarioConfig();

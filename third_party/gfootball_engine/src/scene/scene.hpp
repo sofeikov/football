@@ -24,7 +24,7 @@
 
 namespace blunted {
 
-  typedef std::vector < boost::intrusive_ptr<Object> > vector_Objects;
+  typedef std::vector < blunted::intrusive_ptr<Object> > vector_Objects;
 
   class Scene : public IScene {
 
@@ -35,7 +35,7 @@ namespace blunted {
       virtual void Init() = 0; // ATOMIC
       virtual void Exit(); // ATOMIC
 
-      virtual void CreateSystemObjects(boost::intrusive_ptr<Object> object);
+      virtual void CreateSystemObjects(blunted::intrusive_ptr<Object> object);
       virtual bool SupportedObjectType(e_ObjectType objectType) const;
 
     protected:

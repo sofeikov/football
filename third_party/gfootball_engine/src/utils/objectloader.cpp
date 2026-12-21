@@ -31,18 +31,18 @@ ObjectLoader::ObjectLoader() { DO_VALIDATION; }
 
 ObjectLoader::~ObjectLoader() { DO_VALIDATION; }
 
-boost::intrusive_ptr<Node> ObjectLoader::LoadObject(
+blunted::intrusive_ptr<Node> ObjectLoader::LoadObject(
     const std::string &filename, const Vector3 &offset) const {
   XMLLoader loader;
   const XMLTree objectTree = loader.LoadFile(filename);
-  boost::intrusive_ptr<Node> result =
+  blunted::intrusive_ptr<Node> result =
       LoadObjectImpl(filename, objectTree.children.begin()->second, offset);
   return result;
   }
 
-  boost::intrusive_ptr<Node> ObjectLoader::LoadObjectImpl(const std::string &nodename, const XMLTree &objectTree, const Vector3 &offset) const {
+  blunted::intrusive_ptr<Node> ObjectLoader::LoadObjectImpl(const std::string &nodename, const XMLTree &objectTree, const Vector3 &offset) const {
 
-    boost::intrusive_ptr<Node> objNode(new Node("objectnode: " + nodename));
+    blunted::intrusive_ptr<Node> objNode(new Node("objectnode: " + nodename));
 
     std::string dirpart = nodename.substr(0, nodename.find_last_of('/') + 1);
 
@@ -128,9 +128,9 @@ boost::intrusive_ptr<Node> ObjectLoader::LoadObject(
 
           iter++;
         }
-        boost::intrusive_ptr<Resource<GeometryData> > geometry =
+        blunted::intrusive_ptr<Resource<GeometryData> > geometry =
             GetContext().geometry_manager.Fetch(dirpart + aseFilename, true);
-        boost::intrusive_ptr<Geometry> object(new Geometry(objectName));
+        blunted::intrusive_ptr<Geometry> object(new Geometry(objectName));
         if (properties.GetBool("dynamic")) geometry->GetResource()->SetDynamic(true);
 
         object->SetProperties(properties);
@@ -173,7 +173,7 @@ boost::intrusive_ptr<Node> ObjectLoader::LoadObject(
           iter++;
         }
 
-        boost::intrusive_ptr<Light> object(new Light(objectName));
+        blunted::intrusive_ptr<Light> object(new Light(objectName));
 
         //object->SetProperties(properties);
         GetScene3D()->CreateSystemObjects(object);

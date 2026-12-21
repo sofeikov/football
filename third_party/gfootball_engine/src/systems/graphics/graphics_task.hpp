@@ -36,8 +36,8 @@ namespace blunted {
       ~GraphicsTask();
       void Render(bool swap_buffer);
     protected:
-      bool Execute(boost::intrusive_ptr<Camera> camera);
-      void EnqueueShadowMap(boost::intrusive_ptr<Camera> camera, boost::intrusive_ptr<Light> light);
+      bool Execute(blunted::intrusive_ptr<Camera> camera);
+      void EnqueueShadowMap(blunted::intrusive_ptr<Camera> camera, blunted::intrusive_ptr<Light> light);
 
       GraphicsSystem *graphicsSystem;
   };

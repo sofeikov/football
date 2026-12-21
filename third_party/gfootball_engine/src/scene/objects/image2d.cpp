@@ -55,7 +55,7 @@ void Image2D::Exit() {
 }
 
 
-void Image2D::SetImage(boost::intrusive_ptr<Resource<Surface> > image) {
+void Image2D::SetImage(blunted::intrusive_ptr<Resource<Surface> > image) {
   DO_VALIDATION;
 
   this->image = image;
@@ -74,7 +74,7 @@ void Image2D::SetImage(boost::intrusive_ptr<Resource<Surface> > image) {
   }
 }
 
-boost::intrusive_ptr<Resource<Surface> > Image2D::GetImage() {
+blunted::intrusive_ptr<Resource<Surface> > Image2D::GetImage() {
   DO_VALIDATION;
 
   return image;

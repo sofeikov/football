@@ -22,13 +22,11 @@
 
 #include "scene/objects/camera.hpp"
 
-#include <boost/circular_buffer.hpp>
-
 using namespace blunted;
 
 float GetQuantizedDirectionBias();
 void QuantizeDirection(Vector3 &inputDirection, float bias = 1.0f);
-Vector3 GetProjectedCoord(const Vector3 &pos3D, boost::intrusive_ptr<Camera> camera);
+Vector3 GetProjectedCoord(const Vector3 &pos3D, blunted::intrusive_ptr<Camera> camera);
 
 int GetVelocityID(e_Velocity velo, bool treatDribbleAsWalk = false);
 

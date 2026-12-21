@@ -112,7 +112,7 @@ Gui2ScoreBoard::Gui2ScoreBoard(Gui2WindowManager *windowManager, Match *match)
 Gui2ScoreBoard::~Gui2ScoreBoard() { DO_VALIDATION; }
 
 void Gui2ScoreBoard::GetImages(
-    std::vector<boost::intrusive_ptr<Image2D> > &target) {
+    std::vector<blunted::intrusive_ptr<Image2D> > &target) {
   DO_VALIDATION;
   Gui2View::GetImages(target);
 }

@@ -77,7 +77,7 @@ void Gui2Image::LoadImage(const std::string &filename) {
   imageSource = windowManager->CreateImage2D(name + "source", imageSurfTmp->w,
                                              imageSurfTmp->h, false);
 
-  boost::intrusive_ptr<Resource<Surface> > surfaceRes = imageSource->GetImage();
+  blunted::intrusive_ptr<Resource<Surface> > surfaceRes = imageSource->GetImage();
   surfaceRes->GetResource()->SetData(imageSurfTmp);
   Redraw();
 }
@@ -86,11 +86,11 @@ void Gui2Image::Redraw() {
   DO_VALIDATION;
 
   // paste source image onto screen image
-  if (imageSource != boost::intrusive_ptr<Image2D>()) {
+  if (imageSource != blunted::intrusive_ptr<Image2D>()) {
     DO_VALIDATION;
 
     // get image
-    boost::intrusive_ptr<Resource<Surface> > surfaceRes =
+    blunted::intrusive_ptr<Resource<Surface> > surfaceRes =
         imageSource->GetImage();
 
     SDL_Surface *imageSurfTmp = surfaceRes->GetResource()->GetData();
@@ -112,7 +112,7 @@ void Gui2Image::Redraw() {
   }
 }
 
-void Gui2Image::GetImages(std::vector<boost::intrusive_ptr<Image2D> > &target) {
+void Gui2Image::GetImages(std::vector<blunted::intrusive_ptr<Image2D> > &target) {
   DO_VALIDATION;
   target.push_back(image);
   Gui2View::GetImages(target);

@@ -40,7 +40,7 @@ namespace blunted {
       virtual void Init() = 0;
       virtual void Exit() = 0; // ATOMIC
 
-      virtual void CreateSystemObjects(boost::intrusive_ptr<Object> object) = 0;
+      virtual void CreateSystemObjects(blunted::intrusive_ptr<Object> object) = 0;
 
       virtual void PokeObjects(e_ObjectType targetObjectType, e_SystemType targetSystemType) = 0;
       virtual bool SupportedObjectType(e_ObjectType objectType) const = 0;

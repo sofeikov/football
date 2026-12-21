@@ -62,7 +62,8 @@ if(NOT WIN32)
   set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/CMakeModules")
 endif()
 
-set(CMAKE_CXX_STANDARD 14)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # Debug symbols make the compile slower and the library 15 times larger
 # (53 MB, not 3.5 MB), so they are off by default.
@@ -86,7 +87,9 @@ endif(UNIX)
 
 # With the Ninja generator, limit the number of compile jobs by the available
 # memory (about 0.5 GB for each job). Too many jobs can use all the memory of
-# a small machine or container.
+# a small machine. CMake reads the memory of the machine: it does not see the
+# memory limit of a container (docker run --memory). There, set the
+# environment variable CMAKE_BUILD_PARALLEL_LEVEL.
 cmake_host_system_information(RESULT GFOOTBALL_FREE_MB QUERY AVAILABLE_PHYSICAL_MEMORY)
 cmake_host_system_information(RESULT GFOOTBALL_CORES QUERY NUMBER_OF_LOGICAL_CORES)
 math(EXPR GFOOTBALL_COMPILE_JOBS "(${GFOOTBALL_FREE_MB} - 1000) / 500")
@@ -133,9 +136,6 @@ find_package(Python COMPONENTS Interpreter Development.Module REQUIRED)
 find_package(pybind11 3.0 CONFIG REQUIRED)
 message("Using Python: ${Python_VERSION}, pybind11: ${pybind11_VERSION}")
 
-FIND_PACKAGE(Boost REQUIRED COMPONENTS thread system filesystem)
-include_directories(${Boost_INCLUDE_DIRS})
-
 include_directories(${PROJECT_SOURCE_DIR}/src)
 include_directories(${PROJECT_SOURCE_DIR}/src/cmake)
 
@@ -176,7 +176,6 @@ elseif(WIN32)
 endif()
 
 set(LIBRARIES gamelib menulib datalib blunted2
-   Boost::filesystem Boost::system Boost::thread
    ${SDL2_LIBS_ALL} ${EGL_LIBRARIES} ${OPENGL_LIBRARIES})
 
 # The Python module. pybind11_extension gives the file name the tag of the
@@ -192,3 +191,18 @@ set_target_properties(_gameplayfootball PROPERTIES
 install(TARGETS _gameplayfootball
         LIBRARY DESTINATION ${GFOOTBALL_PACKAGE_DIR}
         RUNTIME DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+
+if(WIN32)
+  # After the link step, vcpkg copies the DLLs of its libraries into the
+  # directory of the module. Install the DLLs from there.
+  # X_VCPKG_APPLOCAL_DEPS_INSTALL (above) also copies them at install time,
+  # but it copies nothing, and gives no error, if no tool that reads the DLL
+  # list (dumpbin, llvm-objdump, objdump) is in PATH.
+  install(CODE "
+    file(GLOB gfootball_dlls \"$<TARGET_FILE_DIR:_gameplayfootball>/*.dll\")
+    if(gfootball_dlls)
+      file(INSTALL \${gfootball_dlls}
+           DESTINATION \"\${CMAKE_INSTALL_PREFIX}/${GFOOTBALL_PACKAGE_DIR}\")
+    endif()
+  ")
+endif()

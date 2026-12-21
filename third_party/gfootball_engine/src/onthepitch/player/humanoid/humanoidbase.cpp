@@ -80,12 +80,12 @@ const radian preferredDirectionAngles[] = {
 };
 
 HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
-                           boost::intrusive_ptr<Node> humanoidSourceNode,
-                           boost::intrusive_ptr<Node> fullbodySourceNode,
+                           blunted::intrusive_ptr<Node> humanoidSourceNode,
+                           blunted::intrusive_ptr<Node> fullbodySourceNode,
                            std::map<Vector3, Vector3> &colorCoords,
-                           boost::shared_ptr<AnimCollection> animCollection,
-                           boost::intrusive_ptr<Node> fullbodyTargetNode,
-                           boost::intrusive_ptr<Resource<Surface> > kit)
+                           std::shared_ptr<AnimCollection> animCollection,
+                           blunted::intrusive_ptr<Node> fullbodyTargetNode,
+                           blunted::intrusive_ptr<Resource<Surface> > kit)
     : fullbodyTargetNode(fullbodyTargetNode),
       match(match),
       player(player),
@@ -99,27 +99,27 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
 
   assert(match);
 
-  boost::intrusive_ptr<Node> bla(new Node(*humanoidSourceNode.get(), "", GetScene3D()));
+  blunted::intrusive_ptr<Node> bla(new Node(*humanoidSourceNode.get(), "", GetScene3D()));
   humanoidNode = bla;
   humanoidNode->SetLocalMode(e_LocalMode_Absolute);
 
-  boost::intrusive_ptr < Resource<Surface> > skin;
+  blunted::intrusive_ptr < Resource<Surface> > skin;
   skin = GetContext().surface_manager.Fetch(
       "media/objects/players/textures/skin0" +
           int_to_str(player->GetPlayerData()->GetSkinColor()) + ".png",
       true, true);
 
-  boost::intrusive_ptr<Node> bla2(new Node(*fullbodySourceNode.get(), int_to_str(GetContext().playerCount++), GetScene3D()));
+  blunted::intrusive_ptr<Node> bla2(new Node(*fullbodySourceNode.get(), int_to_str(GetContext().playerCount++), GetScene3D()));
   fullbodyNode = bla2;
   fullbodyNode->SetLocalMode(e_LocalMode_Absolute);
   fullbodyTargetNode->AddNode(fullbodyNode);
 
-  boost::intrusive_ptr< Resource<GeometryData> > bodyGeom = boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
+  blunted::intrusive_ptr< Resource<GeometryData> > bodyGeom = blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
   std::vector < MaterializedTriangleMesh > &tmesh = bodyGeom->GetResource()->GetTriangleMeshesRef();
   for (unsigned int i = 0; i < tmesh.size(); i++) {
     DO_VALIDATION;
     if (tmesh[i].material.diffuseTexture !=
-        boost::intrusive_ptr<Resource<Surface> >()) {
+        blunted::intrusive_ptr<Resource<Surface> >()) {
       DO_VALIDATION;
       if (tmesh[i].material.diffuseTexture->GetIdentString() == "skin.jpg") {
         DO_VALIDATION;
@@ -130,7 +130,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
     }
   }
 
-  boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
+  blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
 
   SetKit(kit);
 
@@ -142,7 +142,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
 
   // hairstyle
 
-  boost::intrusive_ptr<Resource<GeometryData> > geometry =
+  blunted::intrusive_ptr<Resource<GeometryData> > geometry =
       GetContext().geometry_manager.Fetch(
           "media/objects/players/hairstyles/" +
               player->GetPlayerData()->GetHairStyle() + ".ase",
@@ -153,7 +153,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
   hairStyle->SetGeometryData(geometry);
   fullbodyTargetNode->AddObject(hairStyle);
 
-  boost::intrusive_ptr < Resource<Surface> > hairTexture;
+  blunted::intrusive_ptr < Resource<Surface> > hairTexture;
   hairTexture = GetContext().surface_manager.Fetch(
       "media/objects/players/textures/hair/" +
           player->GetPlayerData()->GetHairColor() + ".png",
@@ -164,7 +164,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
   for (unsigned int i = 0; i < hairtmesh.size(); i++) {
     DO_VALIDATION;
     if (hairtmesh[i].material.diffuseTexture !=
-        boost::intrusive_ptr<Resource<Surface> >()) {
+        blunted::intrusive_ptr<Resource<Surface> >()) {
       DO_VALIDATION;
       hairtmesh[i].material.diffuseTexture = hairTexture;
       hairtmesh[i].material.specular_amount = 0.01f;
@@ -241,7 +241,7 @@ void HumanoidBase::PrepareFullbodyModel(
   animApplyBuffer.position = Vector3(0);
   animApplyBuffer.orientation = 0;
   animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, 0, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, 0, false, true);
-  std::vector < boost::intrusive_ptr<Node> > jointsVec;
+  std::vector < blunted::intrusive_ptr<Node> > jointsVec;
   humanoidNode->GetNodes(jointsVec, true);
 
 
@@ -255,7 +255,7 @@ void HumanoidBase::PrepareFullbodyModel(
     joints.push_back(joint);
   }
 
-  boost::intrusive_ptr < Resource<GeometryData> > fullbodyGeometryData = boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
+  blunted::intrusive_ptr < Resource<GeometryData> > fullbodyGeometryData = blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
   std::vector < MaterializedTriangleMesh > &materializedTriangleMeshes = fullbodyGeometryData->GetResource()->GetTriangleMeshesRef();
 
   fullbodySubgeomCount = materializedTriangleMeshes.size();
@@ -395,7 +395,7 @@ void HumanoidBase::PrepareFullbodyModel(
 
   }  // subgeom
 
-  boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
+  blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
 
   for (unsigned int i = 0; i < joints.size(); i++) {
     DO_VALIDATION;
@@ -413,7 +413,7 @@ void HumanoidBase::PrepareFullbodyModel(
   }
 
   UpdateFullbodyModel(true);
-  boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData(false);
+  blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData(false);
 
   for (unsigned int i = 0; i < joints.size(); i++) {
     DO_VALIDATION;
@@ -452,8 +452,8 @@ void HumanoidBase::UpdateFullbodyModel(bool updateSrc) {
   DO_VALIDATION;
   GetTracker()->setDisabled(true);
   if (GetGameConfig().render) {
-    boost::intrusive_ptr<Resource<GeometryData> > fullbodyGeometryData =
-        boost::static_pointer_cast<Geometry>(
+    blunted::intrusive_ptr<Resource<GeometryData> > fullbodyGeometryData =
+        blunted::static_pointer_cast<Geometry>(
             fullbodyNode->GetObject("fullbody"))
             ->GetGeometryData();
     std::vector<MaterializedTriangleMesh> &materializedTriangleMeshes =
@@ -792,19 +792,19 @@ int HumanoidBase::GetIdleMovementAnimID() {
   anims->CrudeSelection(dataSet, query);
 
   SetIdlePredicate(1);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
 
   SetIncomingBodyDirectionSimilarityPredicate(Vector3(0, -1, 0));
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
 
   SetIncomingVelocitySimilarityPredicate(e_Velocity_Idle);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareIncomingVelocitySimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingVelocitySimilarity, this, _1, _2));
 
   SetMovementSimilarityPredicate(Vector3(0, -1, 0), e_Velocity_Idle);
   SetBodyDirectionSimilarityPredicate(spatialState.position + Vector3(0, -10, 0).GetRotated2D(spatialState.angle)); // lookat
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareBodyDirectionSimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareBodyDirectionSimilarity, this, _1, _2));
 
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareMovementSimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareMovementSimilarity, this, _1, _2));
 
   //printf("%s\n", anims->GetAnim(*dataSet.begin())->GetName().c_str());
 
@@ -929,18 +929,18 @@ void HumanoidBase::TripMe(const Vector3 &tripVector, int tripType) {
   }
 }
 
-void HumanoidBase::SetKit(boost::intrusive_ptr<Resource<Surface> > newKit) {
+void HumanoidBase::SetKit(blunted::intrusive_ptr<Resource<Surface> > newKit) {
   DO_VALIDATION;
-  boost::intrusive_ptr< Resource<GeometryData> > bodyGeom = boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
+  blunted::intrusive_ptr< Resource<GeometryData> > bodyGeom = blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->GetGeometryData();
 
   std::vector < MaterializedTriangleMesh > &tmesh = bodyGeom->GetResource()->GetTriangleMeshesRef();
 
-  if (newKit != boost::intrusive_ptr<Resource<Surface> >()) {
+  if (newKit != blunted::intrusive_ptr<Resource<Surface> >()) {
     DO_VALIDATION;
     for (unsigned int i = 0; i < tmesh.size(); i++) {
       DO_VALIDATION;
       if (tmesh[i].material.diffuseTexture !=
-          boost::intrusive_ptr<Resource<Surface> >()) {
+          blunted::intrusive_ptr<Resource<Surface> >()) {
         DO_VALIDATION;
         if (tmesh[i].material.diffuseTexture->GetIdentString() ==
             kitDiffuseTextureIdentString) {
@@ -954,7 +954,7 @@ void HumanoidBase::SetKit(boost::intrusive_ptr<Resource<Surface> > newKit) {
     kitDiffuseTextureIdentString = newKit->GetIdentString();
   }
 
-  boost::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
+  blunted::static_pointer_cast<Geometry>(fullbodyNode->GetObject("fullbody"))->OnUpdateGeometryData();
 }
 
 void HumanoidBase::ResetSituation(const Vector3 &focusPos) {
@@ -997,14 +997,14 @@ void HumanoidBase::_KeepBestDirectionAnims(DataSet &dataSet,
       DO_VALIDATION;
       anims->GetAnim(anim)->order_float = GetMovementSimilarity(anim, predicate_RelDesiredDirection, predicate_DesiredVelocity, predicate_CorneringBias);
     }
-    std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
+    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
 
     // we want the best anim to be a baseanim, and compare other anims to it
     if (strict) {
       DO_VALIDATION;
       if (command.desiredFunctionType != e_FunctionType_Movement) {
         DO_VALIDATION;
-        std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
+        std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
       }
     }
 
@@ -1066,14 +1066,14 @@ void HumanoidBase::_KeepBestBodyDirectionAnims(DataSet &dataSet,
     DO_VALIDATION;
     anims->GetAnim(anim)->order_float = DirectionSimilarityRating(anim);
   }
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
 
   // we want the best anim to be a baseanim, and compare other anims to it
   if (strict) {
     DO_VALIDATION;
     if (command.desiredFunctionType != e_FunctionType_Movement) {
       DO_VALIDATION;
-      std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
+      std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
     }
   }
 
@@ -1176,33 +1176,33 @@ bool HumanoidBase::SelectAnim(const PlayerCommand &command,
     }
 
     else {  // undefined animtype
-      std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareMovementSimilarity, this, _1, _2));
+      std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareMovementSimilarity, this, _1, _2));
     }
   }
 
   int desiredIdleLevel = 1;
   SetIdlePredicate(desiredIdleLevel);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
 
   SetFootSimilarityPredicate(spatialState.foot);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareFootSimilarity, this, spatialState.foot, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareFootSimilarity, this, spatialState.foot, _1, _2));
 
   SetIncomingBodyDirectionSimilarityPredicate(spatialState.relBodyDirectionVec);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
 
   SetIncomingVelocitySimilarityPredicate(spatialState.enumVelocity);
-  std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareIncomingVelocitySimilarity, this, _1, _2));
+  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareIncomingVelocitySimilarity, this, _1, _2));
 
   if (command.useDesiredTripDirection) {
     DO_VALIDATION;
     Vector3 relDesiredTripDirection = command.desiredTripDirection.GetRotated2D(-spatialState.angle);
     SetTripDirectionSimilarityPredicate(relDesiredTripDirection);
-    std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareTripDirectionSimilarity, this, _1, _2));
+    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareTripDirectionSimilarity, this, _1, _2));
   }
 
   if (command.desiredFunctionType != e_FunctionType_Movement) {
     DO_VALIDATION;
-    std::stable_sort(dataSet.begin(), dataSet.end(), boost::bind(&HumanoidBase::CompareBaseanimSimilarity, this, _1, _2));
+    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareBaseanimSimilarity, this, _1, _2));
   }
 
   // process result

@@ -38,7 +38,7 @@ ASELoader::~ASELoader() { DO_VALIDATION; }
 
 // load file into resource
 void ASELoader::Load(std::string filename,
-                     boost::intrusive_ptr<Resource<GeometryData> > resource) {
+                     blunted::intrusive_ptr<Resource<GeometryData> > resource) {
   DO_VALIDATION;
   triangleCount = 0;
   s_tree *data = tree_load(filename);
@@ -50,7 +50,7 @@ void ASELoader::Load(std::string filename,
   // ----- interpreter for the .ase treedata
 
 void ASELoader::Build(const s_tree *data,
-                      boost::intrusive_ptr<Resource<GeometryData> > resource) {
+                      blunted::intrusive_ptr<Resource<GeometryData> > resource) {
   DO_VALIDATION;
 
   assert(data);
@@ -125,7 +125,7 @@ void ASELoader::Build(const s_tree *data,
 }
 
 void ASELoader::BuildTriangleMesh(
-    const s_tree *data, boost::intrusive_ptr<Resource<GeometryData> > resource,
+    const s_tree *data, blunted::intrusive_ptr<Resource<GeometryData> > resource,
     std::vector<s_Material> materialList) {
   DO_VALIDATION;
   assert(data);

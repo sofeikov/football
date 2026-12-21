@@ -26,6 +26,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <cassert>
 
 #include <fstream>
@@ -38,12 +39,11 @@
 #include <map>
 #include <deque>
 
-#include <boost/shared_ptr.hpp>
-#include <boost/intrusive_ptr.hpp>
-#include <boost/thread/condition.hpp>
-#include <boost/signals2.hpp>
-#include <boost/signals2/slot.hpp>
-#include <boost/bind/bind.hpp>
+#include <condition_variable>
+#include <functional>
+#include <memory>
+
+#include "base/intrusive_ptr.hpp"
 #include "backtrace.h"
 #include "base/log.hpp"
 
@@ -59,11 +59,10 @@ constexpr float EPSILON = 0.000001;
 
 typedef std::string screenshoot;
 
-using namespace boost::placeholders;
+using namespace std::placeholders;
 
 namespace blunted {
   class Animation;
-  //using namespace boost;
 }
 
 class Player;

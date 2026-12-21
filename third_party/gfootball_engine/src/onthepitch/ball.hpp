@@ -45,7 +45,7 @@ class Ball {
     virtual ~Ball();
 
     void Mirror();
-    boost::intrusive_ptr<Geometry> GetBallGeom() { DO_VALIDATION; return ball; }
+    blunted::intrusive_ptr<Geometry> GetBallGeom() { DO_VALIDATION; return ball; }
 
     inline Vector3 Predict(int predictTime_ms) const {
       int index = predictTime_ms;
@@ -73,8 +73,8 @@ class Ball {
     void ResetSituation(const Vector3 &focusPos);
     void ProcessState(EnvState *state);
   private:
-    boost::intrusive_ptr<Node> ballNode;
-    boost::intrusive_ptr<Geometry> ball;
+    blunted::intrusive_ptr<Node> ballNode;
+    blunted::intrusive_ptr<Geometry> ball;
     Vector3 momentum;
     Quaternion rotation_ms;
 

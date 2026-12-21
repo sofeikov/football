@@ -20,7 +20,6 @@
 #include "utils.hpp"
 
 #include "systems/graphics/resources/texture.hpp"
-#include <boost/algorithm/string.hpp>
 #include <cmath>
 
 float GetQuantizedDirectionBias() {
@@ -47,7 +46,7 @@ void QuantizeDirection(Vector3 &inputDirection, float bias) {
 }
 
 Vector3 GetProjectedCoord(const Vector3 &pos3D,
-                          boost::intrusive_ptr<Camera> camera) {
+                          blunted::intrusive_ptr<Camera> camera) {
   DO_VALIDATION;
   Matrix4 rotMat;
   rotMat.ConstructInverse(camera->GetDerivedPosition(), Vector3(1, 1, 1), camera->GetDerivedRotation());

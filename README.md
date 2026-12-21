@@ -69,7 +69,7 @@ were not tested again for this fork.
 
    ```shell
    sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
-     libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
+     libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
      libdirectfb-dev libst-dev xvfb python3 python3-dev
 
    curl -LsSf https://astral.sh/uv/install.sh | sh

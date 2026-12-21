@@ -48,24 +48,24 @@ GraphicsSystem *GraphicsScene::GetGraphicsSystem() {
 // printf("EXITING GFX SCENE\n");
 //}
 
-boost::intrusive_ptr<ISceneInterpreter> GraphicsScene::GetInterpreter(
+blunted::intrusive_ptr<ISceneInterpreter> GraphicsScene::GetInterpreter(
     e_SceneType sceneType) {
   DO_VALIDATION;
   if (sceneType == e_SceneType_Scene2D) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsScene_Scene2DInterpreter> scene2DInterpreter(
+    blunted::intrusive_ptr<GraphicsScene_Scene2DInterpreter> scene2DInterpreter(
         new GraphicsScene_Scene2DInterpreter(this));
     return scene2DInterpreter;
   }
   if (sceneType == e_SceneType_Scene3D) {
     DO_VALIDATION;
-    boost::intrusive_ptr<GraphicsScene_Scene3DInterpreter> scene3DInterpreter(
+    blunted::intrusive_ptr<GraphicsScene_Scene3DInterpreter> scene3DInterpreter(
         new GraphicsScene_Scene3DInterpreter(this));
     return scene3DInterpreter;
   }
   Log(e_FatalError, "GraphicsScene", "GetInterpreter",
       "No appropriate interpreter found for this SceneType");
-  return boost::intrusive_ptr<GraphicsScene_Scene3DInterpreter>();
+  return blunted::intrusive_ptr<GraphicsScene_Scene3DInterpreter>();
 }
 
 ISystemObject *GraphicsScene::CreateSystemObject(Object *object) {

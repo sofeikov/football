@@ -32,7 +32,7 @@ Team::Team(int id, Match *match, TeamData *teamData, float aiDifficulty)
   // players?
 
   teamNode =
-      boost::intrusive_ptr<Node>(new Node("team node #" + int_to_str(id)));
+      blunted::intrusive_ptr<Node>(new Node("team node #" + int_to_str(id)));
   teamNode->SetLocalMode(e_LocalMode_Absolute);
   match->GetDynamicNode()->AddNode(teamNode);
 
@@ -73,7 +73,7 @@ void Team::Exit() {
   match->GetDynamicNode()->DeleteNode(teamNode);
 }
 
-void Team::InitPlayers(boost::intrusive_ptr<Node> fullbodyNode,
+void Team::InitPlayers(blunted::intrusive_ptr<Node> fullbodyNode,
                        std::map<Vector3, Vector3> &colorCoords) {
   DO_VALIDATION;
   // first, load 1 instance of a player

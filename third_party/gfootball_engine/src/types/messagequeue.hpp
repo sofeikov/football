@@ -26,7 +26,7 @@
 
 namespace blunted {
 
-  template <typename T = boost::intrusive_ptr<Command> >
+  template <typename T = blunted::intrusive_ptr<Command> >
   class MessageQueue {
 
     public:
@@ -56,7 +56,7 @@ namespace blunted {
 
     protected:
       std::list < T > queue;
-      boost::condition messageNotification;
+      std::condition_variable messageNotification;
 
   };
 

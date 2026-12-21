@@ -46,7 +46,7 @@ git clone https://github.com/microsoft/vcpkg.git
 
 If you have `vcpkg` already installed, consider updating it to the latest commit and running `.\bootstrap-vcpkg.bat`.
 
-As for the C++ engine dependencies (`boost`, `SDL`, etc.), you don't have to install them manually, `vcpkg's`
+As for the C++ engine dependencies (`SDL` and its add-on libraries), you don't have to install them manually, `vcpkg's`
 [manifest mode](https://github.com/microsoft/vcpkg/blob/master/docs/users/manifests.md) will handle it.
 
 Next, run the following lines in the command prompt to install Google Research Football environment:
@@ -74,7 +74,7 @@ uv pip install .
 First, install [brew](https://brew.sh/). It should automatically download Command Line Tools.
 Next, install the required packages:
 ```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost uv
+brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx uv
 ```
 Clone the repository and navigate to the directory:
 ```shell
@@ -115,8 +115,8 @@ Install required packages:
 
 ```shell
 sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
-libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
-libdirectfb-dev libst-dev xvfb python3
+libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
+libdirectfb-dev libst-dev xvfb python3 python3-dev
 
 # Install uv:
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -173,10 +173,13 @@ jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`.
 
 For work on the C++ source, a direct CMake build compiles only the files that
 changed. It needs pybind11 in the active Python environment
-(`uv pip install "pybind11>=3.0"`):
+(`uv pip install "pybind11>=3.0"`) and Ninja
+(`sudo apt-get install ninja-build`). Use `-G Ninja`: with a different
+generator, `cmake --build --parallel` has no limit on the number of compile
+jobs and can use all the memory of the machine.
 
 ```shell
-cmake -S third_party/gfootball_engine -B build/engine \
+cmake -G Ninja -S third_party/gfootball_engine -B build/engine \
   -DPython_EXECUTABLE="$(which python3)" \
   -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)"
 cmake --build build/engine --parallel

@@ -115,11 +115,11 @@ inline e_ObjectType Object::GetObjectType() {
 
   void Object::Synchronize() {
     DO_VALIDATION;
-    boost::shared_ptr<Interpreter> result;
+    std::shared_ptr<Interpreter> result;
     int observersSize = observers.size();
     for (int i = 0; i < observersSize; i++) {
       DO_VALIDATION;
-      boost::intrusive_ptr<Interpreter> interpreter = boost::static_pointer_cast<Interpreter>(observers[i]);
+      blunted::intrusive_ptr<Interpreter> interpreter = blunted::static_pointer_cast<Interpreter>(observers[i]);
       interpreter->OnSynchronize();
     }
   }
@@ -131,14 +131,14 @@ inline e_ObjectType Object::GetObjectType() {
     DO_VALIDATION;
   }
 
-  boost::intrusive_ptr<Interpreter> Object::GetInterpreter(
+  blunted::intrusive_ptr<Interpreter> Object::GetInterpreter(
       e_SystemType targetSystemType) {
     DO_VALIDATION;
-    boost::intrusive_ptr<Interpreter> result;
+    blunted::intrusive_ptr<Interpreter> result;
     int observersSize = observers.size();
     for (int i = 0; i < observersSize; i++) {
       DO_VALIDATION;
-      boost::intrusive_ptr<Interpreter> interpreter = boost::static_pointer_cast<Interpreter>(observers[i]);
+      blunted::intrusive_ptr<Interpreter> interpreter = blunted::static_pointer_cast<Interpreter>(observers[i]);
       if (interpreter->GetSystemType() == targetSystemType) result = interpreter;
     }
     return result;

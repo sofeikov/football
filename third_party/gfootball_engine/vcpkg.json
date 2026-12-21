@@ -3,11 +3,6 @@
   "version-string": "3.0.0",
   "builtin-baseline": "b18b17865cfb6bd24620a00f30691be6775abb96",
   "dependencies": [
-    "boost-thread",
-    "boost-filesystem",
-    "boost-signals2",
-    "boost-circular-buffer",
-    "boost-interprocess",
     "sdl2",
     "sdl2-image",
     "sdl2-ttf",

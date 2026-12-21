@@ -39,8 +39,6 @@
 #include "../types/messagequeue.hpp"
 #include "../types/command.hpp"
 
-#include <boost/circular_buffer.hpp>
-
 #include <fstream>
 #include <iostream>
 
@@ -59,7 +57,7 @@ class Match {
     void Mirror(bool team_0, bool team_1, bool ball);
 
     void SetRandomSunParams();
-    void RandomizeAdboards(boost::intrusive_ptr<Node> stadiumNode);
+    void RandomizeAdboards(blunted::intrusive_ptr<Node> stadiumNode);
     void UpdateControllerSetup();
     void SpamMessage(const std::string &msg, int time_ms = 3000);
     int GetScore(int teamID) { DO_VALIDATION; return matchData->GetGoalCount(teamID); }
@@ -67,7 +65,7 @@ class Match {
     Team *GetTeam(int teamID) { DO_VALIDATION; return teams[teamID]; }
     void GetActiveTeamPlayers(int teamID, std::vector<Player*> &players);
     void GetOfficialPlayers(std::vector<PlayerBase*> &players);
-    boost::shared_ptr<AnimCollection> GetAnimCollection();
+    std::shared_ptr<AnimCollection> GetAnimCollection();
 
     MentalImage* GetMentalImage(int history_ms);
     void UpdateLatestMentalImageBallPredictions();
@@ -124,7 +122,7 @@ class Match {
     void UpdateIngameCamera();
 
 
-    boost::intrusive_ptr<Camera> GetCamera() { DO_VALIDATION; return camera; }
+    blunted::intrusive_ptr<Camera> GetCamera() { DO_VALIDATION; return camera; }
     void GetTeamState(SharedInfo *state, std::map<AIControlledKeyboard*, int>& controller_mapping, int team_id);
     void GetState(SharedInfo* state);
     void ProcessState(EnvState* state);
@@ -134,7 +132,7 @@ class Match {
     void FetchPutBuffers();
     void Put();
 
-    boost::intrusive_ptr<Node> GetDynamicNode();
+    blunted::intrusive_ptr<Node> GetDynamicNode();
 
     void FollowCamera(Quaternion &orientation, Quaternion &nodeOrientation, Vector3 &position, float &FOV, const Vector3 &targetPosition, float zoom);
 
@@ -174,13 +172,13 @@ class Match {
 
     Officials *officials;
 
-    boost::intrusive_ptr<Node> dynamicNode;
+    blunted::intrusive_ptr<Node> dynamicNode;
 
-    boost::intrusive_ptr<Node> cameraNode;
-    boost::intrusive_ptr<Camera> camera;
-    boost::intrusive_ptr<Node> sunNode;
+    blunted::intrusive_ptr<Node> cameraNode;
+    blunted::intrusive_ptr<Camera> camera;
+    blunted::intrusive_ptr<Node> sunNode;
 
-    boost::intrusive_ptr<Node> stadiumNode;
+    blunted::intrusive_ptr<Node> stadiumNode;
 
     const std::vector<AIControlledKeyboard*> &controllers;
 
@@ -227,9 +225,9 @@ class Match {
 
     Referee *referee;
 
-    boost::shared_ptr<MenuTask> menuTask;
+    std::shared_ptr<MenuTask> menuTask;
 
-    boost::shared_ptr<Scene3D> scene3D;
+    std::shared_ptr<Scene3D> scene3D;
 
     bool resetNetting = false;
     bool nettingHasChanged = false;

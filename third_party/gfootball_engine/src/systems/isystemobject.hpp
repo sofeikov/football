@@ -31,7 +31,7 @@ namespace blunted {
     public:
       virtual ~ISystemObject() { DO_VALIDATION;};
 
-      virtual boost::intrusive_ptr<Interpreter> GetInterpreter(e_ObjectType objectType) = 0;
+      virtual blunted::intrusive_ptr<Interpreter> GetInterpreter(e_ObjectType objectType) = 0;
 
     protected:
 

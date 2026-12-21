@@ -40,15 +40,15 @@ namespace blunted {
       virtual void Init();
       virtual void Exit(); // ATOMIC
 
-      void AddNode(boost::intrusive_ptr<Node> node);
-      void DeleteNode(boost::intrusive_ptr<Node> node);
+      void AddNode(blunted::intrusive_ptr<Node> node);
+      void DeleteNode(blunted::intrusive_ptr<Node> node);
 
-      void GetObjects(std::deque < boost::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding) const {
+      void GetObjects(std::deque < blunted::intrusive_ptr<Object> > &gatherObjects, const vector_Planes &bounding) const {
         hierarchyRoot->GetObjects(gatherObjects, bounding, true, 0);
       }
 
       template <class T>
-      void GetObjects(e_ObjectType targetObjectType, std::list < boost::intrusive_ptr<T> > &gatherObjects) const {
+      void GetObjects(e_ObjectType targetObjectType, std::list < blunted::intrusive_ptr<T> > &gatherObjects) const {
         if (!SupportedObjectType(targetObjectType)) { DO_VALIDATION;
           Log(e_Error, "Scene3D", "GetObjects", "targetObjectType " + int_to_str(targetObjectType) + " is not supported by this scene");
           return;
@@ -58,7 +58,7 @@ namespace blunted {
       }
 
       template <class T>
-      void GetObjects(e_ObjectType targetObjectType, std::deque < boost::intrusive_ptr<T> > &gatherObjects, const vector_Planes &bounding) const {
+      void GetObjects(e_ObjectType targetObjectType, std::deque < blunted::intrusive_ptr<T> > &gatherObjects, const vector_Planes &bounding) const {
         if (!SupportedObjectType(targetObjectType)) { DO_VALIDATION;
           Log(e_Error, "Scene3D", "GetObjects", "targetObjectType " + int_to_str(targetObjectType) + " is not supported by this scene");
           return;
@@ -70,7 +70,7 @@ namespace blunted {
       void PokeObjects(e_ObjectType targetObjectType, e_SystemType targetSystemType);
 
     protected:
-      boost::intrusive_ptr<Node> hierarchyRoot;
+      blunted::intrusive_ptr<Node> hierarchyRoot;
 
   };
 

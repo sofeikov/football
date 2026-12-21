@@ -33,7 +33,7 @@ Geometry::Geometry(std::string name, e_ObjectType objectType)
 Geometry::Geometry(const Geometry &src, const std::string &postfix)
     : Object(src) {
   DO_VALIDATION;
-  if (src.geometryData != boost::intrusive_ptr<Resource<GeometryData> >()) {
+  if (src.geometryData != blunted::intrusive_ptr<Resource<GeometryData> >()) {
     DO_VALIDATION;
     std::string srcName = src.geometryData->GetIdentString();
     bool alreadyThere = false;
@@ -68,7 +68,7 @@ void Geometry::Exit() {
 }
 
 void Geometry::SetGeometryData(
-    boost::intrusive_ptr<Resource<GeometryData> > geometryData) {
+    blunted::intrusive_ptr<Resource<GeometryData> > geometryData) {
   DO_VALIDATION;
 
 
@@ -101,7 +101,7 @@ void Geometry::OnUpdateGeometryData(bool updateMaterials) {
   GetTracker()->setDisabled(false);
 }
 
-boost::intrusive_ptr<Resource<GeometryData> > Geometry::GetGeometryData() {
+blunted::intrusive_ptr<Resource<GeometryData> > Geometry::GetGeometryData() {
   DO_VALIDATION;
   return geometryData;
 }

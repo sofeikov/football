@@ -42,7 +42,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq git cmake ninja-build build-essential ccache \
   libgl1-mesa-dev libsdl2-dev \
   libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
-  libboost-thread-dev libboost-system-dev libboost-filesystem-dev \
   libdirectfb-dev libst-dev \
   python3 python3-dev \
   && rm -rf /var/lib/apt/lists/*
@@ -90,7 +89,7 @@ RUN --mount=type=bind,target=/src \
 
 # ---- runtime: the packages that the environment needs when it runs -----------
 # These are the shared libraries that the engine links to (SDL2, SDL2_ttf,
-# SDL2_gfx, Boost.Filesystem, EGL / OpenGL), Mesa for software
+# SDL2_gfx, EGL / OpenGL), Mesa for software
 # rendering and Xvfb for a virtual display. The package names with a version
 # in them are those of
 # Ubuntu 24.04. If DOCKER_BASE is another release, change them to the names
@@ -100,7 +99,6 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq \
   python3 \
   libsdl2-2.0-0 libsdl2-ttf-2.0-0 libsdl2-gfx-1.0-0 \
-  libboost-filesystem1.83.0 \
   libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri \
   xvfb \
   && rm -rf /var/lib/apt/lists/*

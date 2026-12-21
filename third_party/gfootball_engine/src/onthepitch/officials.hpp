@@ -27,7 +27,7 @@ class PlayerData;
 class Officials {
 
   public:
-    Officials(Match *match, boost::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, boost::intrusive_ptr < Resource<Surface> > kit, boost::shared_ptr<AnimCollection> animCollection);
+    Officials(Match *match, blunted::intrusive_ptr<Node> fullbodySourceNode, std::map<Vector3, Vector3> &colorCoords, blunted::intrusive_ptr < Resource<Surface> > kit, std::shared_ptr<AnimCollection> animCollection);
     ~Officials();
     void Mirror();
 
@@ -38,8 +38,8 @@ class Officials {
     void FetchPutBuffers();
     void Put(bool mirror);
 
-    boost::intrusive_ptr<Geometry> GetYellowCardGeom() { DO_VALIDATION; return yellowCard; }
-    boost::intrusive_ptr<Geometry> GetRedCardGeom() { DO_VALIDATION; return redCard; }
+    blunted::intrusive_ptr<Geometry> GetYellowCardGeom() { DO_VALIDATION; return yellowCard; }
+    blunted::intrusive_ptr<Geometry> GetRedCardGeom() { DO_VALIDATION; return redCard; }
     void ProcessState(EnvState* state);
 
   protected:
@@ -49,8 +49,8 @@ class Officials {
     PlayerOfficial *linesmen[2];
     PlayerData *playerData;
 
-    boost::intrusive_ptr<Geometry> yellowCard;
-    boost::intrusive_ptr<Geometry> redCard;
+    blunted::intrusive_ptr<Geometry> yellowCard;
+    blunted::intrusive_ptr<Geometry> redCard;
 
 };
 
