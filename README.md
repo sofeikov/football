@@ -302,9 +302,10 @@ player is one RLlib agent. Agent `N` uses the policy `N` modulo
 `--num-policies`. The scenario is `test_example_multiagent` and the
 observation is the minimap (SMM) at 42 x 42.
 
-Ray RLlib and PyTorch are not dependencies of this package and are not in
-`uv.lock`. The example was tested with Ray 2.61.0. With Docker, make an image
-that adds them to the `gfootball` image:
+The example needs Ray RLlib and PyTorch. Ray RLlib is not a dependency of
+this package and is not in `uv.lock`. PyTorch is only in the `examples`
+extra. The example was tested with Ray 2.61.0. With Docker, make an image
+that adds the two packages to the `gfootball` image:
 
 ```shell
 docker build -t gfootball-rllib - <<'EOF'

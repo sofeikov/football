@@ -11,9 +11,12 @@ def output_dir(default='/out'):
     message.
     """
     path = sys.argv[1] if len(sys.argv) > 1 else default
+    if path.startswith('-'):
+        sys.exit(f'Usage: {sys.argv[0]} [OUTPUT_DIRECTORY]   '
+                 f'(default: {default})')
     try:
         os.makedirs(path, exist_ok=True)
-        writable = os.access(path, os.W_OK)
+        writable = os.access(path, os.W_OK | os.X_OK)
     except OSError:
         writable = False
     if not writable:

@@ -25,8 +25,9 @@ It is up to the caller to unpack/postprocess it in a desirable way.
 
 [examples/run_multiagent_rllib.py](../examples/run_multiagent_rllib.py) trains
 PPO policies for more than one player with Ray RLlib. It needs PyTorch and
-Ray RLlib, which are not dependencies of this package
-(`uv pip install torch "ray[rllib]==2.61.0"`, Python 3.11 or later). For a
+Ray RLlib. Ray RLlib is not a dependency of this package, and PyTorch is only
+in the `examples` extra. Install the two packages with
+`uv pip install torch "ray[rllib]==2.61.0"` (Python 3.11 or later). For a
 Docker image with them, see [docker.md](docker.md).
 
 ```

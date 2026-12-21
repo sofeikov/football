@@ -17,8 +17,9 @@
 Each controlled player is one RLlib agent. The agents are mapped to
 `--num-policies` policies (RLModules), which train at the same time.
 
-The example needs Ray RLlib and PyTorch. They are not dependencies of the
-package. The example was tested with Ray 2.61.0:
+The example needs Ray RLlib and PyTorch. Ray RLlib is not a dependency of the
+package, and PyTorch is only in the `examples` extra. The example was tested
+with Ray 2.61.0:
   uv pip install torch "ray[rllib]==2.61.0"
 
 Quick check on a CPU (2 iterations):

@@ -14,8 +14,8 @@
 
 """Tests of the multi-agent RLlib example.
 
-These tests need Ray RLlib and PyTorch. They are not dependencies of the
-package: see "Train more than one agent" in README.md.
+These tests need Ray RLlib and PyTorch. The package does not install them by
+default: see "Train more than one agent" in README.md.
 """
 
 import os

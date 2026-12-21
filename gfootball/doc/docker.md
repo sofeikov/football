@@ -109,6 +109,10 @@ docker run --rm -it --device /dev/dri --user "$(id -u):$(id -g)" \
   If the container cannot open the files in `/dev/dri` (for example when your
   user is not the user of the desktop session), add
   `--group-add "$(stat -c %g /dev/dri/renderD128)"`.
+- If the X server refuses the connection, the access key in the `XAUTHORITY`
+  file can be for the host name of your machine only. Then add
+  `--hostname "$(hostname)"`. (This option was not necessary on the test
+  machine and was not tested.)
 
 This command was tested with an Intel GPU (Mesa driver) on an X.Org session:
 the tests that render pass with GPU rendering. It was not tested with an
