@@ -54,11 +54,18 @@ jobs:
 
   # The Docker images get the engine from a direct CMake build. This job
   # checks the build that a user runs: uv pip install . from the source tree,
-  # where scikit-build-core calls CMake.
+  # where scikit-build-core calls CMake. It uses each Python version that the
+  # package supports and the newest versions of the dependencies (not the
+  # versions in uv.lock).
   source-install:
-    name: Install from source
+    name: Install from source (Python ${{ matrix.python-version }})
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        # Change the classifiers in pyproject.toml together with this list.
+        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
     steps:
       - name: Check out football repository
         uses: actions/checkout@v4
@@ -75,8 +82,8 @@ jobs:
       # A Python that uv manages has the C headers. The build needs them.
       - name: Install the package into a virtual environment
         run: |
-          uv venv --python 3.12 --managed-python
-          uv pip install .
+          uv venv --python ${{ matrix.python-version }} --managed-python
+          uv pip install --group test .
 
       # Run from another directory, so that Python imports the installed
       # package and not the source tree.
@@ -86,6 +93,13 @@ jobs:
           cd "$RUNNER_TEMP"
           python "$GITHUB_WORKSPACE/demo/smoke_test.py"
           python "$GITHUB_WORKSPACE/gfootball/env/engine_binding_test.py"
+
+      # The tests use the Python files of the source tree and the installed
+      # engine. --fast: the job "core" runs the long tests.
+      - name: Environment tests (short)
+        run: |
+          source .venv/bin/activate
+          python -m pytest -n auto --fast -rs
 
   core:
     name: Environment (core image)

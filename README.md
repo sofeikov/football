@@ -13,7 +13,7 @@ current Python versions. This fork makes it build and run on current tools.
 
 | | Upstream | This fork |
 |---|---|---|
-| Python | Old versions only (needs `gym` 0.21 or older) | 3.10 and later (tested on 3.12) |
+| Python | Old versions only (needs `gym` 0.21 or older) | 3.10 and later (tested on 3.10 to 3.14) |
 | Environment API | OpenAI `gym` 0.x | [Gymnasium](https://gymnasium.farama.org/) 1.x |
 | Packaging | `pip`, `setup.py`, `requirements.txt` | [uv](https://docs.astral.sh/uv/), `pyproject.toml`, `uv.lock`, [scikit-build-core](https://scikit-build-core.readthedocs.io/) |
 | Training example | TensorFlow 1.15, OpenAI Baselines | PyTorch, [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) |
@@ -61,7 +61,7 @@ docker run --rm -v "$PWD/demo:/demo" gfootball python3 /demo/smoke_test.py
 ## Install from source
 
 The supported platform is Linux. This fork is tested on Ubuntu 24.04 with
-Python 3.12. The macOS and Windows build instructions in
+Python 3.10 to 3.14. The macOS and Windows build instructions in
 [compile_engine.md](gfootball/doc/compile_engine.md) come from upstream and
 were not tested again for this fork.
 
@@ -536,8 +536,9 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   ([.pre-commit-config.yaml](.pre-commit-config.yaml)).
   `pre-commit run --all-files` runs them on all files.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
-  lint, the type check, a lock file check, an install from source (`uv pip install .`) with
-  a smoke test, the environment tests (without and with a virtual
+  lint, the type check, a lock file check, an install from source
+  (`uv pip install .`) with the short tests on Python 3.10 to 3.14, the
+  environment tests (without and with a virtual
   display) and the tests of the training example (each in its image)
   on each push to `master` and on each pull request. It does not run
   for changes that touch only `gfootball/doc/`, `CONTRIBUTING.md` or

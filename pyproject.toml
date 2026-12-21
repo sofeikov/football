@@ -22,13 +22,20 @@ license-files = [
 ]
 authors = [{ name = "Google LLC", email = "no-reply@google.com" }]
 maintainers = [{ name = "Konstantin Sofeikov" }]
-# gymnasium 1.x requires Python >=3.10; no upper cap (supports 3.10-3.13).
+# gymnasium 1.x requires Python >=3.10. There is no upper limit; the job
+# "source-install" of .github/workflows/linux-tests.yml tests the versions in
+# the classifiers below.
 requires-python = ">=3.10"
 keywords = ["gfootball", "reinforcement-learning", "gymnasium", "python", "machine learning"]
 classifiers = [
     "Intended Audience :: Science/Research",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Programming Language :: C++",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]

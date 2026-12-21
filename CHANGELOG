@@ -12,7 +12,8 @@ v2.10.3. The major version changes because the Python API changed.
 - Replace OpenAI gym with Gymnasium 1.x: step() returns 5 values
   (observation, reward, terminated, truncated, info) and reset() returns
   (observation, info).
-- Require Python 3.10 or later. Remove the Python 2 code (six, __future__).
+- Require Python 3.10 or later (tested on 3.10 to 3.14). Remove the Python 2
+  code (six, __future__).
 - Replace pip, setup.py metadata and requirements.txt with uv, pyproject.toml
   and uv.lock.
 - Replace the TensorFlow / OpenAI Baselines training example (run_ppo2.py,
