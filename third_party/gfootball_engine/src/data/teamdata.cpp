@@ -68,7 +68,7 @@ Vector3 GetDefaultRolePosition(e_PlayerRole role) {
   }
 }
 
-TeamData::TeamData(int teamDatabaseID, const std::vector<FormationEntry> &f) {
+TeamData::TeamData(int teamDatabaseID, const std::deque<FormationEntry> &f) {
   DO_VALIDATION;
   formation.resize(f.empty() ? playerNum : f.size());
   int player_count = formation.size();

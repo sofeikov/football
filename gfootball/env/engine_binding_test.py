@@ -61,6 +61,49 @@ class EngineBindingTest(unittest.TestCase):
     config.left_team[0].lazy = False
     self.assertFalse(config.left_team[0].lazy)
 
+  def _entry(self, x):
+    return libgame.FormationEntry(
+        x, 0.0, libgame.e_PlayerRole.e_PlayerRole_CB, False, True)
+
+  def test_team_element_stays_valid_after_append(self):
+    team = libgame.ScenarioConfig.make().left_team
+    team.append(self._entry(0.5))
+    first = team[0]
+    for _ in range(5000):
+      team.append(self._entry(0.0))
+    self.assertEqual(first.position[0], 0.5)
+    first.lazy = True
+    self.assertTrue(team[0].lazy)
+
+  def test_team_list_functions(self):
+    team = libgame.ScenarioConfig.make().left_team
+    team.extend([self._entry(0.0), self._entry(0.25)])
+    team.extend(team)
+    self.assertEqual([entry.position[0] for entry in team],
+                     [0.0, 0.25, 0.0, 0.25])
+    team[-1] = self._entry(0.5)
+    self.assertEqual(team[3].position[0], 0.5)
+    for index in (4, -5):
+      with self.assertRaises(IndexError):
+        team[index]
+    with self.assertRaises((TypeError, RuntimeError)):
+      # The second element has an incorrect type for this test.
+      team.extend([self._entry(0.0), None])  # ty: ignore[invalid-argument-type]
+    self.assertEqual(len(team), 4)
+    # A function that removes or moves elements makes the references of
+    # Python to them invalid.
+    for name in ('clear', 'pop', 'insert', '__delitem__'):
+      self.assertFalse(hasattr(team, name), name)
+
+  def test_team_list_grows_during_iteration(self):
+    team = libgame.ScenarioConfig.make().left_team
+    team.append(self._entry(0.5))
+    for count, entry in enumerate(team):
+      self.assertEqual(entry.position[0], 0.5)
+      if count < 1000:
+        team.append(self._entry(0.5))
+    self.assertEqual(len(team), 1001)
+
   def test_ball_position_is_a_reference(self):
     config = libgame.ScenarioConfig.make()
     config.ball_position[0] = 0.5

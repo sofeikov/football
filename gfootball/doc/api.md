@@ -38,6 +38,12 @@ On top of the standard API, we provide a number of additional methods:
 * `set_state(state)` - restores environment's state to previously snapshoted
   state using `get_state()`. This method can be used to check outcome of executing
   sequences of different actions starting at a fixed state.
+  The state can come from a different process, but both must use the same
+  version of the engine, the same scenario and the same number of controlled
+  players. If not, or if the state is damaged, `set_state` raises a
+  `ValueError` and the environment does not change.
+  Load only states from a source that you trust: a state contains data in the
+  `pickle` format, which can run code.
 * `write_dump(name)` - writes a dump of the current scenario to the disk. Dump
   contains a snapshot of observations for each step of the episode and can be used
   to analyze episode's trajectory offline.

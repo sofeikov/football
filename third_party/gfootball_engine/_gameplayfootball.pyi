@@ -439,100 +439,12 @@ class PlayerInfo:
     def tired_factor(self) -> float:
         ...
 class PlayerInfoVec:
-    __hash__: typing.ClassVar[None] = None
-    def __bool__(self) -> bool:
-        """
-        Check whether the list is nonempty
-        """
-    def __contains__(self, x: PlayerInfo) -> bool:
-        """
-        Return true the container contains ``x``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        """
-        Delete the list elements at index ``i``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: slice) -> None:
-        """
-        Delete list elements using a slice object
-        """
-    def __eq__(self, arg0: PlayerInfoVec) -> bool:
-        ...
-    @typing.overload
-    def __getitem__(self, s: slice) -> PlayerInfoVec:
-        """
-        Retrieve list elements using a slice object
-        """
-    @typing.overload
-    def __getitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> PlayerInfo:
-        ...
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, arg0: PlayerInfoVec) -> None:
-        """
-        Copy constructor
-        """
-    @typing.overload
-    def __init__(self, arg0: collections.abc.Iterable) -> None:
+    def __getitem__(self, index: typing.SupportsInt | typing.SupportsIndex) -> PlayerInfo:
         ...
     def __iter__(self) -> collections.abc.Iterator[PlayerInfo]:
         ...
     def __len__(self) -> int:
         ...
-    def __ne__(self, arg0: PlayerInfoVec) -> bool:
-        ...
-    @typing.overload
-    def __setitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex, arg1: PlayerInfo) -> None:
-        ...
-    @typing.overload
-    def __setitem__(self, arg0: slice, arg1: PlayerInfoVec) -> None:
-        """
-        Assign list elements using a slice object
-        """
-    def append(self, x: PlayerInfo) -> None:
-        """
-        Add an item to the end of the list
-        """
-    def clear(self) -> None:
-        """
-        Clear the contents
-        """
-    def count(self, x: PlayerInfo) -> int:
-        """
-        Return the number of times ``x`` appears in the list
-        """
-    @typing.overload
-    def extend(self, L: PlayerInfoVec) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    @typing.overload
-    def extend(self, L: collections.abc.Iterable) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    def insert(self, i: typing.SupportsInt | typing.SupportsIndex, x: PlayerInfo) -> None:
-        """
-        Insert an item at a given position.
-        """
-    @typing.overload
-    def pop(self) -> PlayerInfo:
-        """
-        Remove and return the last item
-        """
-    @typing.overload
-    def pop(self, i: typing.SupportsInt | typing.SupportsIndex) -> PlayerInfo:
-        """
-        Remove and return the item at index ``i``
-        """
-    def remove(self, x: PlayerInfo) -> None:
-        """
-        Remove the first item from the list whose value is x. It is an error if there is no such item.
-        """
 class ControllerInfo:
     def __init__(self, controlled_player: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
@@ -540,100 +452,12 @@ class ControllerInfo:
     def controlled_player(self) -> int:
         ...
 class ControllerInfoVec:
-    __hash__: typing.ClassVar[None] = None
-    def __bool__(self) -> bool:
-        """
-        Check whether the list is nonempty
-        """
-    def __contains__(self, x: ControllerInfo) -> bool:
-        """
-        Return true the container contains ``x``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        """
-        Delete the list elements at index ``i``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: slice) -> None:
-        """
-        Delete list elements using a slice object
-        """
-    def __eq__(self, arg0: ControllerInfoVec) -> bool:
-        ...
-    @typing.overload
-    def __getitem__(self, s: slice) -> ControllerInfoVec:
-        """
-        Retrieve list elements using a slice object
-        """
-    @typing.overload
-    def __getitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> ControllerInfo:
-        ...
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, arg0: ControllerInfoVec) -> None:
-        """
-        Copy constructor
-        """
-    @typing.overload
-    def __init__(self, arg0: collections.abc.Iterable) -> None:
+    def __getitem__(self, index: typing.SupportsInt | typing.SupportsIndex) -> ControllerInfo:
         ...
     def __iter__(self) -> collections.abc.Iterator[ControllerInfo]:
         ...
     def __len__(self) -> int:
         ...
-    def __ne__(self, arg0: ControllerInfoVec) -> bool:
-        ...
-    @typing.overload
-    def __setitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex, arg1: ControllerInfo) -> None:
-        ...
-    @typing.overload
-    def __setitem__(self, arg0: slice, arg1: ControllerInfoVec) -> None:
-        """
-        Assign list elements using a slice object
-        """
-    def append(self, x: ControllerInfo) -> None:
-        """
-        Add an item to the end of the list
-        """
-    def clear(self) -> None:
-        """
-        Clear the contents
-        """
-    def count(self, x: ControllerInfo) -> int:
-        """
-        Return the number of times ``x`` appears in the list
-        """
-    @typing.overload
-    def extend(self, L: ControllerInfoVec) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    @typing.overload
-    def extend(self, L: collections.abc.Iterable) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    def insert(self, i: typing.SupportsInt | typing.SupportsIndex, x: ControllerInfo) -> None:
-        """
-        Insert an item at a given position.
-        """
-    @typing.overload
-    def pop(self) -> ControllerInfo:
-        """
-        Remove and return the last item
-        """
-    @typing.overload
-    def pop(self, i: typing.SupportsInt | typing.SupportsIndex) -> ControllerInfo:
-        """
-        Remove and return the item at index ``i``
-        """
-    def remove(self, x: ControllerInfo) -> None:
-        """
-        Remove the first item from the list whose value is x. It is an error if there is no such item.
-        """
 class SharedInfo:
     def __init__(self) -> None:
         ...
@@ -698,100 +522,18 @@ class FormationEntry:
     def role(self) -> e_PlayerRole:
         ...
 class FormationEntryVec:
-    __hash__: typing.ClassVar[None] = None
-    def __bool__(self) -> bool:
-        """
-        Check whether the list is nonempty
-        """
-    def __contains__(self, x: FormationEntry) -> bool:
-        """
-        Return true the container contains ``x``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
-        """
-        Delete the list elements at index ``i``
-        """
-    @typing.overload
-    def __delitem__(self, arg0: slice) -> None:
-        """
-        Delete list elements using a slice object
-        """
-    def __eq__(self, arg0: FormationEntryVec) -> bool:
-        ...
-    @typing.overload
-    def __getitem__(self, s: slice) -> FormationEntryVec:
-        """
-        Retrieve list elements using a slice object
-        """
-    @typing.overload
-    def __getitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> FormationEntry:
-        ...
-    @typing.overload
-    def __init__(self) -> None:
-        ...
-    @typing.overload
-    def __init__(self, arg0: FormationEntryVec) -> None:
-        """
-        Copy constructor
-        """
-    @typing.overload
-    def __init__(self, arg0: collections.abc.Iterable) -> None:
+    def __getitem__(self, index: typing.SupportsInt | typing.SupportsIndex) -> FormationEntry:
         ...
     def __iter__(self) -> collections.abc.Iterator[FormationEntry]:
         ...
     def __len__(self) -> int:
         ...
-    def __ne__(self, arg0: FormationEntryVec) -> bool:
+    def __setitem__(self, index: typing.SupportsInt | typing.SupportsIndex, entry: FormationEntry) -> None:
         ...
-    @typing.overload
-    def __setitem__(self, arg0: typing.SupportsInt | typing.SupportsIndex, arg1: FormationEntry) -> None:
+    def append(self, entry: FormationEntry) -> None:
         ...
-    @typing.overload
-    def __setitem__(self, arg0: slice, arg1: FormationEntryVec) -> None:
-        """
-        Assign list elements using a slice object
-        """
-    def append(self, x: FormationEntry) -> None:
-        """
-        Add an item to the end of the list
-        """
-    def clear(self) -> None:
-        """
-        Clear the contents
-        """
-    def count(self, x: FormationEntry) -> int:
-        """
-        Return the number of times ``x`` appears in the list
-        """
-    @typing.overload
-    def extend(self, L: FormationEntryVec) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    @typing.overload
-    def extend(self, L: collections.abc.Iterable) -> None:
-        """
-        Extend the list by appending all the items in the given list
-        """
-    def insert(self, i: typing.SupportsInt | typing.SupportsIndex, x: FormationEntry) -> None:
-        """
-        Insert an item at a given position.
-        """
-    @typing.overload
-    def pop(self) -> FormationEntry:
-        """
-        Remove and return the last item
-        """
-    @typing.overload
-    def pop(self, i: typing.SupportsInt | typing.SupportsIndex) -> FormationEntry:
-        """
-        Remove and return the item at index ``i``
-        """
-    def remove(self, x: FormationEntry) -> None:
-        """
-        Remove the first item from the list whose value is x. It is an error if there is no such item.
-        """
+    def extend(self, entries: collections.abc.Iterable[FormationEntry]) -> None:
+        ...
 class GameConfig:
     render: bool
     @staticmethod
@@ -822,11 +564,9 @@ class ScenarioConfig:
     end_episode_on_out_of_play: bool
     end_episode_on_possession_change: bool
     end_episode_on_score: bool
-    left_team: FormationEntryVec
     offsides: bool
     real_time: bool
     reverse_team_processing: bool
-    right_team: FormationEntryVec
     use_magnet: bool
     @staticmethod
     def make() -> ScenarioConfig:
@@ -859,6 +599,9 @@ class ScenarioConfig:
     def left_agents(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
     @property
+    def left_team(self) -> FormationEntryVec:
+        ...
+    @property
     def left_team_difficulty(self) -> float:
         ...
     @left_team_difficulty.setter
@@ -869,6 +612,9 @@ class ScenarioConfig:
         ...
     @right_agents.setter
     def right_agents(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
+        ...
+    @property
+    def right_team(self) -> FormationEntryVec:
         ...
     @property
     def right_team_difficulty(self) -> float:
