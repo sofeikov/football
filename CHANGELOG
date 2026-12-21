@@ -30,10 +30,13 @@ v2.10.3. The major version changes because the Python API changed.
 - The registered environments run with the Gymnasium environment checker.
   With representation='raw', pass disable_env_checker=True to
   gymnasium.make: this representation has no observation space.
-- Docker: one multi-stage Dockerfile for both images; the versions come from
+- Docker: one multi-stage Dockerfile for all images; the versions come from
   uv.lock; the engine is compiled without debug symbols by default
   (GFOOTBALL_DEBUG_SYMBOLS=ON turns them on).
 - Raise the CMake minimum version to 3.12.
+- Port the multi-agent example (examples/run_multiagent_rllib.py) to the
+  current Ray RLlib API (Ray 2.61). New optional extra "rllib" and new Docker
+  target "rllib".
 - Tests: pytest with pytest-xdist runs all tests in parallel
   (python3 -m pytest -n auto). The tests that render have skip marks.
 - Add ruff, Linux CI and Dependabot.

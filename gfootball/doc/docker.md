@@ -21,9 +21,9 @@ command to `/etc/profile` to not worry about it in the future.
 
 ## Build Docker image
 
-Both images come from the same `Dockerfile`. The build needs BuildKit, which
+All images come from the same `Dockerfile`. The build needs BuildKit, which
 is the default builder since Docker Engine 23.0. The C++ engine is compiled one
-time and both images use it. Docker compiles the engine again only when the
+time and all images use it. Docker compiles the engine again only when the
 C++ source of the engine, its CMake files, the build script or the system
 packages change. After a change of a Python file, the build takes seconds.
 
@@ -42,9 +42,19 @@ training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 docker build . -t gfootball-examples --target examples
 ```
 
-By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
-which include CUDA support on Linux, add
-`--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
+### Environment with the multi-agent Ray RLlib example
+
+This image has PyTorch and Ray RLlib, which the multi-agent example
+(`gfootball/examples/run_multiagent_rllib.py`) needs. It does not have
+Stable-Baselines3, and its Gymnasium version is the one that Ray RLlib needs.
+
+```
+docker build . -t gfootball-rllib --target rllib
+```
+
+By default the `gfootball-examples` and `gfootball-rllib` images get CPU-only
+PyTorch wheels. To get the PyPI wheels, which include CUDA support on Linux,
+add `--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
 
 ## Content of the images
 

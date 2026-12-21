@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 #
-# Images of Google Research Football. One file, two images:
+# Images of Google Research Football. One file, three images:
 #
 #   docker build . -t gfootball                             # environment only
 #   docker build . -t gfootball-examples --target examples  # + PyTorch, Stable-Baselines3
+#   docker build . -t gfootball-rllib --target rllib        # + PyTorch, Ray RLlib
 #
 # The stages are ordered so that a change rebuilds only what depends on it:
 #   build-system  compiler and development packages  <- this file only
@@ -14,7 +15,7 @@
 # A change of a Python file does not compile the engine again.
 #
 # The compiler is only in the build-system and engine stages. The images
-# (core, examples) are built on the runtime stage: they have no compiler and
+# (core, examples, rllib) are built on the runtime stage: they have no compiler and
 # no development packages, and their default user is not root.
 #
 # The build needs BuildKit (the default builder since Docker Engine 23.0).
@@ -168,6 +169,44 @@ COPY gfootball /gfootball/gfootball
 # The files keep the permissions of the checkout. Make them readable for the
 # user of the image also if the checkout is not readable for other users.
 RUN chmod -R a+rX /gfootball
+WORKDIR /gfootball
+# No .pyc files in a source directory that is mounted into the container.
+ENV PYTHONDONTWRITEBYTECODE=1
+# HOME is set for the case that the container runs with another user ID.
+ENV HOME=/home/gfootball
+USER gfootball
+
+# ---- rllib-base: PyTorch and Ray RLlib ----------------------------------------
+# The multi-agent training example (gfootball/examples/run_multiagent_rllib.py)
+# uses them. Ray RLlib pins its own Gymnasium version, so this image has
+# another Gymnasium version than the other two images (see [tool.uv] in
+# pyproject.toml). PyTorch is installed as in the examples-base stage.
+FROM base AS rllib-base
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
+RUN cd /gfootball \
+  && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play --extra rllib -o /tmp/requirements-all.txt \
+  && uv export -q --locked --no-emit-project --no-dev --group test --no-hashes --extra play --extra rllib --prune torch -o /tmp/requirements.txt \
+  && grep -E '^torch==' /tmp/requirements-all.txt > /tmp/requirements-torch.txt \
+  && uv pip install --system --break-system-packages --no-cache \
+       -r /tmp/requirements-torch.txt --index-url $TORCH_INDEX_URL \
+  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
+
+# ---- rllib: the environment with the multi-agent example dependencies ---------
+FROM rllib-base AS rllib
+# The same steps as in the core stage.
+RUN --mount=type=bind,target=/src,rw \
+    --mount=type=bind,from=engine,source=/gfootball/third_party/gfootball_engine/libgame.so,target=/engine/libgame.so \
+  cd /src \
+  && mkdir -p third_party/gfootball_engine/lib \
+  && cp /engine/libgame.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
+  && GFOOTBALL_USE_PREBUILT_SO=1 \
+     uv pip install --system --break-system-packages --no-cache --no-build-isolation --no-deps .
+# /gfootball has the Python source with the tests, the pytest configuration
+# and the demo scripts. To use the source of a checkout, mount it on
+# /gfootball.
+COPY conftest.py pyproject.toml /gfootball/
+COPY demo /gfootball/demo
+COPY gfootball /gfootball/gfootball
 WORKDIR /gfootball
 # No .pyc files in a source directory that is mounted into the container.
 ENV PYTHONDONTWRITEBYTECODE=1
