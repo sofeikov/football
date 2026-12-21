@@ -2,6 +2,7 @@
 
 # Output directories
 build*/
+demo/out/
 third_party/gfootball_engine/build*/
 
 # CMake files and directories

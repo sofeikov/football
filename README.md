@@ -1,258 +1,380 @@
-# Google Research Football
+# Google Research Football (modernized fork)
 
-This repository contains an RL environment based on open-source game Gameplay
-Football. <br> It was created by the Google Brain team for research purposes.
+Google Research Football (GRF) is a reinforcement-learning environment in which
+agents play football in a 3D physics-based simulator. The Google Brain team
+released it in 2019 ([paper](https://arxiv.org/abs/1907.11180)). The game engine
+is a modified version of the open-source game Gameplay Football by
+Bastiaan Konings Schuiling.
 
-Useful links:
+This repository is a fork of
+[google-research/football](https://github.com/google-research/football). The
+upstream project has had no code changes since 2022 and does not install on
+current Python versions. This fork makes it build and run on current tools.
 
-* [Run in Colab](https://colab.research.google.com/github/google-research/football/blob/master/gfootball/colabs/gfootball_example_from_prebuild.ipynb) - start training in less that 2 minutes.
-* [Google Research Football Paper](https://arxiv.org/abs/1907.11180)
-* [GoogleAI blog post](https://ai.googleblog.com/2019/06/introducing-google-research-football.html)
-* [Google Research Football on Cloud](https://towardsdatascience.com/reproducing-google-research-football-rl-results-ac75cf17190e)
-* [GRF Kaggle competition](https://www.kaggle.com/c/google-football) - take part in the competition playing games against others, win prizes and become the GRF Champion!
+| | Upstream | This fork |
+|---|---|---|
+| Python | Old versions only (needs `gym` 0.21 or older) | 3.10 and later (tested on 3.12) |
+| Environment API | OpenAI `gym` 0.x | [Gymnasium](https://gymnasium.farama.org/) 1.x |
+| Packaging | `pip`, `setup.py`, `requirements.txt` | [uv](https://docs.astral.sh/uv/), `pyproject.toml`, `uv.lock` |
+| Training example | TensorFlow 1.15, OpenAI Baselines | PyTorch, [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) |
+| Python 2 code (`six`, `__future__`) | present | removed |
 
+The game engine, the scenarios, the observations and the actions are the same
+as in upstream version 2.10.3.
 
-We'd like to thank Bastiaan Konings Schuiling, who authored and open-sourced the original version of this game.
+## Contents
 
+- [Quick start (Docker)](#quick-start-docker)
+- [Install from source](#install-from-source)
+- [Use the environment](#use-the-environment)
+- [Render a match to video (no GPU, no display)](#render-a-match-to-video-no-gpu-no-display)
+- [Train an agent (PyTorch)](#train-an-agent-pytorch)
+- [Play the game](#play-the-game)
+- [Tests](#tests)
+- [Documentation](#documentation)
+- [Known limitations](#known-limitations)
+- [Citation, credits and license](#citation-credits-and-license)
 
-## Run & render in Docker (headless — no GPU, no display)
+## Quick start (Docker)
 
-A self-contained tutorial for building the engine and **rendering a football
-match to video** on a machine with no GPU and no display (e.g. a remote server),
-without installing anything on the host. Everything runs in one Docker image.
-Helper scripts live in [`demo/`](demo/); run all commands from the repo root.
-
-> The repo `Dockerfile` has been fixed to build against modern tooling — see
-> [Troubleshooting](#troubleshooting-headless-docker) for the three issues it works around.
-
-**1. Build the engine image** (compiles the C++ engine; a few minutes):
+Docker is the recommended method on Linux. It needs no packages on the host,
+no GPU and no display. Run all commands from the repository root.
 
 ```shell
+git clone https://github.com/sofeikov/football.git
+cd football
+
+# Build the image. This compiles the C++ engine and takes a few minutes.
 docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball
-docker run --rm gfootball python3 -c "import gfootball_engine as g; print('engine OK:', hasattr(g,'GameEnv'))"
-```
 
-**2. Smoke-test the Gym loop** (headless, no graphics):
-
-```shell
+# Run 3 episodes with random actions.
 docker run --rm -v "$PWD/demo:/demo" gfootball python3 /demo/smoke_test.py
 # -> action_space Discrete(19), observation_space Box(115,), ... SMOKE OK
 ```
 
-**3. Render a 3D match to video.** With no GPU we use Mesa software rendering on a
-virtual display. Two non-obvious requirements: the virtual display needs the GLX
-extension, and we start `Xvfb` manually (the `xvfb-run` wrapper hangs in containers):
+## Install from source
+
+The supported platform is Linux. This fork is tested on Ubuntu 24.04 with
+Python 3.12. The macOS and Windows build instructions in
+[compile_engine.md](gfootball/doc/compile_engine.md) come from upstream and
+were not tested again for this fork.
+
+1. Install the system packages and uv:
+
+   ```shell
+   sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
+     libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
+     libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3 python3-dev
+
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+2. Build the engine and install the package into a virtual environment. The
+   install compiles the C++ engine and takes a few minutes.
+
+   ```shell
+   git clone https://github.com/sofeikov/football.git
+   cd football
+   uv venv
+   source .venv/bin/activate
+   uv pip install .
+   ```
+
+3. To use the training example, install with the `examples` extra in place of
+   the last command of step 2. The extra adds PyTorch and Stable-Baselines3.
+
+   ```shell
+   uv pip install ".[examples]"
+   ```
+
+The `gfootball` package on PyPI is the upstream release. It does not contain
+the changes of this fork.
+
+## Use the environment
+
+The environment follows the Gymnasium API.
+
+```python
+import gfootball.env as football_env
+
+env = football_env.create_environment(
+    env_name='academy_empty_goal_close',  # scenario
+    representation='simple115v2',         # observation type
+    rewards='scoring,checkpoints')
+
+obs, info = env.reset()
+for _ in range(1000):
+  action = env.action_space.sample()
+  obs, reward, terminated, truncated, info = env.step(action)
+  if terminated or truncated:
+    obs, info = env.reset()
+env.close()
+```
+
+- `step()` returns 5 values. `truncated` is always `False`, because the
+  environment has no time limit of its own. An episode ends with `terminated`.
+- The environments are also registered with Gymnasium:
+  `gymnasium.make('gfootball:GFootball-11_vs_11_easy_stochastic-SMM-v0')`.
+- To get a rendered frame as an array, create the environment with
+  `render=True` and call `env.render(mode='rgb_array')`.
+- To let the built-in AI control a player, use the `v2` action set and send the
+  `builtin_ai` action. See [demo/bots_video.py](demo/bots_video.py).
+
+More information:
+[environment API](gfootball/doc/api.md),
+[observations and actions](gfootball/doc/observation.md),
+[scenarios](gfootball/doc/scenarios.md),
+[multi-agent support](gfootball/doc/multi_agent.md).
+
+## Render a match to video (no GPU, no display)
+
+The engine draws with OpenGL. On a machine with no GPU and no display (for
+example a remote server), use Mesa software rendering on a virtual display.
+The helper scripts are in [demo/](demo/).
+
+1. Render an episode. The virtual display must have the GLX extension. Start
+   `Xvfb` manually, because the `xvfb-run` wrapper stops responding in
+   containers.
+
+   ```shell
+   mkdir -p demo/out
+   docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 \
+     -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball \
+     bash -c 'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset >/tmp/x.log 2>&1 & \
+              export DISPLAY=:1; sleep 2; python3 /demo/render_video.py'
+   # -> demo/out/video/episode_done_*.avi (approximately 800x450, 10 fps) and a .dump trace
+   ```
+
+2. Convert the output to `.mp4` and take ownership of the files. Docker runs
+   as root, so the output files belong to root.
+
+   ```shell
+   docker run --rm -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball bash -c "
+     python3 /demo/transcode.py
+     chown -R $(id -u):$(id -g) /out
+     chmod -R a+rX,u+w /out"
+   # -> demo/out/**/*.mp4
+   ```
+
+Other scripts that use the same `docker run` command:
+
+| Script | Result |
+|---|---|
+| [demo/smoke_test.py](demo/smoke_test.py) | Runs 3 episodes with random actions. No rendering. |
+| [demo/render_video.py](demo/render_video.py) | Video of one episode with random actions. |
+| [demo/bots_video.py](demo/bots_video.py) | Video of the built-in AI playing. |
+| [demo/dump_repr.py](demo/dump_repr.py) | The 115-float observation as a text file, and the 4 minimap (SMM) planes as PNG files. No rendering. |
+
+Troubleshooting:
+
+- **The render stops at 0% CPU.** The display has no GLX extension, or
+  `xvfb-run` was used. Start `Xvfb` as shown in step 1 and set
+  `LIBGL_ALWAYS_SOFTWARE=1`.
+- **"You are not allowed to open the file".** The output files belong to root.
+  Do step 2.
+
+To show the game window on a Linux desktop from Docker, see
+[docker.md](gfootball/doc/docker.md).
+
+## Train an agent (PyTorch)
+
+[gfootball/examples/run_ppo.py](gfootball/examples/run_ppo.py) trains a PPO
+agent with Stable-Baselines3 on the minimap (SMM) observation.
+
+With Docker, build the image that has PyTorch and Stable-Baselines3:
 
 ```shell
-mkdir -p demo/out
-docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 \
-  -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball \
-  bash -c 'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset >/tmp/x.log 2>&1 & \
-           export DISPLAY=:1; sleep 2; python3 /demo/render_video.py'
-# -> demo/out/video/episode_done_*.avi  (≈800x450, 10 fps) + a .dump trace
+docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball-examples -f Dockerfile_examples
+
+mkdir -p demo/out/ppo
+docker run --rm -v "$PWD/demo/out/ppo:/logs" gfootball-examples \
+  python3 -m gfootball.examples.run_ppo \
+    --level=academy_empty_goal_close --num_timesteps=50000 --logdir=/logs
 ```
 
-Other ready-made scripts (same wrapper): `demo/bots_video.py` renders the
-**built-in AI** playing; `demo/dump_repr.py` writes the raw observations
-(the 115-float vector + the 4-plane SMM minimap as PNGs, no rendering needed).
+In a test run with these settings on a 28-core CPU with no GPU, the mean
+episode reward rose from approximately 0.3 to more than 0.9 in 40,000 steps.
+The training speed was approximately 350 to 400 steps per second.
 
-**4. Get readable `.mp4` files.** Docker runs as root, so outputs are root-owned
-and `.avi`. This transcodes everything to `.mp4` and hands ownership back to you:
+Without Docker, install the `examples` extra and run the same
+`python3 -m gfootball.examples.run_ppo ...` command.
 
-```shell
-docker run --rm -v "$PWD/demo:/demo" -v "$PWD/demo/out:/out" gfootball bash -c "
-  python3 /demo/transcode.py
-  chown -R $(id -u):$(id -g) /out
-  chmod -R a+rX,u+w /out"
-# -> demo/out/**/*.mp4 (plays in VLC / mpv / any Linux player)
-```
+The log directory gets:
 
-### Troubleshooting (headless Docker)
+- `progress.csv`: training statistics for each epoch,
+- `N.monitor.csv`: reward and length of each episode of environment `N`,
+- `checkpoints/ppo_*_steps.zip`: one checkpoint for each `--save_interval`
+  epochs. With the default settings that is one checkpoint for each 102,400
+  steps, so the 50,000-step run above writes none.
+- `final_model.zip`: the model at the end of training.
 
-These are real issues hit running this 2019-era project today; all are already
-handled by the fixed `Dockerfile` and the commands above.
+Use a different `--logdir` for each run. A run overwrites the files of an
+earlier run in the same directory. With Docker, the files belong to root; the
+`chown` command in
+[Render a match to video](#render-a-match-to-video-no-gpu-no-display) changes
+that.
 
-- **Render hangs at ~0% CPU** — `xvfb-run` deadlocks in containers and the default
-  display lacks GLX. Start `Xvfb` manually with `+extension GLX +render` and set
-  `LIBGL_ALWAYS_SOFTWARE=1` (as in step 3).
-- **"You are not allowed to open the file"** — root-owned outputs; fix with the
-  `chown`/`chmod` step (step 4).
+Important flags (`--helpfull` shows all of them):
 
+| Flag | Default | Meaning |
+|---|---|---|
+| `--level` | `academy_empty_goal_close` | Scenario. |
+| `--policy` | `cnn` | `cnn` (Nature CNN), `impala_cnn`, or `gfootball_impala_cnn` (the network from the paper). |
+| `--state` | `extracted_stacked` | `extracted_stacked` stacks the last 4 frames. `extracted` uses 1 frame. |
+| `--reward_experiment` | `scoring` | `scoring` or `scoring,checkpoints`. |
+| `--num_envs` | `8` | Number of parallel environments. |
+| `--num_timesteps` | `2000000` | Total number of environment steps. |
+| `--nsteps` | `128` | Environment steps for each epoch, in each environment. |
+| `--save_interval` | `100` | Number of epochs between checkpoints. `0` writes no checkpoints. |
+| `--logdir` | new directory in the system temp directory | Directory for logs, checkpoints and the final model. |
+| `--load_path` | none | Checkpoint to continue from. |
+| `--device` | `auto` | PyTorch device. |
 
-## Quick Start
+`gfootball/examples/repro_scoring_easy.sh` and
+`gfootball/examples/repro_checkpoint_easy.sh` have the PPO hyperparameters
+from the paper. The results of the paper were not reproduced with this
+PyTorch port.
 
-### In colab
+Differences from the upstream TensorFlow example (`run_ppo2.py`): the `lstm`
+and `mlp` policies are not available, and the value update is not clipped.
 
-Open our example [Colab](https://colab.research.google.com/github/google-research/football/blob/master/gfootball/colabs/gfootball_example_from_prebuild.ipynb), that will allow you to start training your model in less than 2 minutes.
+### Use a trained agent
 
-This method doesn't support game rendering on screen - if you want to see the game running, please use the method below.
+The `sb3_ppo` player loads a checkpoint from `run_ppo.py`. It needs the
+`examples` extra. In the commands below, `$CHECKPOINT` is the path of a
+checkpoint, for example `CHECKPOINT=demo/out/ppo/final_model.zip`.
 
-### Using Docker
+- Watch the agent play. This opens a game window. On a machine with no
+  display, add `--render=False --real_time=False`; the scores then show in the
+  log.
 
-This is the recommended way for Linux-based systems to avoid incompatible package versions.
-Instructions are available [here](gfootball/doc/docker.md).
+  ```shell
+  python3 -m gfootball.play_game --level=academy_empty_goal_close \
+    --players "sb3_ppo:left_players=1,checkpoint=$CHECKPOINT"
+  ```
 
-### On your computer
+- Play against the agent with the keyboard:
 
-This project is managed with [uv](https://docs.astral.sh/uv/) — there is no
-`pip` or `requirements.txt`. Dependencies and the build toolchain are declared
-in `pyproject.toml`, and uv handles everything else.
+  ```shell
+  python3 -m gfootball.play_game \
+    --players "keyboard:left_players=1;sb3_ppo:right_players=1,checkpoint=$CHECKPOINT"
+  ```
 
-#### 1. Install required packages
-#### Linux
-```shell
-sudo apt-get install git cmake build-essential libgl1-mesa-dev libsdl2-dev \
-libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev libboost-all-dev \
-libdirectfb-dev libst-dev mesa-utils xvfb x11vnc python3
+  The game must use the action set the agent was trained with (`default`),
+  so do not use `--action_set=full` here. The `default` action set has no
+  actions for the Q key and for the "without the ball" column of the S, D and
+  W keys in the table of [Play the game](#play-the-game), so these do nothing.
 
-# Install uv:
-curl -LsSf https://astral.sh/uv/install.sh | sh
-```
+- Train against the agent. Give the player to `create_environment`:
 
-#### macOS
-First install [brew](https://brew.sh/). It should automatically install Command Line Tools.
-Next install required packages (uv is available from brew):
+  ```python
+  env = football_env.create_environment(
+      env_name='11_vs_11_easy_stochastic',
+      extra_players=['sb3_ppo:right_players=1,checkpoint=/path/to/final_model.zip'])
+  ```
 
-```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3 uv
-```
+## Play the game
 
+`play_game` opens a game window, so it needs a display.
 
-#### Windows
-Install [Git](https://git-scm.com/download/win) and [Python 3](https://www.python.org/downloads/).
-Install uv in the Command Line (here and for the **next steps** type `python` instead of `python3`):
-```commandline
-powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-```
-
-
-#### 2. Install GFootball
-
-Create and activate a virtual environment with uv:
-```shell
-uv venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
-```
-
-#### Option a. From PyPi package (recommended)
-```shell
-uv pip install gfootball
-```
-
-#### Option b. Installing from sources using GitHub repository 
-(On Windows you have to install additional tools and set an environment variable, see 
-[Compiling Engine](gfootball/doc/compile_engine.md#windows) for detailed instructions.)
-
-```shell
-git clone https://github.com/google-research/football.git
-cd football
-```
-
-Next, build the game engine and install dependencies:
-
-```shell
-uv pip install .
-```
-This command can run for a couple of minutes, as it compiles the C++ environment in the background.
-If you face any problems, first check [Compiling Engine](gfootball/doc/compile_engine.md) documentation and search GitHub issues.
-
-
-#### 3. Time to play!
 ```shell
 python3 -m gfootball.play_game --action_set=full
 ```
-Make sure to check out the [keyboard mappings](#keyboard-mappings).
-To quit the game press Ctrl+C in the terminal.
 
-# Contents #
+By default the keyboard controls the left team in the `11_vs_11_stochastic`
+scenario. The `--players` flag sets who controls the players. The player types
+are the modules in `gfootball/env/players/`: `keyboard`, `gamepad`, `bot`,
+`lazy`, `replay` and `sb3_ppo`. `python3 -m gfootball.play_game --helpfull`
+shows all flags. Press Ctrl+C in the terminal to stop the game.
 
-* [Running training](#training-agents-to-play-GRF)
-* [Playing the game](#playing-the-game)
-    * [Keyboard mappings](#keyboard-mappings)
-    * [Play vs built-in AI](#play-vs-built-in-AI)
-    * [Play vs pre-trained agent](#play-vs-pre-trained-agent)
-    * [Trained checkpoints](#trained-checkpoints)
-* [Environment API](gfootball/doc/api.md)
-* [Observations & Actions](gfootball/doc/observation.md)
-* [Scenarios](gfootball/doc/scenarios.md)
-* [Multi-agent support](gfootball/doc/multi_agent.md)
-* [Running in docker](gfootball/doc/docker.md)
-* [Saving replays, logs, traces](gfootball/doc/saving_replays.md)
-* [Imitation Learning](gfootball/doc/imitation.md)
+The environment gets one action for each 100 ms, so the controls can feel slow.
 
-## Training agents to play GRF
+| Key | With the ball | Without the ball |
+|---|---|---|
+| Arrow keys | Run | Run |
+| `S` | Short pass | Pressure |
+| `A` | High pass | Sliding tackle |
+| `D` | Shot | Team pressure |
+| `W` | Long pass | Goalkeeper pressure |
+| `Q` | | Switch the active player |
+| `C` | Dribble | |
+| `E` | Sprint | Sprint |
 
-### Run training
-In order to run TF training, you need to install additional dependencies into
-your active environment with uv:
+## Tests
 
-- TensorFlow: `uv pip install tensorflow==1.15.*` or
-  `uv pip install tensorflow-gpu==1.15.*`, depending on whether you want CPU or
-  GPU version;
-- Sonnet and psutil: `uv pip install dm-sonnet==1.* psutil`;
-- OpenAI Baselines:
-  `uv pip install "git+https://github.com/openai/baselines.git@master"`.
+The environment tests run in the core image:
 
-Then:
+```shell
+docker run --rm gfootball bash -c '
+  set -e
+  for t in gfootball/env/*_test.py; do UNITTEST_IN_DOCKER=1 python3 $t; done'
+```
 
-- To run example PPO experiment on `academy_empty_goal` scenario, run
-  `python3 -m gfootball.examples.run_ppo2 --level=academy_empty_goal_close`
-- To run on `academy_pass_and_shoot_with_keeper` scenario, run
-  `python3 -m gfootball.examples.run_ppo2 --level=academy_pass_and_shoot_with_keeper`
+`UNITTEST_IN_DOCKER=1` makes the tests that need rendering return early
+(6 tests in `football_env_test.py` and 1 test in `wrappers_test.py`). They
+then show as passed. One of them, `test___render`, compares a hash of the
+rendered pixels with a value recorded on a GPU, so it fails with software
+rendering.
 
-In order to train with nice replays being saved, run
-`python3 -m gfootball.examples.run_ppo2 --dump_full_episodes=True --render=True`
+The tests of the training example and the `sb3_ppo` player run in the examples
+image:
 
-In order to reproduce PPO results from the paper, please refer to:
+```shell
+docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
+```
 
-- gfootball/examples/repro_checkpoint_easy.sh
-- gfootball/examples/repro_scoring_easy.sh
+## Documentation
 
-## Playing the game
+- [Environment API](gfootball/doc/api.md)
+- [Observations and actions](gfootball/doc/observation.md)
+- [Scenarios](gfootball/doc/scenarios.md)
+- [Multi-agent support](gfootball/doc/multi_agent.md)
+- [Running in Docker with a display](gfootball/doc/docker.md)
+- [Saving replays, logs and traces](gfootball/doc/saving_replays.md)
+- [Imitation learning](gfootball/doc/imitation.md)
+- [Compiling the engine](gfootball/doc/compile_engine.md)
 
-Please note that playing the game is implemented through an environment, so human-controlled players use the same interface as the agents.
-One important implication is that there is a single action per 100 ms reported to the environment, which might cause a lag effect when playing.
+Repository layout:
 
+| Path | Content |
+|---|---|
+| `gfootball/env/` | The Python environment, wrappers, observations and player types. |
+| `gfootball/scenarios/` | Scenario definitions. |
+| `gfootball/examples/` | Training examples. |
+| `third_party/gfootball_engine/` | The C++ game engine. |
+| `demo/` | Scripts for headless runs and rendering. |
 
-### Keyboard mappings
-The game defines following keyboard mapping (for the `keyboard` player type):
+## Known limitations
 
-* `ARROW UP` - run to the top.
-* `ARROW DOWN` - run to the bottom.
-* `ARROW LEFT` - run to the left.
-* `ARROW RIGHT` - run to the right.
-* `S` - short pass in the attack mode, pressure in the defense mode.
-* `A` - high pass in the attack mode, sliding in the defense mode.
-* `D` - shot in the attack mode, team pressure in the defense mode.
-* `W` - long pass in the attack mode, goalkeeper pressure in the defense mode.
-* `Q` - switch the active player in the defense mode.
-* `C` - dribble in the attack mode.
-* `E` - sprint.
+- **Pre-trained checkpoints.** The download links of the upstream PPO
+  checkpoints return HTTP 403. They were TensorFlow 1.15 checkpoints, and this
+  fork has no code to load them.
+- **Evaluation server.** The code in `gfootball/eval_server/` connects to a
+  Google server that is not available now (its address file returns HTTP 404).
+  The client code is kept, but it cannot be tested.
+- **Multi-agent RLlib example.** `gfootball/examples/run_multiagent_rllib.py`
+  was written for an old Ray RLlib API. Only its Gymnasium imports and its
+  `reset`/`step` calls were changed. It was not tested.
+- **Colab notebooks.** The notebooks in `gfootball/colabs/` install the
+  upstream release 2.9 and do not use the code of this fork.
+- **Paper results.** The PPO results of the paper were not reproduced with the
+  PyTorch training example.
+- **macOS and Windows.** Not tested for this fork.
 
-### Play vs built-in AI
-Run `python3 -m gfootball.play_game --action_set=full`. By default, it starts
-the base scenario and the left player is controlled by the keyboard. Different
-types of players are supported (gamepad, external bots, agents...). For possible
-options run `python3 -m gfootball.play_game -helpfull`.
+## Citation, credits and license
 
-### Play vs pre-trained agent
+If you use the environment in your research, cite the paper:
 
-In particular, one can play against agent trained with `run_ppo2` script with
-the following command (notice no action_set flag, as PPO agent uses default
-action set):
-`python3 -m gfootball.play_game --players "keyboard:left_players=1;ppo2_cnn:right_players=1,checkpoint=$YOUR_PATH"`
+```bibtex
+@article{kurach2019google,
+  title   = {Google Research Football: A Novel Reinforcement Learning Environment},
+  author  = {Kurach, Karol and Raichuk, Anton and Sta{\'n}czyk, Piotr and Zaj{\k{a}}c, Micha{\l} and Bachem, Olivier and Espeholt, Lasse and Riquelme, Carlos and Vincent, Damien and Michalski, Marcin and Bousquet, Olivier and Gelly, Sylvain},
+  journal = {arXiv preprint arXiv:1907.11180},
+  year    = {2019}
+}
+```
 
-### Trained checkpoints
-We provide trained PPO checkpoints for the following scenarios:
+Google Research Football was made by the Google Brain team. The game engine is
+based on Gameplay Football by Bastiaan Konings Schuiling.
 
-  - [11_vs_11_easy_stochastic](https://storage.googleapis.com/gfootball-public-bucket/trained_model_11_vs_11_easy_stochastic),
-  - [academy_run_to_score_with_keeper](https://storage.googleapis.com/gfootball-public-bucket/trained_model_academy_run_to_score_with_keeper_v2).
-
-In order to see the checkpoints playing, run
-`python3 -m gfootball.play_game --players "ppo2_cnn:left_players=1,policy=gfootball_impala_cnn,checkpoint=$CHECKPOINT" --level=$LEVEL`,
-where `$CHECKPOINT` is the path to downloaded checkpoint. Please note that the checkpoints were trained with Tensorflow 1.15 version. Using 
-different Tensorflow version may result in errors. The easiest way to run these checkpoints is through provided `Dockerfile_examples` image.
-See [running in docker](gfootball/doc/docker.md) for details (just override the default Docker definition with `-f Dockerfile_examples` parameter).
-
-In order to train against a checkpoint, you can pass 'extra_players' argument to create_environment function.
-For example extra_players='ppo2_cnn:right_players=1,policy=gfootball_impala_cnn,checkpoint=$CHECKPOINT'.
+The code is released under the [Apache License 2.0](LICENSE).

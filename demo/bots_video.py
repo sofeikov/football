@@ -2,7 +2,8 @@
 
 Trick: with the 'v2' action set there is a `builtin_ai` action. Issuing it every
 frame delegates the controlled player back to the engine's own AI, so the whole
-match is bot-vs-bot. Run under xvfb:  xvfb-run -a python3 /demo/bots_video.py
+match is bot-vs-bot. Run under a virtual display that has the GLX extension;
+start Xvfb manually (see "Render a match to video" in the README).
 """
 import os
 import numpy as np

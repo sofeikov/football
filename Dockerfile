@@ -19,6 +19,6 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 RUN uv pip install --system --break-system-packages setuptools wheel psutil
 
 COPY . /gfootball
-# six and every other runtime dependency come from pyproject.toml.
+# The runtime dependencies come from pyproject.toml.
 RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation .
 WORKDIR '/gfootball'

@@ -1,6 +1,8 @@
-"""Level 2: render a real 3D episode to a video file (headless via xvfb).
+"""Level 2: render a real 3D episode to a video file (headless via Xvfb).
 
-Run under a virtual display:  xvfb-run -a python3 /demo/render_video.py
+Run under a virtual display that has the GLX extension. Start Xvfb manually
+(see "Render a match to video" in the README); xvfb-run stops responding in
+containers.
 The engine renders the pitch + players; GRF writes an .avi (and a trace dump)
 into /out/video when an episode dump is triggered.
 """
