@@ -71,15 +71,32 @@ class Scenario:
     self._scenario_cfg.real_time = self._config['real_time']
     self._scenario_cfg.left_agents = self._config.number_of_left_players()
     self._scenario_cfg.right_agents = self._config.number_of_right_players()
+    # Seed from FootballEnv.reset(seed=...), or None.
+    episode_seed = self._config.take_next_engine_seed()
     # This is needed to record 'game_engine_random_seed' in the dump.
     if 'game_engine_random_seed' not in self._config._values:
-      self._config.set_scenario_value('game_engine_random_seed',
-                                      random.randint(0, 2000000000))
+      if episode_seed is None:
+        episode_seed = random.randint(0, 2000000000)
+        seeded_by_reset = False
+      else:
+        seeded_by_reset = True
+      self._config.set_scenario_value('game_engine_random_seed', episode_seed)
+    else:
+      # A seed in the config has priority over the seed of reset().
+      seeded_by_reset = False
     if not self._scenario_cfg.deterministic:
       self._scenario_cfg.game_engine_random_seed = (
           self._config['game_engine_random_seed'])
       if 'reverse_team_processing' not in self._config:
         self._config['reverse_team_processing'] = (
+            bool(self._config['game_engine_random_seed'] % 2))
+        self._config.derived_reverse_team_processing = True
+      elif seeded_by_reset and self._config.derived_reverse_team_processing:
+        # The first episode set the value from a seed that reset() did not
+        # control. Derive it from the seed of this episode, so that
+        # reset(seed=...) gives the same episode in each environment.
+        self._config.set_scenario_value(
+            'reverse_team_processing',
             bool(self._config['game_engine_random_seed'] % 2))
     if 'reverse_team_processing' in self._config:
       self._scenario_cfg.reverse_team_processing = (

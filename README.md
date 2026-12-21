@@ -126,7 +126,11 @@ env.close()
 - The environments are also registered with Gymnasium:
   `gymnasium.make('gfootball:GFootball-11_vs_11_easy_stochastic-SMM-v0')`.
 - To get a rendered frame as an array, create the environment with
-  `render=True` and call `env.render(mode='rgb_array')`.
+  `render_mode='rgb_array'` and call `env.render()`. This also works with
+  `gymnasium.make(..., render_mode='rgb_array')`. Rendering needs a display;
+  see the next section for a virtual display.
+- `env.reset(seed=N)` starts a reproducible sequence of episodes. See
+  [Seeding](gfootball/doc/api.md#seeding).
 - To let the built-in AI control a player, use the `v2` action set and send the
   `builtin_ai` action. See [demo/bots_video.py](demo/bots_video.py).
 

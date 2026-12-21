@@ -99,7 +99,31 @@ class Config:
         0.5625 * self._values['render_resolution_x'])
     if values:
       self._values.update(values)
+    # Seed of the game engine for the next episode. FootballEnv.reset() sets
+    # it after a call with a seed. None: the scenario builder draws the seed
+    # from the `random` module.
+    self._next_engine_seed = None
+    # True if the scenario builder derived 'reverse_team_processing' from an
+    # engine seed, that is, the caller did not set it.
+    self.derived_reverse_team_processing = False
     self.NewScenario()
+    # The episode number of a new environment. Some scenarios use the episode
+    # number, for example to select the team that kicks off.
+    self._first_episode_number = self._values['episode_number']
+
+  def restart_episode_number(self):
+    """Sets the episode number to its value in a new environment."""
+    self._values['episode_number'] = self._first_episode_number
+
+  def set_next_engine_seed(self, seed):
+    """Sets the seed of the game engine for the next episode only."""
+    self._next_engine_seed = seed
+
+  def take_next_engine_seed(self):
+    """Returns the seed from set_next_engine_seed (or None) and clears it."""
+    seed = self._next_engine_seed
+    self._next_engine_seed = None
+    return seed
 
   def number_of_left_players(self):
     return sum([count_left_players(player)

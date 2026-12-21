@@ -1,13 +1,25 @@
 # Environment API #
 Google Research Football environment follows the Gymnasium (formerly OpenAI Gym) API design:
 
-* `observation, info = reset()` - resets environment to the initial state.
+* `observation, info = reset(seed=None)` - resets environment to the initial state.
+  A call with a seed starts a reproducible sequence of episodes: the same seed
+  gives the same episodes in each environment with the same config. Later
+  calls without a seed continue that sequence. See "Seeding" below.
 * `observation, reward, terminated, truncated, info = step(action)` - performs a single step.
 * `observation = observation()` - returns current observations.
-* `render(mode=human|rgb_array)` - can be called at any time to enable rendering.
+* `render()` - returns the current frame as an RGB array if the environment
+  was created with `render_mode='rgb_array'`, and `None` with
+  `render_mode='human'`. This is the Gymnasium render API:
+  `create_environment(..., render_mode='rgb_array')` or
+  `gymnasium.make(..., render_mode='rgb_array')`.
+  `render(mode=human|rgb_array)` with an explicit mode also works and can be
+  called at any time to enable rendering, also in an environment that was
+  created without a render mode.
   The main difference from the Gymnasium API is that calling `render` enables
   continuous rendering of the episode (no need to call the method on each step).
   Calling `render` enables pixels to be available in the observation.
+  Both render modes need a display, because the engine renders with OpenGL.
+  Only one environment in a process can render.
   Note - rendering slows down `step` method significantly.
 * `disable_render()` - disables rendering previously enabled with `render` call.
 * `close()` - releases environment object.
@@ -25,5 +37,28 @@ On top of the standard API, we provide a number of additional methods:
 * `write_dump(name)` - writes a dump of the current scenario to the disk. Dump
   contains a snapshot of observations for each step of the episode and can be used
   to analyze episode's trajectory offline.
+
+## Seeding
+
+`reset(seed=N)` seeds the random number generator of the environment
+(`env.unwrapped.np_random`). From that call on, the game engine gets the seed
+of each episode from this generator. The call also sets the episode number
+back to its first value, because some scenarios use the episode number to
+select the team that kicks off. Thus `reset(seed=N)` gives the same sequence
+of episodes in a new environment and in a used environment.
+
+- If no call of `reset` had a seed, the engine seed of each episode comes from
+  the `random` module of Python, as in the versions before 3.0.0.
+- A `game_engine_random_seed` value in the config
+  (`other_config_options={'game_engine_random_seed': N}`) has priority over
+  the seed of `reset`. Each episode then uses that value.
+- Scenarios with `deterministic = True` do not use a seed.
+
+## Environment checker
+
+The registered environments pass `gymnasium.utils.env_checker.check_env`, and
+`gymnasium.make` adds the passive environment checker. If an agent controls
+more than one player, the reward is an array and the checker gives a warning.
+To turn the checker off, use `gymnasium.make(..., disable_env_checker=True)`.
 
 For example API usage have a look at [play_game.py](../play_game.py).
