@@ -1,4 +1,8 @@
-name: Build and Publish Python Wheels
+name: Build Python wheels
+
+# Builds the Windows wheel and the sdist and stores them as workflow
+# artifacts. Nothing is published: the PyPI package `gfootball` belongs to the
+# upstream project (google-research/football).
 
 on:
   release:
@@ -85,7 +89,7 @@ jobs:
         path: ${{ github.workspace }}/football/dist/*.whl
         retention-days: 7
 
-  upload-wheels:
+  collect-distributions:
     needs: [build-windows]
     runs-on: ubuntu-latest
     steps:
@@ -107,8 +111,9 @@ jobs:
     - name: Move wheels to dist directory
       run:  mv artifacts/**/*.whl dist
 
-    - name: Publish package
-      uses: pypa/gh-action-pypi-publish@27b31702a0e7fc50959f5ad993c78deac1bdfc29
+    - name: Upload the sdist and the wheels
+      uses: actions/upload-artifact@v4
       with:
-        user: __token__
-        password: ${{ secrets.PYPI_API_TOKEN }}
+        name: distributions
+        path: dist/*
+        retention-days: 30

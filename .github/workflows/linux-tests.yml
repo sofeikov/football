@@ -1,0 +1,87 @@
+name: Linux tests
+
+on:
+  push:
+    branches:
+      - master
+    paths-ignore:
+      - 'gfootball/doc/**'
+      - '*.md'
+      - '.gitignore'
+  pull_request:
+    paths-ignore:
+      - 'gfootball/doc/**'
+      - '*.md'
+      - '.gitignore'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint and lock file
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out football repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Check that uv.lock agrees with pyproject.toml
+        run: uv lock --check
+
+      # --only-group installs ruff only. It does not build the C++ engine.
+      - name: Run ruff
+        run: uv run --only-group dev --locked ruff check .
+
+  core:
+    name: Environment (core image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out football repository
+        uses: actions/checkout@v4
+
+      - name: Build the core image
+        run: docker build . -t gfootball
+
+      - name: Smoke test
+        run: docker run --rm gfootball python3 demo/smoke_test.py
+
+      # UNITTEST_IN_DOCKER=1 makes the tests that need a GPU display return
+      # early.
+      - name: Environment tests
+        run: |
+          docker run --rm gfootball bash -c '
+            set -e
+            for t in gfootball/env/*_test.py; do
+              echo "== $t"
+              UNITTEST_IN_DOCKER=1 python3 $t
+            done'
+
+  examples:
+    name: Training example (examples image)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out football repository
+        uses: actions/checkout@v4
+
+      - name: Build the examples image
+        run: docker build . -t gfootball-examples -f Dockerfile_examples
+
+      - name: Tests of the training example and the sb3_ppo player
+        run: docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
+
+      - name: Short PPO training run
+        run: >
+          docker run --rm gfootball-examples
+          python3 -m gfootball.examples.run_ppo
+          --level=academy_empty_goal_close --num_envs=2 --num_timesteps=2000

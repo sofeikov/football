@@ -18,6 +18,7 @@ current Python versions. This fork makes it build and run on current tools.
 | Packaging | `pip`, `setup.py`, `requirements.txt` | [uv](https://docs.astral.sh/uv/), `pyproject.toml`, `uv.lock` |
 | Training example | TensorFlow 1.15, OpenAI Baselines | PyTorch, [Stable-Baselines3](https://stable-baselines3.readthedocs.io/) |
 | Python 2 code (`six`, `__future__`) | present | removed |
+| Continuous integration | macOS build only | Linux: lint, environment tests, training example. macOS build. |
 
 The game engine, the scenarios, the observations and the actions are the same
 as in upstream version 2.10.3.
@@ -44,8 +45,9 @@ no GPU and no display. Run all commands from the repository root.
 git clone https://github.com/sofeikov/football.git
 cd football
 
-# Build the image. This compiles the C++ engine and takes a few minutes.
-docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball
+# Build the image (Ubuntu 24.04). This compiles the C++ engine and takes a few
+# minutes.
+docker build . -t gfootball
 
 # Run 3 episodes with random actions.
 docker run --rm -v "$PWD/demo:/demo" gfootball python3 /demo/smoke_test.py
@@ -184,7 +186,7 @@ agent with Stable-Baselines3 on the minimap (SMM) observation.
 With Docker, build the image that has PyTorch and Stable-Baselines3:
 
 ```shell
-docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball-examples -f Dockerfile_examples
+docker build . -t gfootball-examples -f Dockerfile_examples
 
 mkdir -p demo/out/ppo
 docker run --rm -v "$PWD/demo/out/ppo:/logs" gfootball-examples \
@@ -322,6 +324,25 @@ image:
 ```shell
 docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
 ```
+
+### Development
+
+- **Dependency versions.** The Docker images install the versions that
+  `uv.lock` pins. There are two exceptions. The build tool `setuptools` is not
+  pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in
+  `Dockerfile_examples` sets, at the version in `uv.lock`; the packages that
+  only PyTorch needs are not pinned.
+  After a change of the dependencies in `pyproject.toml`, run `uv lock`.
+  To move all dependencies to their newest versions, run `uv lock --upgrade`.
+- **Lint.** `uv run --only-group dev ruff check .` runs
+  [ruff](https://docs.astral.sh/ruff/) with the rules in `pyproject.toml`.
+  This command does not build the engine.
+- **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
+  lint, a lock file check, the environment tests and the tests of the training
+  example on each push to `master` and on each pull request. It does not run
+  for changes that touch only documentation.
+  `.github/dependabot.yml` makes Dependabot open pull requests for new
+  versions of the dependencies each month.
 
 ## Documentation
 
