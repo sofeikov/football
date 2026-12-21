@@ -9,6 +9,11 @@ on different platforms and architectures. So far, it covers:
 Additionally, [Development mode](#development-mode) section explains how to install the game
 in the development (aka, editable) mode.
 
+**Note:** the commands below install the environment without pygame. The
+`keyboard` and `gamepad` players, which `python3 -m gfootball.play_game` uses
+by default, need pygame. To install it too, use `uv pip install ".[play]"` in
+place of `uv pip install .`.
+
 ## Windows
 Install prerequisites:
 - [Git](https://git-scm.com/download/win),

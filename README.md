@@ -263,7 +263,8 @@ checkpoint, for example `CHECKPOINT=demo/out/ppo/final_model.zip`.
     --players "sb3_ppo:left_players=1,checkpoint=$CHECKPOINT"
   ```
 
-- Play against the agent with the keyboard:
+- Play against the agent with the keyboard (this also needs the `play`
+  extra):
 
   ```shell
   python3 -m gfootball.play_game \

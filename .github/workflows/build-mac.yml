@@ -33,7 +33,7 @@ jobs:
       # skips pyproject.toml's [build-system].requires, so install the build deps
       # (setuptools, packaging, psutil) into the brew python explicitly.
       - name: Install build dependencies
-        run: uv pip install --python python3 --system --break-system-packages setuptools packaging psutil
+        run: uv pip install --python python3 --system --break-system-packages 'setuptools>=77' 'packaging>=24.2' psutil
 
       - name: Build package
         run: uv build --python python3 --no-build-isolation --wheel

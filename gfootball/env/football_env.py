@@ -70,7 +70,7 @@ class FootballEnv(gym.Env):
         logging.error(e)
         if e.name == 'pygame':
           logging.error('The "%s" player needs pygame. Install it with: '
-                        'uv pip install "gfootball[play]"', name)
+                        'uv pip install pygame', name)
         exit(1)
       player_config = copy.deepcopy(config)
       player_config.update(d)

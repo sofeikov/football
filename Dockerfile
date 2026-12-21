@@ -62,7 +62,7 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock /gfootball/
 RUN cd /gfootball \
   && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play -o /tmp/requirements.txt \
-  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools packaging
+  && uv pip install --system --break-system-packages -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
 
 # ---- core: the environment ---------------------------------------------------
 FROM base AS core
@@ -90,7 +90,7 @@ RUN cd /gfootball \
   && grep -E '^torch==' /tmp/requirements-all.txt > /tmp/requirements-torch.txt \
   && uv pip install --system --break-system-packages --no-cache \
        -r /tmp/requirements-torch.txt --index-url $TORCH_INDEX_URL \
-  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools packaging
+  && uv pip install --system --break-system-packages -r /tmp/requirements.txt 'setuptools>=77' 'packaging>=24.2'
 
 # ---- examples: the environment with the training example dependencies -------
 FROM examples-base AS examples

@@ -8,6 +8,8 @@ against three bots you can run
 `python3 -m gfootball.play_game --players=gamepad:left_players=1;lazy:left_players=2;bot:right_players=1;bot:right_players=1;bot:right_players=1`.
 
 Notice the use of `left_players=2` for the lazy player, bot player does not support it.
+The `gamepad` and `keyboard` players need pygame, which is in the `play` extra
+(`uv pip install ".[play]"`).
 
 You can implement your own player controlling multiple players by adding its implementation
 to the env/players directory (no other changes are needed).
