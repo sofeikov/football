@@ -158,6 +158,26 @@ The engine (the package `gfootball_engine`) is not editable: the command
 installs the compiled engine and its data into the environment. Run the
 command again after a change of the C++ source.
 
+## Type stub of the engine
+
+`third_party/gfootball_engine/_gameplayfootball.pyi` gives type checkers the
+classes and functions of the compiled engine module. The build installs it
+with the module. [pybind11-stubgen](https://github.com/sizmailov/pybind11-stubgen)
+3.0.0 made the file from the compiled module. After a change of the interface
+in `ai.cpp`, build the Docker image again and make the file again:
+
+```shell
+docker build -t gfootball .
+docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp \
+  -v "$PWD/third_party:/out" gfootball bash -c \
+  'cd /tmp && uv pip install -q --target /tmp/stubgen pybind11-stubgen==3.0.0 \
+   && PYTHONPATH=/tmp/stubgen python3 -m pybind11_stubgen \
+      gfootball_engine._gameplayfootball -o /out'
+```
+
+A test in `gfootball/env/engine_binding_test.py` compares the names in the
+file with the compiled module.
+
 ## Build options
 
 Pass CMake options with `-C cmake.define.NAME=VALUE`:

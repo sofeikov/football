@@ -14,6 +14,8 @@
 
 """Allows different types of players to play against each other."""
 
+from typing import Any
+
 import copy
 import importlib
 from absl import logging
@@ -33,7 +35,7 @@ class FootballEnv(gym.Env):
   # One step of the environment is 100 ms of game time.
   metadata = {'render_modes': ['human', 'rgb_array'], 'render_fps': 10}
 
-  def __init__(self, config, render_mode=None):
+  def __init__(self, config: cfg.Config, render_mode: str | None = None):
     if (render_mode is not None and
         render_mode not in self.metadata['render_modes']):
       raise ValueError(f'Unsupported render_mode: {render_mode!r}')
@@ -54,8 +56,10 @@ class FootballEnv(gym.Env):
     self._num_actions = len(football_action_set.get_action_set(self._config))
     self._cached_observation = None
 
+  # gym.Env declares action_space as an attribute that can be set. Here it is
+  # a read-only property: the config gives the value.
   @property
-  def action_space(self):
+  def action_space(self) -> gym.spaces.Space:
     if self._config.number_of_players_agent_controls() > 1:
       return gym.spaces.MultiDiscrete(
           [self._num_actions] * self._config.number_of_players_agent_controls())
@@ -170,7 +174,7 @@ class FootballEnv(gym.Env):
     actions = left_actions + right_actions
     return actions
 
-  def step(self, action):
+  def step(self, action: Any) -> tuple[Any, Any, bool, bool, dict[str, Any]]:
     action = self._action_to_list(action)
     if self._agent:
       self._agent.set_action(action)
@@ -191,7 +195,8 @@ class FootballEnv(gym.Env):
     return (self.observation(), np.array(reward, dtype=np.float32), done, False,
             info)
 
-  def reset(self, *, seed=None, options=None):
+  def reset(self, *, seed: int | None = None,
+            options: dict[str, Any] | None = None) -> tuple[Any, dict[str, Any]]:
     """Starts a new episode.
 
     Args:
@@ -223,7 +228,7 @@ class FootballEnv(gym.Env):
     self._cached_observation = None
     return self.observation(), {}
 
-  def observation(self):
+  def observation(self) -> Any:
     if not self._cached_observation:
       self._cached_observation = self._env.observation()
       if self._agent:
@@ -232,23 +237,23 @@ class FootballEnv(gym.Env):
             self._agent_left_position, self._agent_right_position)
     return self._cached_observation
 
-  def write_dump(self, name):
+  def write_dump(self, name: str) -> Any:
     return self._env.write_dump(name)
 
-  def close(self):
+  def close(self) -> None:
     self._env.close()
 
-  def get_state(self, to_pickle={}):
+  def get_state(self, to_pickle: dict[str, Any] = {}) -> bytes:
     return self._env.get_state(to_pickle)
 
-  def set_state(self, state):
+  def set_state(self, state: bytes) -> dict[str, Any]:
     self._cached_observation = None
     return self._env.set_state(state)
 
-  def tracker_setup(self, start, end):
+  def tracker_setup(self, start: int, end: int) -> None:
     self._env.tracker_setup(start, end)
 
-  def render(self, mode=None):
+  def render(self, mode: str | None = None) -> np.ndarray | None:
     """Enables rendering and returns the current frame in 'rgb_array' mode.
 
     Args:
@@ -265,6 +270,6 @@ class FootballEnv(gym.Env):
     result = self._env.render(mode=mode)
     return result if mode == 'rgb_array' else None
 
-  def disable_render(self):
+  def disable_render(self) -> None:
     self._cached_observation = None
     return self._env.disable_render()

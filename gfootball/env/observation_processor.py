@@ -21,6 +21,7 @@ import shutil
 import tempfile
 import timeit
 import traceback
+from typing import BinaryIO
 
 from absl import logging
 from gfootball.env import constants as const
@@ -145,7 +146,7 @@ def write_players_state(writer, players_info):
 def get_frame(trace):
   if 'frame' in trace._trace['observation']:
     return trace._trace['observation']['frame']
-  frame = np.uint8(np.zeros((600, 800, 3)))
+  frame = np.zeros((600, 800, 3), dtype=np.uint8)
   corner1 = (0, 0)
   corner2 = (799, 0)
   corner3 = (799, 599)
@@ -201,12 +202,13 @@ class ActiveDump:
     self._name = name
     self._finish_step = finish_step
     self._config = config
-    self._video_fd = None
-    self._video_tmp = None
-    self._video_writer = None
-    self._frame_dim = None
+    # The video attributes have values only if the config sets 'write_video'.
+    self._video_fd: int | None = None
+    self._video_tmp: str | None = None
+    self._video_writer: cv2.VideoWriter | None = None
+    self._frame_dim: tuple[int, int] = (0, 0)
     self._step_cnt = 0
-    self._dump_file = None
+    self._dump_file: BinaryIO | None = None
     if config['write_video']:
       video_format = config['video_format']
       assert video_format in ['avi', 'webm']
@@ -220,13 +222,13 @@ class ActiveDump:
         self._frame_dim = min(self._frame_dim, (800, 450))
       if video_format == 'avi':
         if config['video_quality_level'] == 2:
-          fcc = cv2.VideoWriter_fourcc('p', 'n', 'g', ' ')
+          fcc = cv2.VideoWriter.fourcc('p', 'n', 'g', ' ')
         elif config['video_quality_level'] == 1:
-          fcc = cv2.VideoWriter_fourcc(*'MJPG')
+          fcc = cv2.VideoWriter.fourcc(*'MJPG')
         else:
-          fcc = cv2.VideoWriter_fourcc(*'XVID')
+          fcc = cv2.VideoWriter.fourcc(*'XVID')
       else:
-        fcc = cv2.VideoWriter_fourcc(*'vp80')
+        fcc = cv2.VideoWriter.fourcc(*'vp80')
 
       self._video_writer = cv2.VideoWriter(
           self._video_tmp, fcc,
@@ -326,7 +328,8 @@ class ActiveDump:
     if self._step_cnt == 0:
       o['debug']['config'] = self._config.get_dictionary()
 
-    pickle.dump(o._trace, self._dump_file)
+    if self._dump_file:
+      pickle.dump(o._trace, self._dump_file)
     if temp_frame is not None:
       o._trace['observation']['frame'] = temp_frame
     self._step_cnt += 1
@@ -336,6 +339,8 @@ class ActiveDump:
     if self._video_writer:
       self._video_writer.release()
       self._video_writer = None
+      # mkstemp() gave these values when it made the video writer.
+      assert self._video_fd is not None and self._video_tmp is not None
       os.close(self._video_fd)
       try:
         # For some reason sometimes the file is missing, so the code fails.

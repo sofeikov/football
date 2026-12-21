@@ -14,11 +14,14 @@
 
 """Base player class."""
 
+from collections.abc import Mapping
+from typing import Any
+
 
 class PlayerBase:
   """Base player class."""
 
-  def __init__(self, player_config=None):
+  def __init__(self, player_config: Mapping[str, Any] | None = None):
     self._num_left_controlled_players = 1
     self._num_right_controlled_players = 0
     self._can_play_right = False
@@ -26,18 +29,18 @@ class PlayerBase:
       self._num_left_controlled_players = int(player_config['left_players'])
       self._num_right_controlled_players = int(player_config['right_players'])
 
-  def num_controlled_left_players(self):
+  def num_controlled_left_players(self) -> int:
     return self._num_left_controlled_players
 
-  def num_controlled_right_players(self):
+  def num_controlled_right_players(self) -> int:
     return self._num_right_controlled_players
 
-  def num_controlled_players(self):
+  def num_controlled_players(self) -> int:
     return (self._num_left_controlled_players +
             self._num_right_controlled_players)
 
-  def reset(self):
+  def reset(self) -> None:
     pass
 
-  def can_play_right(self):
+  def can_play_right(self) -> bool:
     return self._can_play_right

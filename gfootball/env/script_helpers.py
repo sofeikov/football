@@ -19,10 +19,12 @@ from gfootball.env import football_action_set
 from gfootball.env import football_env
 from gfootball.env import observation_processor
 
+from collections.abc import Mapping
 import copy
 import pickle
 import os
 import tempfile
+from typing import Any
 
 
 class ScriptHelpers:
@@ -60,7 +62,7 @@ class ScriptHelpers:
                      config.count_right_players(player))
     return players
 
-  def load_dump(self, dump_file):
+  def load_dump(self, dump_file: str) -> list[dict[str, Any]]:
     dump = []
     with open(dump_file, 'rb') as in_fd:
       while True:
@@ -70,7 +72,8 @@ class ScriptHelpers:
           return dump
         dump.append(step)
 
-  def dump_to_txt(self, dump_file, output, include_debug):
+  def dump_to_txt(self, dump_file: str, output: str,
+                  include_debug: bool) -> None:
     with open(output, 'w'):
       dump = self.load_dump(dump_file)
     if not include_debug:
@@ -80,7 +83,7 @@ class ScriptHelpers:
     with open(output, 'w') as f:
       f.write(str(dump))
 
-  def dump_to_video(self, dump_file):
+  def dump_to_video(self, dump_file: str) -> None:
     dump = self.load_dump(dump_file)
     cfg = config.Config(dump[0]['debug']['config'])
     cfg['dump_full_episodes'] = True
@@ -91,8 +94,9 @@ class ScriptHelpers:
     for frame in dump:
       processor.update(frame)
 
-  def replay(self, dump, fps=10, config_update=None, directory=None,
-             render=True):
+  def replay(self, dump: str, fps: int = 10,
+             config_update: Mapping[str, Any] | None = None,
+             directory: str | None = None, render: bool = True) -> None:
     """Plays a dump again and writes a video and a new dump.
 
     Args:

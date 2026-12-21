@@ -39,7 +39,11 @@ set(PACKAGE gameplayfootball)
 # The destination is relative to the install prefix. scikit-build-core uses
 # the root of the wheel as the prefix.
 set(GFOOTBALL_PACKAGE_DIR gfootball_engine)
-install(FILES __init__.py LICENSE DESTINATION ${GFOOTBALL_PACKAGE_DIR})
+# _gameplayfootball.pyi is the type stub of the engine module (see "Type stub
+# of the engine" in gfootball/doc/compile_engine.md). py.typed tells type
+# checkers that the package has type information.
+install(FILES __init__.py LICENSE _gameplayfootball.pyi py.typed
+        DESTINATION ${GFOOTBALL_PACKAGE_DIR})
 install(DIRECTORY data DESTINATION ${GFOOTBALL_PACKAGE_DIR})
 install(DIRECTORY ../fonts/ DESTINATION ${GFOOTBALL_PACKAGE_DIR}/fonts)
 
