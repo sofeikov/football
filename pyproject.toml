@@ -13,9 +13,16 @@ name = "gfootball"
 version = "3.0.0"
 description = "Google Research Football - RL environment based on open-source game Gameplay Football"
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE"]
+# Apache-2.0: the Python code. Unlicense: the game engine
+# (third_party/gfootball_engine). OFL-1.1: the font (third_party/fonts).
+license = "Apache-2.0 AND OFL-1.1 AND Unlicense"
+license-files = [
+    "LICENSE",
+    "third_party/fonts/LICENSE",
+    "third_party/gfootball_engine/LICENSE",
+]
 authors = [{ name = "Google LLC", email = "no-reply@google.com" }]
+maintainers = [{ name = "Konstantin Sofeikov" }]
 # gymnasium 1.x requires Python >=3.10; no upper cap (supports 3.10-3.13).
 requires-python = ">=3.10"
 keywords = ["gfootball", "reinforcement-learning", "gymnasium", "python", "machine learning"]

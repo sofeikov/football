@@ -6,7 +6,8 @@ on:
       - master
     paths-ignore:
       - 'gfootball/doc/**'
-      - '*.md'
+      # Not README.md: it is the long description of the package.
+      - 'CONTRIBUTING.md'
       - '.dockerignore'
       - '.gitignore'
   workflow_dispatch:

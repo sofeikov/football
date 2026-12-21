@@ -1,0 +1,21 @@
+# Checks before each commit. They are the checks of the "lint" job of
+# .github/workflows/linux-tests.yml, and they use the same ruff version
+# (from uv.lock).
+#
+# Install the git hook one time:    uvx pre-commit install
+# Run the checks on all files:      uvx pre-commit run --all-files
+repos:
+  - repo: local
+    hooks:
+      - id: ruff
+        name: ruff check
+        entry: uv run --only-group dev --locked ruff check --force-exclude
+        language: system
+        types_or: [python, pyi]
+        require_serial: true
+      - id: uv-lock
+        name: uv.lock agrees with pyproject.toml
+        entry: uv lock --check
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false

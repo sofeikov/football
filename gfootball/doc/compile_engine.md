@@ -44,7 +44,7 @@ As for the C++ engine dependencies (`boost`, `SDL`, etc.), you don't have to ins
 Next, run the following lines in the command prompt to install Google Research Football environment:
 ```commandline
 :: Clone the repository
-git clone https://github.com/google-research/football.git
+git clone https://github.com/sofeikov/football.git
 cd football
 :: Set VCPKG_ROOT environment variable that points to vcpkg installation
 set VCPKG_ROOT=C:\dev\vcpkg\
@@ -70,7 +70,7 @@ brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-pyt
 ```
 Clone the repository and navigate to the directory:
 ```shell
-git clone https://github.com/google-research/football.git
+git clone https://github.com/sofeikov/football.git
 cd football
 ```
 
@@ -121,7 +121,7 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
 Clone the repository and navigate to the directory:
 ```shell
-git clone https://github.com/google-research/football.git
+git clone https://github.com/sofeikov/football.git
 cd football
 ```
 
