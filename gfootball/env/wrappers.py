@@ -457,6 +457,8 @@ class MultiAgentToSingleAgent(_Wrapper):
   def get_action(actions, orginal_observation):
     assert 'designated' in orginal_observation[
         0], 'Only raw observations can be converted'
+    if isinstance(actions, np.ndarray):
+      actions = actions.tolist()
     if np.ndim(actions) == 0:
       # One controlled player: the action space is Discrete and the action is
       # one number, not a list.

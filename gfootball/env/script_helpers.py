@@ -101,7 +101,8 @@ class ScriptHelpers:
       config_update: config values that replace those of the dump. The
         function does not change this dictionary.
       directory: directory for the output files. If it is not set, the
-        directory comes from `config_update` or from the config default.
+        directory comes from `config_update` or from the config in the dump
+        (the `tracesdir` of the run that wrote the dump).
       render: if True, the game window is shown.
     """
     replay = self.load_dump(dump)

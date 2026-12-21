@@ -116,7 +116,8 @@ class MultiAgentToSingleAgentTest(absltest.TestCase):
         number_of_left_players_agent_controls=1)
     self.assertIsInstance(env.action_space, gym.spaces.Discrete)
     env.reset()
-    for action in (0, np.int64(0), [0], env.action_space.sample()):
+    for action in (0, np.int64(0), np.array(0), np.array([0]), [0],
+                   env.action_space.sample()):
       observation, _, _, _, _ = env.step(action)
       self.assertIn(observation, env.observation_space)
     env.close()
