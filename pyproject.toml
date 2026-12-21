@@ -104,8 +104,9 @@ select = ["E4", "E7", "E9", "F", "UP"]
 [tool.uv]
 # Ray RLlib pins another Gymnasium version than the one that the environment
 # and the `examples` extra are locked to. With this declaration uv.lock has
-# separate versions for the `rllib` extra, and the other installs do not
-# change. The two extras cannot be installed together from the lock.
+# separate versions for the `rllib` extra, and the other installs keep their
+# Gymnasium version. The two extras cannot be installed together from the
+# lock (uv sync --all-extras gives an error).
 conflicts = [
     [
         { extra = "rllib" },

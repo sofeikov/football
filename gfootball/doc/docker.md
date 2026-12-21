@@ -21,9 +21,9 @@ command to `/etc/profile` to not worry about it in the future.
 
 ## Build Docker image
 
-Both images come from the same `Dockerfile`. The build needs BuildKit, which
+All images come from the same `Dockerfile`. The build needs BuildKit, which
 is the default builder since Docker Engine 23.0. The C++ engine is compiled one
-time and both images use it. Docker compiles the engine again only when the
+time and all images use it. Docker compiles the engine again only when the
 C++ source of the engine, its CMake files, the build script or the system
 packages change. After a change of a Python file, the build takes seconds.
 

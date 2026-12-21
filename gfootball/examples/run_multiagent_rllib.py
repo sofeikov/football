@@ -41,7 +41,7 @@ ENV_NAME = 'gfootball'
 
 
 def create_parser():
-  parser = argparse.ArgumentParser(description=__doc__.split('\n')[1])
+  parser = argparse.ArgumentParser(description=__doc__.split('\n')[0])
   parser.add_argument('--num-agents', type=int, default=3,
                       help='Number of players of the left team that the '
                       'agents control.')
@@ -63,7 +63,8 @@ def create_parser():
   parser.add_argument('--checkpoint-dir',
                       default=os.path.join(tempfile.gettempdir(),
                                            'gfootball_rllib'),
-                      help='Directory for the checkpoints.')
+                      help='Directory for the checkpoints. Each checkpoint '
+                      'gets a subdirectory iteration_N.')
   return parser
 
 
@@ -78,8 +79,8 @@ class RllibGFootball(MultiAgentEnv):
         dump_frequency=0,
         number_of_left_players_agent_controls=num_agents,
         channel_dimensions=(42, 42))
-    self.agents = self.possible_agents = [
-        f'agent_{x}' for x in range(num_agents)]
+    self.agents = [f'agent_{x}' for x in range(num_agents)]
+    self.possible_agents = list(self.agents)
     if num_agents > 1:
       # The environment has one array of observations and one array of
       # actions for all players. Each agent gets one row.
@@ -163,24 +164,29 @@ def build_config(args):
 
 def train(args):
   """Trains. Returns the path of the last checkpoint and the last result."""
+  # RLlib accepts only an absolute path or a URI for a checkpoint.
+  checkpoint_dir = os.path.abspath(os.path.expanduser(args.checkpoint_dir))
   algo = build_config(args).build_algo()
   checkpoint = None
   result = None
+  steps_before = 0
   try:
     for iteration in range(1, args.num_iters + 1):
       result = algo.train()
       steps = int(result.get('num_env_steps_sampled_lifetime', 0))
-      if not steps:
+      if steps <= steps_before:
         # RLlib continues when the processes that collect samples fail.
         raise RuntimeError(
-            'The training collected no environment steps. Look for the '
-            'errors of the env runners in the output above.')
+            f'Iteration {iteration} collected no environment steps. Look '
+            'for the errors of the env runners in the output above.')
+      steps_before = steps
       mean_return = result.get('env_runners', {}).get('episode_return_mean')
       print(f'iteration {iteration}: {steps} environment steps, '
             f'mean episode return {mean_return}', flush=True)
       if (iteration == args.num_iters or
           (args.checkpoint_freq and iteration % args.checkpoint_freq == 0)):
-        checkpoint = algo.save_to_path(args.checkpoint_dir)
+        checkpoint = algo.save_to_path(
+            os.path.join(checkpoint_dir, f'iteration_{iteration:06d}'))
         print(f'Saved a checkpoint to {checkpoint}', flush=True)
   finally:
     algo.stop()

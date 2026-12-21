@@ -86,7 +86,7 @@ were not tested again for this fork.
    uv pip install .
    ```
 
-3. The package has two optional extras. Use them in place of the last
+3. The package has three optional extras. Use them in place of the last
    command of step 2.
 
    | Extra | Adds | Needed for |
@@ -313,7 +313,19 @@ docker run --rm gfootball-rllib \
   python3 -m gfootball.examples.run_multiagent_rllib \
     --num-iters=2 --num-env-runners=1 --train-batch-size=400
 # -> iteration 1: 400 environment steps, mean episode return ...
-#    Saved a checkpoint to /tmp/gfootball_rllib
+#    Saved a checkpoint to /tmp/gfootball_rllib/iteration_000002
+```
+
+The checkpoint of this command is lost when the container stops. To keep the
+checkpoints, mount a directory and run the container with your user ID:
+
+```shell
+mkdir -p demo/out/rllib
+docker run --rm --user "$(id -u):$(id -g)" \
+  -v "$PWD/demo/out/rllib:/checkpoints" gfootball-rllib \
+  python3 -m gfootball.examples.run_multiagent_rllib \
+    --num-iters=2 --num-env-runners=1 --train-batch-size=400 \
+    --checkpoint-dir=/checkpoints
 ```
 
 Without Docker, install the `rllib` extra (`uv pip install ".[rllib]"`) and
@@ -328,14 +340,14 @@ run the same `python3 -m gfootball.examples.run_multiagent_rllib ...` command.
 | `--num-gpus` | `0` | Number of GPUs for the learner. |
 | `--train-batch-size` | `2000` | Environment steps for each iteration. |
 | `--checkpoint-freq` | `50` | Number of iterations between checkpoints. `0`: only at the end. |
-| `--checkpoint-dir` | `gfootball_rllib` in the system temp directory | Directory for the checkpoints. |
+| `--checkpoint-dir` | `gfootball_rllib` in the system temp directory | Directory for the checkpoints. Each checkpoint gets a subdirectory `iteration_N`. |
 
 Notes:
 
 - Ray RLlib 2.61 needs `gymnasium==1.2.2`. The other installs of this
-  repository use the Gymnasium version in `uv.lock` (1.3.0). Thus the `rllib`
-  extra and the `examples` extra cannot be in the same lock-based install,
-  and the `gfootball-rllib` image does not have Stable-Baselines3.
+  repository use a newer Gymnasium version, which `uv.lock` records. Thus the
+  `rllib` extra and the `examples` extra cannot be in the same lock-based
+  install, and the `gfootball-rllib` image does not have Stable-Baselines3.
 - Ray 2.61 has no wheel for Python 3.10.
 - Only short runs were made (see the quick check above). No training result
   is available for this example.
@@ -372,14 +384,15 @@ The environment gets one action for each 100 ms, so the controls can feel slow.
 ## Tests
 
 The tests use [pytest](https://docs.pytest.org/). `-n auto` runs them in
-parallel processes (pytest-xdist). Both Docker images contain the test tools.
+parallel processes (pytest-xdist). All Docker images contain the test tools.
 
 ```shell
 # Environment tests. The tests of the training example are skipped, because
 # this image has no PyTorch.
 docker run --rm gfootball python3 -m pytest -n auto
 
-# All tests, with the tests of the training example and the sb3_ppo player.
+# Environment tests and the tests of the training example and the sb3_ppo
+# player.
 docker run --rm gfootball-examples python3 -m pytest -n auto
 
 # Tests of the multi-agent RLlib example.
@@ -407,7 +420,7 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
 - **Fast builds.** The `Dockerfile` has one stage for each input: system
   packages, the compiled engine, the Python dependencies, the Python source.
   Docker builds a stage again only when its input changes. A change of a
-  Python file does not compile the engine again. Both images use the same
+  Python file does not compile the engine again. All images use the same
   compiled engine. A change of the engine source compiles only the files that
   the change affects, because the compiler cache (ccache) stays on the machine
   between builds. `docker builder prune` deletes this cache. Continuous
@@ -441,8 +454,9 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   [ruff](https://docs.astral.sh/ruff/) with the rules in `pyproject.toml`.
   This command does not build the engine.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
-  lint, a lock file check, the environment tests and the tests of the training
-  example on each push to `master` and on each pull request. It does not run
+  lint, a lock file check, the environment tests, the tests of the training
+  example and the tests of the multi-agent RLlib example (each in its image)
+  on each push to `master` and on each pull request. It does not run
   for changes that touch only documentation.
   `.github/dependabot.yml` makes Dependabot open pull requests for new
   versions of the dependencies each month.

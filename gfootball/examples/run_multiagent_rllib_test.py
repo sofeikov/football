@@ -89,19 +89,30 @@ class TrainTest(absltest.TestCase):
     ray.shutdown()
 
   def test_train(self):
-    """One training iteration collects samples and writes a checkpoint."""
+    """Two training iterations collect samples and write two checkpoints."""
     with tempfile.TemporaryDirectory() as tmp:
+      # A relative path: RLlib itself accepts only an absolute path.
+      relative = os.path.relpath(os.path.join(tmp, 'checkpoints'))
+      self.assertFalse(os.path.isabs(relative))
       args = run_multiagent_rllib.create_parser().parse_args([
-          '--num-agents=2', '--num-policies=2', '--num-iters=1',
+          '--num-agents=2', '--num-policies=2', '--num-iters=2',
           '--num-env-runners=0', '--train-batch-size=200',
-          f'--checkpoint-dir={tmp}',
+          '--checkpoint-freq=1', f'--checkpoint-dir={relative}',
       ])
       checkpoint, result = run_multiagent_rllib.train(args)
-      self.assertGreaterEqual(result['num_env_steps_sampled_lifetime'], 200)
+      self.assertGreaterEqual(result['num_env_steps_sampled_lifetime'], 400)
       for policy in ('policy_0', 'policy_1'):
         self.assertIn(policy, result['learners'])
-      self.assertTrue(os.path.isdir(checkpoint))
+      self.assertEqual(
+          ['iteration_000001', 'iteration_000002'],
+          sorted(os.listdir(os.path.join(tmp, 'checkpoints'))))
+      self.assertEqual(
+          os.path.join(tmp, 'checkpoints', 'iteration_000002'), checkpoint)
       self.assertTrue(os.listdir(checkpoint))
+
+  def test_help_has_a_description(self):
+    self.assertIn('Multi-agent PPO training',
+                  run_multiagent_rllib.create_parser().format_help())
 
 
 if __name__ == '__main__':

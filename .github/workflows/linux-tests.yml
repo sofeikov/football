@@ -133,6 +133,14 @@ jobs:
             type=gha,scope=core
           cache-to: type=gha,scope=rllib,mode=max
 
-      # The tests include one PPO training iteration.
+      # The tests include PPO training iterations in the test process.
       - name: Tests of the multi-agent RLlib example
         run: docker run --rm gfootball-rllib python3 -m pytest -n auto -rs gfootball/examples
+
+      # This run collects the samples in a separate Ray process, as a normal
+      # training run does.
+      - name: Short multi-agent training run
+        run: >
+          docker run --rm gfootball-rllib
+          python3 -m gfootball.examples.run_multiagent_rllib
+          --num-iters=1 --num-env-runners=1 --train-batch-size=200

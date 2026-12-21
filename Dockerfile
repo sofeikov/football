@@ -15,7 +15,7 @@
 # A change of a Python file does not compile the engine again.
 #
 # The compiler is only in the build-system and engine stages. The images
-# (core, examples) are built on the runtime stage: they have no compiler and
+# (core, examples, rllib) are built on the runtime stage: they have no compiler and
 # no development packages, and their default user is not root.
 #
 # The build needs BuildKit (the default builder since Docker Engine 23.0).
