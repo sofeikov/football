@@ -401,14 +401,12 @@ Repository layout:
 - **Pre-trained checkpoints.** The download links of the upstream PPO
   checkpoints return HTTP 403. They were TensorFlow 1.15 checkpoints, and this
   fork has no code to load them.
-- **Evaluation server.** The code in `gfootball/eval_server/` connects to a
-  Google server that is not available now (its address file returns HTTP 404).
-  The client code is kept, but it cannot be tested.
+- **Evaluation server.** The Google evaluation server is not available now
+  (its address file returns HTTP 404). This fork removed the client code
+  (`gfootball/eval_server/`, `create_remote_environment`).
 - **Multi-agent RLlib example.** `gfootball/examples/run_multiagent_rllib.py`
   was written for an old Ray RLlib API. Only its Gymnasium imports and its
   `reset`/`step` calls were changed. It was not tested.
-- **Colab notebooks.** The notebooks in `gfootball/colabs/` install the
-  upstream release 2.9 and do not use the code of this fork.
 - **Paper results.** The PPO results of the paper were not reproduced with the
   PyTorch training example.
 - **macOS and Windows.** Not tested for this fork.
