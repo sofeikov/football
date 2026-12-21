@@ -4,11 +4,14 @@ Trick: with the 'v2' action set there is a `builtin_ai` action. Issuing it every
 frame delegates the controlled player back to the engine's own AI, so the whole
 match is bot-vs-bot. Run under a virtual display that has the GLX extension;
 start Xvfb manually (see "Render a match to video" in the README).
+The video goes to /out/bots. To use another directory than /out, give it as
+the first argument.
 """
 import os
 from gfootball.env import create_environment, football_action_set
+from output_dir import output_dir
 
-LOGDIR = '/out/bots'
+LOGDIR = os.path.join(output_dir(), 'bots')
 os.makedirs(LOGDIR, exist_ok=True)
 
 env = create_environment(

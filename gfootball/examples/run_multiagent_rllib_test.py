@@ -14,7 +14,8 @@
 
 """Tests of the multi-agent RLlib example.
 
-These tests need the "rllib" extra (Ray RLlib, PyTorch).
+These tests need Ray RLlib and PyTorch. The package does not install them by
+default: see "Train more than one agent" in README.md.
 """
 
 import os
@@ -30,7 +31,7 @@ try:
   import torch  # noqa: F401
 except ImportError as e:
   # pytest reports the tests of this file as skipped.
-  raise unittest.SkipTest(f'The "rllib" extra is not installed: {e}') from e
+  raise unittest.SkipTest(f'Ray RLlib or PyTorch is not installed: {e}') from e
 
 from gfootball.examples import run_multiagent_rllib
 

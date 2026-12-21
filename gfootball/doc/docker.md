@@ -9,16 +9,6 @@ cd football
 For **rendering** the game on macOS and Windows, we recommend installing the game according to
 the instructions for your platform in [Compiling Engine](compile_engine.md).
 
-## Configure Docker for Rendering (Linux only)
-In order to see rendered game you need to allow Docker containers access X server:
-
-```
-xhost +"local:docker@"
-```
-
-This command has to be executed after each reboot. Alternatively you can add this
-command to `/etc/profile` to not worry about it in the future.
-
 ## Build Docker image
 
 All images come from the same `Dockerfile`. The build needs BuildKit, which
@@ -42,19 +32,30 @@ training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 docker build . -t gfootball-examples --target examples
 ```
 
+By default the `gfootball-examples` image gets CPU-only PyTorch wheels. To
+get the PyPI wheels, which include CUDA support on Linux, add
+`--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
+
 ### Environment with the multi-agent Ray RLlib example
 
-This image has PyTorch and Ray RLlib, which the multi-agent example
-(`gfootball/examples/run_multiagent_rllib.py`) needs. It does not have
-Stable-Baselines3, and its Gymnasium version is the one that Ray RLlib needs.
+The `Dockerfile` has no target for the multi-agent example
+(`gfootball/examples/run_multiagent_rllib.py`). Make an image that adds
+PyTorch and Ray RLlib to the `gfootball` image:
 
 ```
-docker build . -t gfootball-rllib --target rllib
+docker build -t gfootball-rllib - <<'EOF'
+FROM gfootball
+USER root
+RUN uv pip install --system --break-system-packages --no-cache \
+      torch --index-url https://download.pytorch.org/whl/cpu \
+ && uv pip install --system --break-system-packages --no-cache \
+      "ray[rllib]==2.61.0"
+USER gfootball
+EOF
 ```
 
-By default the `gfootball-examples` and `gfootball-rllib` images get CPU-only
-PyTorch wheels. To get the PyPI wheels, which include CUDA support on Linux,
-add `--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
+The install of Ray replaces the Gymnasium version of the image with the
+version that Ray needs.
 
 ## Content of the images
 
@@ -80,14 +81,43 @@ The container runs as the user `gfootball` (user ID 1000), not as root.
 
 ## Start the Docker image
 
+Without a game window (no display, software rendering only when a virtual
+display is started in the container):
+
 ```
-docker run --gpus all -e DISPLAY=$DISPLAY -it -v /tmp/.X11-unix:/tmp/.X11-unix:rw gfootball bash
+docker run --rm -it gfootball bash
 ```
 
-If you get errors related to `--gpus all` flag, you can replace it with `--device /dev/dri/[X]`
-adding this flag for every file in the `/dev/dri/` directory. It makes sure that GPU is
-visible inside the Docker image. You can also drop it altogether (environment
-will try to perform software rendering).
+### Show the game window (Linux only)
+
+The container needs access to the X server of the host. For GPU rendering it
+also needs the device files of the GPU.
+
+```
+docker run --rm -it --device /dev/dri --user "$(id -u):$(id -g)" \
+  -e DISPLAY -e XAUTHORITY=/tmp/xauthority \
+  -v /tmp/.X11-unix:/tmp/.X11-unix -v "$XAUTHORITY:/tmp/xauthority:ro" \
+  gfootball bash
+```
+
+- `--user "$(id -u):$(id -g)"`: the container runs with your user ID. The X
+  server accepts connections of your user, and in a desktop session your user
+  can open the files in `/dev/dri`.
+- `XAUTHORITY`: the file with the access key of the X server. If the variable
+  is not set on the host, use `$HOME/.Xauthority`.
+- `--device /dev/dri`: the GPU. Without it, Mesa uses software rendering.
+  If the container cannot open the files in `/dev/dri` (for example when your
+  user is not the user of the desktop session), add
+  `--group-add "$(stat -c %g /dev/dri/renderD128)"`.
+- If the X server refuses the connection, the access key in the `XAUTHORITY`
+  file can be for the host name of your machine only. Then add
+  `--hostname "$(hostname)"`. (This option was not necessary on the test
+  machine and was not tested.)
+
+This command was tested with an Intel GPU (Mesa driver) on an X.Org session:
+the tests that render pass with GPU rendering. It was not tested with an
+NVIDIA GPU. For the NVIDIA driver, Docker needs the NVIDIA Container Toolkit
+and the option `--gpus all` in place of `--device /dev/dri`.
 
 ## Run environment
 

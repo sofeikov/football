@@ -6,14 +6,15 @@ Writes:
   /out/smm_composite.png  - planes overlaid in colour (left=green, right=red, ball=white)
 
 No GUI/X needed - these are pure numpy tensors the env produces.
+To use another directory than /out, give it as the first argument.
 """
 import os
 import numpy as np
 import cv2
 from gfootball.env import create_environment
+from output_dir import output_dir
 
-OUT = '/out'
-os.makedirs(OUT, exist_ok=True)
+OUT = output_dir()
 
 # --- simple115v2 vector ---------------------------------------------------
 env = create_environment('11_vs_11_easy_stochastic', representation='simple115v2')

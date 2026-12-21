@@ -56,12 +56,6 @@ examples = [
     "stable-baselines3>=2.9",
     "torch",
 ]
-# Needed only by the multi-agent training example
-# (gfootball/examples/run_multiagent_rllib.py).
-rllib = [
-    "ray[rllib]>=2.61; python_version >= '3.11'",
-    "torch",
-]
 
 [project.urls]
 Homepage = "https://github.com/sofeikov/football"
@@ -107,16 +101,3 @@ select = ["E4", "E7", "E9", "F", "UP"]
 [tool.ruff.lint.per-file-ignores]
 # Scenario files use `from . import *` by design.
 "gfootball/scenarios/*.py" = ["F403", "F405"]
-
-[tool.uv]
-# Ray RLlib pins another Gymnasium version than the one that the environment
-# and the `examples` extra are locked to. With this declaration uv.lock has
-# separate versions for the `rllib` extra, and the other installs keep their
-# Gymnasium version. The two extras cannot be installed together from the
-# lock (uv sync --all-extras gives an error).
-conflicts = [
-    [
-        { extra = "rllib" },
-        { extra = "examples" },
-    ],
-]
