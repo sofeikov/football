@@ -93,10 +93,13 @@ class PeriodicDumpWriter(_Wrapper):
     gym.Wrapper.__init__(self, env)
     self._dump_frequency = dump_frequency
     self._render = render
+    # `env` can be a wrapper (MultiAgentToSingleAgent), and a wrapper does not
+    # give access to the private attributes of the environment below it.
+    env_config = self.unwrapped._config
     self._original_dump_config = {
-        'write_video': env._config['write_video'],
-        'dump_full_episodes': env._config['dump_full_episodes'],
-        'dump_scores': env._config['dump_scores'],
+        'write_video': env_config['write_video'],
+        'dump_full_episodes': env_config['dump_full_episodes'],
+        'dump_scores': env_config['dump_scores'],
     }
     self._current_episode_number = 0
 
@@ -106,13 +109,13 @@ class PeriodicDumpWriter(_Wrapper):
   def reset(self, *, seed=None, options=None):
     if (self._dump_frequency > 0 and
         (self._current_episode_number % self._dump_frequency == 0)):
-      self.env._config.update(self._original_dump_config)
+      self.unwrapped._config.update(self._original_dump_config)
       if self._render:
         self.env.render()
     else:
-      self.env._config.update({'write_video': False,
-                               'dump_full_episodes': False,
-                               'dump_scores': False})
+      self.unwrapped._config.update({'write_video': False,
+                                     'dump_full_episodes': False,
+                                     'dump_scores': False})
       if self._render:
         self.env.disable_render()
     self._current_episode_number += 1
@@ -454,6 +457,12 @@ class MultiAgentToSingleAgent(_Wrapper):
   def get_action(actions, orginal_observation):
     assert 'designated' in orginal_observation[
         0], 'Only raw observations can be converted'
+    if isinstance(actions, np.ndarray):
+      actions = actions.tolist()
+    if np.ndim(actions) == 0:
+      # One controlled player: the action space is Discrete and the action is
+      # one number, not a list.
+      actions = [actions]
     result = [football_action_set.action_builtin_ai] * len(orginal_observation)
     action_idx = 0
     for idx, obs in enumerate(orginal_observation):
