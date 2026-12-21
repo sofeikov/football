@@ -257,6 +257,38 @@ PyTorch port.
 Differences from the upstream TensorFlow example (`run_ppo2.py`): the `lstm`
 and `mlp` policies are not available, and the value update is not clipped.
 
+### Training check (1,000,000 steps)
+
+Two runs show what the example does with its default settings (8
+environments, `scoring` reward, `cnn` policy, seed 0) in 1,000,000 steps:
+
+```shell
+python3 -m gfootball.examples.run_ppo \
+  --level=academy_empty_goal --num_timesteps=1000000 --logdir=/logs
+```
+
+| Scenario | First log row | 100,000 steps | 500,000 steps | Last 20 log rows (mean) | Maximum |
+|---|---|---|---|---|---|
+| `academy_empty_goal` | 0.14 | 0.71 | 0.84 | 0.86 | 0.97 |
+| `academy_run_to_score_with_keeper` | -0.20 | 0.00 | -0.01 | -0.06 | 0.00 |
+
+The values are the mean episode reward (`rollout/ep_rew_mean` in
+`progress.csv`: the mean of the last 100 episodes). In these scenarios an
+episode stops after a goal, thus the maximum is 1.
+
+- The agent learns `academy_empty_goal`.
+- The agent does not learn `academy_run_to_score_with_keeper` in 1,000,000
+  steps with these settings.
+- This is one run for each scenario, with one seed. It is not a reproduction
+  of the paper. The paper used 16 environments, 512 steps for each epoch,
+  other hyperparameters and 5 seeds, and it gives the Football Academy
+  results only as bar charts. Its text says that PPO solves the empty goal
+  scenarios in 1,000,000 steps and that the other scenarios need 5,000,000
+  to 50,000,000 steps.
+- Each run took approximately 70 minutes on a 28-core CPU with no GPU. Other
+  work ran on the machine at the same time, thus this is not a speed
+  measurement.
+
 ### Use a trained agent
 
 The `sb3_ppo` player loads a checkpoint from `run_ppo.py`. It needs the
