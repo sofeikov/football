@@ -33,16 +33,25 @@ def _forward_to_env(self, name):
   return getattr(self.env, name)
 
 
+def _forward_render(self, *args, **kwargs):
+  """gymnasium 1.x Wrapper.render() takes no arguments. FootballEnv.render()
+  takes a `mode` ('human' or 'rgb_array'), so pass all arguments through."""
+  return self.env.render(*args, **kwargs)
+
+
 class _Wrapper(gym.Wrapper):
   __getattr__ = _forward_to_env
+  render = _forward_render
 
 
 class _ObservationWrapper(gym.ObservationWrapper):
   __getattr__ = _forward_to_env
+  render = _forward_render
 
 
 class _RewardWrapper(gym.RewardWrapper):
   __getattr__ = _forward_to_env
+  render = _forward_render
 
 
 class GetStateWrapper(_Wrapper):

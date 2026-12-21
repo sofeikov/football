@@ -19,6 +19,28 @@ import os
 import gymnasium as gym
 import numpy as np
 from absl.testing import absltest
+from gfootball.env import wrappers
+
+
+class _RenderRecordingEnv(gym.Env):
+  """Minimal env whose render() takes a mode, like FootballEnv."""
+  observation_space = gym.spaces.Box(low=0, high=1, shape=(1,))
+  action_space = gym.spaces.Discrete(1)
+
+  def render(self, mode='human'):
+    return 'rendered:' + mode
+
+
+class RenderForwardingTest(absltest.TestCase):
+
+  def test_render_mode_reaches_env_through_wrappers(self):
+    env = _RenderRecordingEnv()
+    env = wrappers._RewardWrapper(env)
+    env = wrappers._ObservationWrapper(env)
+    env = wrappers._Wrapper(env)
+    self.assertEqual('rendered:rgb_array', env.render(mode='rgb_array'))
+    self.assertEqual('rendered:rgb_array', env.render('rgb_array'))
+    self.assertEqual('rendered:human', env.render())
 
 
 class SingleAgentWrapperTest(absltest.TestCase):
