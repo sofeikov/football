@@ -13,7 +13,7 @@
 # limitations under the License.
 
 
-"""Environment that can be used with OpenAI Baselines."""
+"""Environment wrappers: observations, rewards, frame stacking and dumps."""
 
 import collections
 import cv2

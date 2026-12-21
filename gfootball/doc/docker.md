@@ -2,12 +2,12 @@
 In order to build Docker image you have to checkout GFootball git repository first:
 
 ```
-git clone https://github.com/google-research/football.git
+git clone https://github.com/sofeikov/football.git
 cd football
 ```
 
 For **rendering** the game on macOS and Windows, we recommend installing the game according to
-the instructions for your platform in [README](https://github.com/google-research/football#on-your-computer).
+the instructions for your platform in [Compiling Engine](compile_engine.md).
 
 ## Configure Docker for Rendering (Linux only)
 In order to see rendered game you need to allow Docker containers access X server:
@@ -21,17 +21,24 @@ command to `/etc/profile` to not worry about it in the future.
 
 ## Build Docker image
 
-### Tensorflow without GPU-training support version
+### Environment only
 
 ```
 docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball
 ```
 
-### Tensorflow with GPU-training support version
+### Environment with the PyTorch training example
+
+This image also has PyTorch and Stable-Baselines3, which the example PPO
+training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 
 ```
-docker build --build-arg DOCKER_BASE=tensorflow/tensorflow:1.15.2-gpu-py3 . -t gfootball
+docker build --build-arg DOCKER_BASE=ubuntu:24.04 . -t gfootball-examples -f Dockerfile_examples
 ```
+
+By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
+which include CUDA support on Linux, add
+`--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
 
 ## Start the Docker image
 
@@ -53,7 +60,12 @@ For example, to play the game yourself you can run:
 python3 -m gfootball.play_game --action_set=full
 ```
 
-To run example PPO2 training you need to install OpenAI Baselines in addition.
+To run the example PPO training, start the `gfootball-examples` image (built from
+`Dockerfile_examples`) in place of `gfootball`:
+
+```
+python3 -m gfootball.examples.run_ppo --level=academy_empty_goal_close
+```
 
 ## Building a docker image under MacOS
 

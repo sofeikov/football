@@ -1,6 +1,9 @@
 ARG DOCKER_BASE
 FROM $DOCKER_BASE
-ARG DEVICE
+# PyTorch wheel index. The default gives CPU-only wheels (small image). The
+# Linux wheels on PyPI include CUDA; to get them, pass
+# --build-arg TORCH_INDEX_URL=https://pypi.org/simple
+ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq git cmake build-essential \
@@ -16,10 +19,10 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 # Provide the build toolchain and psutil (imported by build_game_engine.sh)
 # so the engine builds without build isolation, sharing one interpreter.
 RUN uv pip install --system --break-system-packages setuptools wheel psutil
-RUN uv pip install --system --break-system-packages --no-cache dm-sonnet==1.*
-RUN uv pip list | grep 'tensorflow ' || uv pip install --system --break-system-packages --no-cache tensorflow==1.15.*
+RUN uv pip install --system --break-system-packages --no-cache torch --index-url $TORCH_INDEX_URL
 
-RUN uv pip install --system --break-system-packages --no-cache "git+https://github.com/openai/baselines.git@master"
 COPY . /gfootball
-RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation .
+# The "examples" extra adds Stable-Baselines3, which the training example
+# (gfootball/examples/run_ppo.py) and the sb3_ppo player use.
+RUN cd /gfootball && uv pip install --system --break-system-packages --no-build-isolation ".[examples]"
 WORKDIR '/gfootball'

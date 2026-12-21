@@ -26,7 +26,6 @@ import gfootball.env as football_env
 from gfootball.env import football_action_set
 import grpc
 import numpy as np
-import tensorflow.compat.v2 as tf
 
 FLAGS = flags.FLAGS
 flags.DEFINE_string('username', None, 'Username to use')
@@ -38,7 +37,9 @@ flags.DEFINE_string('track', '', 'Name of the competition track.')
 flags.DEFINE_string('model_name', '',
                     'A model identifier to be displayed on the leaderboard.')
 flags.DEFINE_string('inference_model', '',
-                    'A path to an inference model. Empty for random actions')
+                    'A path to a Stable-Baselines3 PPO checkpoint (.zip), '
+                    'trained on the stacked "extracted" representation. '
+                    'Empty for random actions')
 
 NUM_ACTIONS = len(football_action_set.action_set_dict['default'])
 
@@ -51,30 +52,21 @@ def random_actions(obs):
   return a
 
 
-def seed_rl_preprocessing(observation):
-  observation = np.expand_dims(observation, axis=0)
-  data = np.packbits(observation, axis=-1)  # This packs to uint8
-  if data.shape[-1] % 2 == 1:
-    data = np.pad(data, [(0, 0)] * (data.ndim - 1) + [(0, 1)], 'constant')
-  return data.view(np.uint16)
-
-
 def generate_actions(obs, model):
-  a = []
   # Single agent case
   if len(obs.shape) == 3:
-    a.append(model(seed_rl_preprocessing(obs))[0][0].numpy())
-  else:
-    # Multiagent -> first dimension is a number of agents you control.
-    for x in range(obs.shape[0]):
-      a.append(model(seed_rl_preprocessing(obs[x]))[0][0].numpy())
-  return a
+    obs = obs[np.newaxis]
+  # Multiagent -> first dimension is a number of agents you control.
+  actions, _ = model.predict(obs)
+  return [int(a) for a in actions]
 
 
 def get_inference_model(inference_model):
   if not inference_model or FLAGS.username == 'random':
     return random_actions
-  model = tf.saved_model.load(inference_model)
+  # Imported here, because random play does not need PyTorch.
+  from stable_baselines3 import PPO
+  model = PPO.load(inference_model, device='cpu')
   return lambda obs: generate_actions(obs, model)
 
 

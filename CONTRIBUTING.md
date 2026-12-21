@@ -4,8 +4,9 @@
 
 * Please tag your issue with `bug`, `feature request`, or `question` to help us
   effectively respond.
-* Please include the versions of TensorFlow and Tensor2Tensor you are running
-  (run `uv pip list | grep tensor`)
+* Please include your Python version and the versions of Gymnasium, PyTorch
+  and Stable-Baselines3 you are running
+  (run `uv pip list | grep -i -E "gymnasium|torch|stable"`)
 * Please provide the command line you ran as well as the log output.
 
 # Pull Requests

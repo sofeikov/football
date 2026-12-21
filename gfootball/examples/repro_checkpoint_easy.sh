@@ -1,6 +1,12 @@
 #!/bin/bash
 
-python3 -u -m gfootball.examples.run_ppo2 \
+# PPO hyperparameters from the paper (https://arxiv.org/abs/1907.11180).
+# The paper used OpenAI Baselines (TensorFlow). This script runs the
+# Stable-Baselines3 (PyTorch) port. Differences from Baselines: the value
+# update is not clipped, and the policies lstm and mlp are not available.
+# The port was not checked against the results of the paper.
+
+python3 -u -m gfootball.examples.run_ppo \
   --level 11_vs_11_easy_stochastic \
   --reward_experiment scoring,checkpoints \
   --policy impala_cnn \

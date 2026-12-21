@@ -28,6 +28,14 @@ dependencies = [
     "wheel",
 ]
 
+[project.optional-dependencies]
+# Needed only by the PyTorch training example (gfootball/examples/run_ppo.py)
+# and by the `sb3_ppo` player. The environment itself does not need them.
+examples = [
+    "stable-baselines3>=2.9",
+    "torch",
+]
+
 [project.urls]
 Homepage = "https://github.com/google-research/football"
 
