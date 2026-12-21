@@ -32,6 +32,7 @@ changes.
 - [Use the environment](#use-the-environment)
 - [Render a match to video (no GPU, no display)](#render-a-match-to-video-no-gpu-no-display)
 - [Train an agent (PyTorch)](#train-an-agent-pytorch)
+- [Train more than one agent (Ray RLlib)](#train-more-than-one-agent-ray-rllib)
 - [Play the game](#play-the-game)
 - [Tests](#tests)
 - [Documentation](#documentation)
@@ -92,6 +93,7 @@ were not tested again for this fork.
    |---|---|---|
    | `play` | pygame | The `keyboard` and `gamepad` players, which `play_game` uses by default |
    | `examples` | PyTorch, Stable-Baselines3 | The training example and the `sb3_ppo` player |
+   | `rllib` | PyTorch, Ray RLlib | The multi-agent training example. Python 3.11 or later. |
 
    ```shell
    uv pip install ".[play,examples]"
@@ -292,6 +294,52 @@ checkpoint, for example `CHECKPOINT=demo/out/ppo/final_model.zip`.
       extra_players=['sb3_ppo:right_players=1,checkpoint=/path/to/final_model.zip'])
   ```
 
+## Train more than one agent (Ray RLlib)
+
+[gfootball/examples/run_multiagent_rllib.py](gfootball/examples/run_multiagent_rllib.py)
+trains PPO policies for more than one player of the same team with
+[Ray RLlib](https://docs.ray.io/en/latest/rllib/index.html). Each controlled
+player is one RLlib agent. Agent `N` uses the policy `N` modulo
+`--num-policies`. The scenario is `test_example_multiagent` and the
+observation is the minimap (SMM) at 42 x 42.
+
+With Docker, build the image that has PyTorch and Ray RLlib:
+
+```shell
+docker build . -t gfootball-rllib --target rllib
+
+# Quick check: 2 iterations.
+docker run --rm gfootball-rllib \
+  python3 -m gfootball.examples.run_multiagent_rllib \
+    --num-iters=2 --num-env-runners=1 --train-batch-size=400
+# -> iteration 1: 400 environment steps, mean episode return ...
+#    Saved a checkpoint to /tmp/gfootball_rllib
+```
+
+Without Docker, install the `rllib` extra (`uv pip install ".[rllib]"`) and
+run the same `python3 -m gfootball.examples.run_multiagent_rllib ...` command.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--num-agents` | `3` | Number of players of the left team that the agents control. |
+| `--num-policies` | `3` | Number of policies. |
+| `--num-iters` | `100000` | Number of training iterations. |
+| `--num-env-runners` | `10` | Number of processes that collect samples. `0`: the main process collects them. |
+| `--num-gpus` | `0` | Number of GPUs for the learner. |
+| `--train-batch-size` | `2000` | Environment steps for each iteration. |
+| `--checkpoint-freq` | `50` | Number of iterations between checkpoints. `0`: only at the end. |
+| `--checkpoint-dir` | `gfootball_rllib` in the system temp directory | Directory for the checkpoints. |
+
+Notes:
+
+- Ray RLlib 2.61 needs `gymnasium==1.2.2`. The other installs of this
+  repository use the Gymnasium version in `uv.lock` (1.3.0). Thus the `rllib`
+  extra and the `examples` extra cannot be in the same lock-based install,
+  and the `gfootball-rllib` image does not have Stable-Baselines3.
+- Ray 2.61 has no wheel for Python 3.10.
+- Only short runs were made (see the quick check above). No training result
+  is available for this example.
+
 ## Play the game
 
 `play_game` opens a game window, so it needs a display. The keyboard and
@@ -333,6 +381,9 @@ docker run --rm gfootball python3 -m pytest -n auto
 
 # All tests, with the tests of the training example and the sb3_ppo player.
 docker run --rm gfootball-examples python3 -m pytest -n auto
+
+# Tests of the multi-agent RLlib example.
+docker run --rm gfootball-rllib python3 -m pytest -n auto gfootball/examples
 
 # One file, one test, and the reasons of the skipped tests.
 docker run --rm gfootball python3 -m pytest gfootball/env/wrappers_test.py
@@ -425,9 +476,6 @@ Repository layout:
 - **Evaluation server.** The Google evaluation server is not available now
   (its address file returns HTTP 404). This fork removed the client code
   (`gfootball/eval_server/`, `create_remote_environment`).
-- **Multi-agent RLlib example.** `gfootball/examples/run_multiagent_rllib.py`
-  was written for an old Ray RLlib API. Only its Gymnasium imports and its
-  `reset`/`step` calls were changed. It was not tested.
 - **Paper results.** The PPO results of the paper were not reproduced with the
   PyTorch training example.
 - **macOS and Windows.** Not tested for this fork.

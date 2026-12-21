@@ -42,9 +42,19 @@ training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 docker build . -t gfootball-examples --target examples
 ```
 
-By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
-which include CUDA support on Linux, add
-`--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
+### Environment with the multi-agent Ray RLlib example
+
+This image has PyTorch and Ray RLlib, which the multi-agent example
+(`gfootball/examples/run_multiagent_rllib.py`) needs. It does not have
+Stable-Baselines3, and its Gymnasium version is the one that Ray RLlib needs.
+
+```
+docker build . -t gfootball-rllib --target rllib
+```
+
+By default the `gfootball-examples` and `gfootball-rllib` images get CPU-only
+PyTorch wheels. To get the PyPI wheels, which include CUDA support on Linux,
+add `--build-arg TORCH_INDEX_URL=https://pypi.org/simple`.
 
 ## Content of the images
 
