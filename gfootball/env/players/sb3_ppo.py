@@ -31,6 +31,7 @@ device name must not contain these characters.
 from gfootball.env import football_action_set
 from gfootball.env import observation_preprocessing
 from gfootball.env import player_base
+import gymnasium as gym
 import numpy as np
 from stable_baselines3 import PPO
 
@@ -49,13 +50,19 @@ class Player(player_base.PlayerBase):
                            device=player_config.get('device', 'cpu'))
 
     num_actions = len(football_action_set.action_set_dict[self._action_set])
-    assert self._model.action_space.n == num_actions, (
-        f'Checkpoint has {self._model.action_space.n} actions, but action '
+    action_space = self._model.action_space
+    assert isinstance(action_space, gym.spaces.Discrete), (
+        f'Checkpoint has the action space {action_space}; the player needs '
+        'a Discrete action space (one controlled player)')
+    assert action_space.n == num_actions, (
+        f'Checkpoint has {action_space.n} actions, but action '
         f'set "{self._action_set}" has {num_actions}')
     # The observation is a stack of SMM frames. Stable-Baselines3 stores the
     # shape as (channels, height, width); the channel axis is the smallest.
     smm_layers = len(observation_preprocessing.get_smm_layers(None))
-    channels = min(self._model.observation_space.shape)
+    observation_shape = self._model.observation_space.shape
+    assert observation_shape is not None
+    channels = min(observation_shape)
     assert channels % smm_layers == 0, (
         'Checkpoint was not trained on the "extracted" (SMM) representation')
     self._stacker = ObservationStacker(channels // smm_layers)

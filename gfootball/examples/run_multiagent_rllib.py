@@ -83,14 +83,18 @@ class RllibGFootball(MultiAgentEnv):
         channel_dimensions=(42, 42))
     self.agents = [f'agent_{x}' for x in range(num_agents)]
     self.possible_agents = list(self.agents)
+    env_action_space = self.env.action_space
+    env_observation_shape = self.env.observation_space.shape
+    assert env_observation_shape is not None
     if num_agents > 1:
       # The environment has one array of observations and one array of
       # actions for all players. Each agent gets one row.
-      action_space = gym.spaces.Discrete(self.env.action_space.nvec[0])
-      shape = self.env.observation_space.shape[1:]
+      assert isinstance(env_action_space, gym.spaces.MultiDiscrete)
+      action_space = gym.spaces.Discrete(env_action_space.nvec[0])
+      shape = env_observation_shape[1:]
     else:
-      action_space = self.env.action_space
-      shape = self.env.observation_space.shape
+      action_space = env_action_space
+      shape = env_observation_shape
     # The minimap (SMM) observation has the values 0 and 255 (uint8). The
     # default RLlib network needs float32, so the wrapper gives 0.0 to 1.0.
     observation_space = gym.spaces.Box(

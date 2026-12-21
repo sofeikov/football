@@ -74,7 +74,8 @@ def observation_hash(observation, hash_value = 0):
   for obs in observation:
     for key, value in sorted(obs.items()):
       hash_value = zlib.adler32(key.encode(), hash_value)
-      hash_value = zlib.adler32(np.ascontiguousarray(value), hash_value)
+      hash_value = zlib.adler32(np.ascontiguousarray(value).tobytes(),
+                                hash_value)
   return hash_value
 
 
@@ -308,7 +309,7 @@ class FootballEnvTest(parameterized.TestCase):
           cv2.imwrite(_RENDER_REFERENCE,
                       cv2.cvtColor(image, cv2.COLOR_RGB2BGR)))
     reference = cv2.imread(_RENDER_REFERENCE)
-    self.assertIsNotNone(reference, _RENDER_REFERENCE)
+    assert reference is not None, _RENDER_REFERENCE
     expected = cv2.cvtColor(reference, cv2.COLOR_BGR2RGB).astype(np.float64)
     self.assertLess(np.abs(actual - expected).mean(), _RENDER_TOLERANCE)
 
@@ -699,7 +700,7 @@ class FootballEnvTest(parameterized.TestCase):
     hash1 = 0
     while reward1 < 0.9:
       o, r, _, _, _ = env.step(football_action_set.action_right)
-      reward1 += r
+      reward1 += float(r)
       hash1 = zlib.adler32(o, hash1)
     self.assertAlmostEqual(reward1, 0.9, delta=0.01)
     env.set_state(state)
@@ -707,7 +708,7 @@ class FootballEnvTest(parameterized.TestCase):
     reward2 = 0
     while reward2 < 0.9:
       o, r, _, _, _ = env.step(football_action_set.action_right)
-      reward2 += r
+      reward2 += float(r)
       hash2 = zlib.adler32(o, hash2)
     self.assertAlmostEqual(reward2, 0.9, delta=0.01)
     self.assertEqual(hash1, hash2)

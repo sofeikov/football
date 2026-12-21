@@ -25,7 +25,7 @@ for i in range(1000):
     action = env.action_space.sample()
     obs, reward, terminated, truncated, info = env.step(action)
     done = terminated or truncated
-    ep_reward += reward
+    ep_reward += float(reward)
     ep_steps += 1
     if done:
         episodes += 1

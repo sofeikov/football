@@ -59,7 +59,7 @@ class FootballEnv(gym.Env):
   # gym.Env declares action_space as an attribute that can be set. Here it is
   # a read-only property: the config gives the value.
   @property
-  def action_space(self) -> gym.spaces.Space:
+  def action_space(self) -> gym.spaces.Space:  # ty: ignore[incompatible-property-override]
     if self._config.number_of_players_agent_controls() > 1:
       return gym.spaces.MultiDiscrete(
           [self._num_actions] * self._config.number_of_players_agent_controls())

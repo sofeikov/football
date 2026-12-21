@@ -82,7 +82,7 @@ class EngineBindingTest(unittest.TestCase):
   def test_enumeration_argument_needs_the_enumeration_type(self):
     with self.assertRaises(TypeError):
       # The role argument has an incorrect type for this test.
-      libgame.FormationEntry(0.0, 0.0, 0, False, True)
+      libgame.FormationEntry(0.0, 0.0, 0, False, True)  # ty: ignore[invalid-argument-type]
 
   def test_type_stub_has_the_names_of_the_module(self):
     """_gameplayfootball.pyi must change together with ai.cpp.

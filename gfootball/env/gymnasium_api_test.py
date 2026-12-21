@@ -221,6 +221,7 @@ class RenderModeTest(absltest.TestCase):
     self.assertEqual('rgb_array', env.render_mode)
     env.reset(seed=1)
     frame = env.render()
+    assert isinstance(frame, np.ndarray)
     self.assertEqual((720, 1280, 3), frame.shape)
     self.assertEqual(np.uint8, frame.dtype)
     self.assertGreater(int(frame.max()), 0)
