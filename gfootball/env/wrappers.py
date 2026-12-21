@@ -66,13 +66,13 @@ class _RewardWrapper(gym.RewardWrapper):
 
 
 class GetStateWrapper(_Wrapper):
-  """A wrapper that only dumps traces/videos periodically."""
+  """The outermost wrapper. It checks that all wrappers support get_state()."""
 
   def __init__(self, env: gym.Env):
     gym.Wrapper.__init__(self, env)
     self._wrappers_with_support = {
         'CheckpointRewardWrapper', 'FrameStack', 'GetStateWrapper',
-        'SingleAgentRewardWrapper', 'SingleAgentObservationWrapper',
+        'MultiAgentToSingleAgent', 'SingleAgentRewardWrapper', 'SingleAgentObservationWrapper',
         'SMMWrapper', 'PeriodicDumpWriter', 'Simple115StateWrapper',
         'PixelsStateWrapper'
     }
@@ -460,6 +460,16 @@ class MultiAgentToSingleAgent(_Wrapper):
     action = MultiAgentToSingleAgent.get_action(action, self._observation)
     self._observation, reward, terminated, truncated, info = self.env.step(action)
     return self._get_observation(), reward, terminated, truncated, info
+
+  def get_state(self, to_pickle: dict[str, Any]) -> bytes:
+    return self.env.get_state(to_pickle)
+
+  def set_state(self, state: bytes) -> Any:
+    from_pickle = self.env.set_state(state)
+    # step() selects the controlled players from the last raw observations.
+    # These must agree with the restored state.
+    self._observation = self.env.observation()
+    return from_pickle
 
   def _get_observation(self):
     return MultiAgentToSingleAgent.get_observation(self._observation)

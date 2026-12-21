@@ -14,13 +14,16 @@
 
 """Tests for gym wrappers."""
 
+import os
 import shutil
 import tempfile
+from unittest import mock
 
 import gymnasium as gym
 import numpy as np
 from absl.testing import absltest
 import gfootball.env as football_env
+from gfootball.env import football_action_set
 from gfootball.env import test_conditions
 from gfootball.env import wrappers
 
@@ -107,6 +110,39 @@ class PeriodicDumpWriterTest(absltest.TestCase):
     env.close()
 
 
+class DumpDirectoryTest(absltest.TestCase):
+
+  def _play_episode(self, **kwargs):
+    """Plays one episode and returns the paths of the dumps."""
+    env = football_env.create_environment(
+        env_name='academy_empty_goal_close', write_full_episode_dumps=True,
+        **kwargs)
+    env.reset()
+    done = False
+    while not done:
+      _, _, done, _, info = env.step(football_action_set.action_right)
+    env.close()
+    return [dump['dump'] for dump in info['dumps']]
+
+  def test_default_directory(self):
+    """Without a logdir, the dumps go to the temp directory, not to '/'."""
+    with tempfile.TemporaryDirectory() as directory:
+      with mock.patch.object(tempfile, 'tempdir', directory):
+        dumps = self._play_episode()
+      self.assertLen(dumps, 1)
+      self.assertEqual(os.path.join(directory, 'dumps'),
+                       os.path.dirname(dumps[0]))
+      self.assertTrue(os.path.exists(dumps[0]))
+
+  def test_logdir(self):
+    with tempfile.TemporaryDirectory() as directory:
+      logdir = os.path.join(directory, 'new', 'logs')
+      dumps = self._play_episode(logdir=logdir)
+      self.assertLen(dumps, 1)
+      self.assertEqual(logdir, os.path.dirname(dumps[0]))
+      self.assertTrue(os.path.exists(dumps[0]))
+
+
 class MultiAgentToSingleAgentTest(absltest.TestCase):
 
   def test_step_accepts_a_sample_of_the_action_space(self):
@@ -120,6 +156,59 @@ class MultiAgentToSingleAgentTest(absltest.TestCase):
                    env.action_space.sample()):
       observation, _, _, _, _ = env.step(action)
       self.assertIn(observation, env.observation_space)
+    env.close()
+
+  def _check_state_round_trip(self, **kwargs):
+    """The steps after set_state() are equal to the steps after get_state()."""
+    env = football_env.create_environment(
+        env_name='tests.multiagent_wrapper', **kwargs)
+    env.action_space.seed(1)
+    env.reset(seed=1)
+    for _ in range(20):
+      env.step(env.action_space.sample())
+    state = env.get_state()
+    actions = [env.action_space.sample() for _ in range(30)]
+    first = [env.step(action) for action in actions]
+    # The designated player can be different now from that in the state.
+    env.set_state(state)
+    second = [env.step(action) for action in actions]
+    for (obs1, reward1, *_), (obs2, reward2, *_) in zip(first, second):
+      np.testing.assert_array_equal(obs1, obs2)
+      np.testing.assert_array_equal(reward1, reward2)
+    env.close()
+
+  def test_get_state_and_set_state(self):
+    self._check_state_round_trip(number_of_left_players_agent_controls=1)
+
+  def test_get_state_and_set_state_with_two_players_and_wrappers(self):
+    self._check_state_round_trip(
+        number_of_left_players_agent_controls=1,
+        number_of_right_players_agent_controls=1,
+        rewards='scoring,checkpoints', stacked=True, dump_frequency=2)
+
+  def test_set_state_updates_the_controlled_player(self):
+    """step() must use the raw observations of the restored state."""
+    env = football_env.create_environment(
+        env_name='tests.multiagent_wrapper',
+        number_of_left_players_agent_controls=1)
+    env.reset(seed=1)
+    wrapper = env
+    while not isinstance(wrapper, wrappers.MultiAgentToSingleAgent):
+      wrapper = wrapper.env
+
+    def designated():
+      return [observation['designated']
+              for observation in wrapper._observation]
+
+    before = designated()
+    state = env.get_state()
+    for _ in range(300):
+      env.step(football_action_set.action_builtin_ai)
+      if designated() != before:
+        break
+    self.assertNotEqual(designated(), before)
+    env.set_state(state)
+    self.assertEqual(designated(), before)
     env.close()
 
   def test_step_with_two_controlled_players(self):

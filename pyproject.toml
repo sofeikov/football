@@ -118,8 +118,9 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint]
-# pycodestyle errors, pyflakes and pyupgrade.
-select = ["E4", "E7", "E9", "F", "UP"]
+# pycodestyle errors, pyflakes, pyupgrade, and B006 (a default argument that
+# can change, for example `={}`).
+select = ["E4", "E7", "E9", "F", "UP", "B006"]
 
 [tool.ruff.lint.per-file-ignores]
 # Scenario files use `from . import *` by design.

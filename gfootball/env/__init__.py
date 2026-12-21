@@ -105,7 +105,7 @@ def create_environment(env_name: str = '',
                        channel_dimensions: tuple[int, int] = (
                            observation_preprocessing.SMM_WIDTH,
                            observation_preprocessing.SMM_HEIGHT),
-                       other_config_options: Mapping[str, Any] = {},
+                       other_config_options: Mapping[str, Any] | None = None,
                        render_mode: str | None = None
                        ) -> wrappers.GetStateWrapper:
   """Creates a Google Research Football environment.
@@ -167,7 +167,8 @@ def create_environment(env_name: str = '',
     write_video: whether to dump videos when a trace is dumped.
     dump_frequency: how often to write dumps/videos (in terms of # of episodes)
       Sub-sample the episodes for which we dump videos to save some disk space.
-    logdir: directory holding the logs.
+    logdir: directory for the dumps and the videos. Default: the directory
+       "dumps" in the system temp directory.
     extra_players: A list of extra players to use in the environment.
         Each player is defined by a string like:
         "$player_name:left_players=?,right_players=?,$param1=?,$param2=?...."
@@ -217,10 +218,13 @@ def create_environment(env_name: str = '',
       'dump_scores': write_goal_dumps,
       'players': players,
       'level': env_name,
-      'tracesdir': logdir,
       'write_video': write_video,
   }
-  config_values.update(other_config_options)
+  if logdir:
+    # Without a logdir, the config gives the default directory.
+    config_values['tracesdir'] = logdir
+  if other_config_options:
+    config_values.update(other_config_options)
   c = config.Config(config_values)
 
   env = football_env.FootballEnv(c, render_mode=render_mode)
