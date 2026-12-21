@@ -144,7 +144,7 @@ class FootballEnvCore:
     self._release_engine()
     if self._trace:
       del self._trace
-      self._trace = None  # ty: ignore[invalid-assignment]
+      self._trace = None
 
   def __del__(self):
     self.close()
@@ -259,7 +259,7 @@ class FootballEnvCore:
       info['dumps'] = dumps
     if episode_done:
       del self._trace
-      self._trace = None  # ty: ignore[invalid-assignment]
+      self._trace = None
       fps = self._step_count / (debug['time'] - self._episode_start)
       game_fps = self._step_count / self._steps_time
       logging.info(

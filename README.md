@@ -485,13 +485,16 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   engine module has a type stub (`_gameplayfootball.pyi`). Run:
 
   ```shell
-  uv sync --no-install-project --group dev --group test
+  uv sync --inexact --no-install-project --group dev --group test
   uv run --no-sync ty check
   ```
 
   The first command installs the dependencies and does not build the engine.
+  `--inexact` keeps the packages that are in `.venv` already (an installed
+  gfootball, the optional dependencies); without it, `uv sync` removes them.
   The configuration is in `[tool.ty]` of `pyproject.toml`. ty does not check
-  the scenario files (`gfootball/scenarios`). It does not need the optional
+  the scenario files with a name that starts with a digit
+  (`11_vs_11_stochastic.py` and others). It does not need the optional
   dependencies (PyTorch, Stable-Baselines3, Ray, pygame): without them, it
   gives their names the type `Unknown`.
 - **Checks before a commit.** `uv tool install pre-commit`, then

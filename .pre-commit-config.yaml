@@ -16,12 +16,14 @@ repos:
         require_serial: true
       # ty checks the full project: a change in one file can cause an error in
       # a different file. The first run installs the dependencies of the
-      # package (not the package: that would compile the engine).
+      # package (not the package: that would compile the engine). --inexact
+      # keeps the packages that are in the environment already, for example
+      # an installed gfootball and the optional dependencies.
       - id: ty
         name: ty check
         entry: >-
-          bash -c 'uv sync -q --locked --no-install-project --group dev
-          --group test && uv run --no-sync ty check'
+          bash -c 'uv sync -q --locked --inexact --no-install-project
+          --group dev --group test && uv run --no-sync ty check'
         language: system
         types_or: [python, pyi, toml]
         pass_filenames: false

@@ -129,10 +129,10 @@ extra-paths = ["third_party"]
 [tool.ty.src]
 # third_party: the engine package has its own type stub, and its C++ tree
 # has no Python code to check.
-# gfootball/scenarios: each scenario file gets its names from
-# `from . import *`, and the names of some files start with a digit. ty
-# cannot resolve the names in such a file.
-exclude = ["third_party", "gfootball/scenarios"]
+# Scenario files with a name that starts with a digit (11_vs_11_stochastic.py
+# and others): each scenario file gets its names from `from . import *`, and
+# ty cannot resolve this import in a module whose name is not an identifier.
+exclude = ["third_party", "gfootball/scenarios/**/[0-9]*.py"]
 
 [tool.ty.analysis]
 # Optional dependencies (the extras `play` and `examples`, and Ray RLlib for
