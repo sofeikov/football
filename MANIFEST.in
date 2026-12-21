@@ -4,7 +4,7 @@ recursive-include gfootball/doc *
 recursive-include gfootball/eval_server/proto *
 recursive-include gfootball/examples *
 
-include Dockerfile Dockerfile_examples .dockerignore CHANGELOG CONTRIBUTING.md run_docker_test.sh uv.lock
+include Dockerfile .dockerignore CHANGELOG CONTRIBUTING.md run_docker_test.sh run_tests.py uv.lock
 
 recursive-include third_party/fonts *
 recursive-include third_party/gfootball_engine *

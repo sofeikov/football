@@ -49,8 +49,21 @@ jobs:
       - name: Check out football repository
         uses: actions/checkout@v4
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The layer cache keeps the compiled engine between runs. The engine is
+      # compiled again only when its C++ source, its CMake files, the build
+      # script or the system packages change.
       - name: Build the core image
-        run: docker build . -t gfootball
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: core
+          tags: gfootball
+          load: true
+          cache-from: type=gha,scope=core
+          cache-to: type=gha,scope=core,mode=max
 
       - name: Smoke test
         run: docker run --rm gfootball python3 demo/smoke_test.py
@@ -58,13 +71,7 @@ jobs:
       # UNITTEST_IN_DOCKER=1 makes the tests that need a GPU display return
       # early.
       - name: Environment tests
-        run: |
-          docker run --rm gfootball bash -c '
-            set -e
-            for t in gfootball/env/*_test.py; do
-              echo "== $t"
-              UNITTEST_IN_DOCKER=1 python3 $t
-            done'
+        run: docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 run_tests.py
 
   examples:
     name: Training example (examples image)
@@ -74,8 +81,22 @@ jobs:
       - name: Check out football repository
         uses: actions/checkout@v4
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # If this job has no cache of its own, the system packages and the
+      # engine come from the cache that an earlier run of the core job wrote.
       - name: Build the examples image
-        run: docker build . -t gfootball-examples -f Dockerfile_examples
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          target: examples
+          tags: gfootball-examples
+          load: true
+          cache-from: |
+            type=gha,scope=examples
+            type=gha,scope=core
+          cache-to: type=gha,scope=examples,mode=max
 
       - name: Tests of the training example and the sb3_ppo player
         run: docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py

@@ -35,7 +35,9 @@ from gfootball.env import scenario_builder
 import numpy as np
 import psutil
 
-fast_run = False
+# GFOOTBALL_FAST_TESTS=1 makes the two long tests (test_setstate and
+# test_symmetry) run 10 steps, not 3000. Use it for a quick local check only.
+fast_run = os.environ.get('GFOOTBALL_FAST_TESTS') == '1'
 
 
 def observation_hash(observation, hash_value = 0):

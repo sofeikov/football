@@ -21,6 +21,12 @@ command to `/etc/profile` to not worry about it in the future.
 
 ## Build Docker image
 
+Both images come from the same `Dockerfile`. The build needs BuildKit, which
+is the default builder since Docker Engine 23.0. The C++ engine is compiled one
+time and both images use it. Docker compiles the engine again only when the
+C++ source of the engine, its CMake files, the build script or the system
+packages change. After a change of a Python file, the build takes seconds.
+
 ### Environment only
 
 ```
@@ -33,7 +39,7 @@ This image also has PyTorch and Stable-Baselines3, which the example PPO
 training (`gfootball/examples/run_ppo.py`) and the `sb3_ppo` player need.
 
 ```
-docker build . -t gfootball-examples -f Dockerfile_examples
+docker build . -t gfootball-examples --target examples
 ```
 
 By default the image gets CPU-only PyTorch wheels. To get the PyPI wheels,
@@ -60,8 +66,8 @@ For example, to play the game yourself you can run:
 python3 -m gfootball.play_game --action_set=full
 ```
 
-To run the example PPO training, start the `gfootball-examples` image (built from
-`Dockerfile_examples`) in place of `gfootball`:
+To run the example PPO training, start the `gfootball-examples` image (the
+`examples` target of the `Dockerfile`) in place of `gfootball`:
 
 ```
 python3 -m gfootball.examples.run_ppo --level=academy_empty_goal_close

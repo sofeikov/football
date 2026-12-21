@@ -45,8 +45,9 @@ no GPU and no display. Run all commands from the repository root.
 git clone https://github.com/sofeikov/football.git
 cd football
 
-# Build the image (Ubuntu 24.04). This compiles the C++ engine and takes a few
-# minutes.
+# Build the image (Ubuntu 24.04). The first build compiles the C++ engine and
+# takes a few minutes. The build needs BuildKit, which is the default builder
+# since Docker Engine 23.0.
 docker build . -t gfootball
 
 # Run 3 episodes with random actions.
@@ -186,7 +187,7 @@ agent with Stable-Baselines3 on the minimap (SMM) observation.
 With Docker, build the image that has PyTorch and Stable-Baselines3:
 
 ```shell
-docker build . -t gfootball-examples -f Dockerfile_examples
+docker build . -t gfootball-examples --target examples
 
 mkdir -p demo/out/ppo
 docker run --rm -v "$PWD/demo/out/ppo:/logs" gfootball-examples \
@@ -307,10 +308,13 @@ The environment gets one action for each 100 ms, so the controls can feel slow.
 The environment tests run in the core image:
 
 ```shell
-docker run --rm gfootball bash -c '
-  set -e
-  for t in gfootball/env/*_test.py; do UNITTEST_IN_DOCKER=1 python3 $t; done'
+docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 run_tests.py
 ```
+
+[run_tests.py](run_tests.py) runs the test files in parallel processes and
+splits `football_env_test.py` into shards. It shows the output of a process
+only if the process fails. To run one test file directly:
+`docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 gfootball/env/wrappers_test.py`.
 
 `UNITTEST_IN_DOCKER=1` makes the tests that need rendering return early
 (6 tests in `football_env_test.py` and 1 test in `wrappers_test.py`). They
@@ -327,11 +331,38 @@ docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
 
 ### Development
 
+- **Fast builds.** The `Dockerfile` has one stage for each input: system
+  packages, the compiled engine, the Python dependencies, the Python source.
+  Docker builds a stage again only when its input changes. A change of a
+  Python file does not compile the engine again. Both images use the same
+  compiled engine. A change of the engine source compiles only the files that
+  the change affects, because the compiler cache (ccache) stays on the machine
+  between builds. `docker builder prune` deletes this cache. Continuous
+  integration does not have it: there, a change of the engine source compiles
+  all files.
+- **Tests without a new image.** After a change of Python files only, mount
+  the source into an image that exists:
+
+  ```shell
+  docker run --rm -v "$PWD:/gfootball" -e UNITTEST_IN_DOCKER=1 gfootball \
+    python3 run_tests.py
+  ```
+
+  Add `--fast` for a quick check: the two long tests then run 10 steps, not
+  3000. Continuous integration runs the full tests.
+  `run_tests.py` puts its directory first in `PYTHONPATH`, so the tests use
+  the mounted source. For other commands, add `-e PYTHONPATH=/gfootball`.
+  The engine comes from the image. Build the image again after a change of
+  the engine or of the dependencies.
+- **Debug symbols.** The engine is compiled without debug symbols. To compile
+  it with them, use `docker build --build-arg GFOOTBALL_DEBUG_SYMBOLS=ON .`
+  for an image, or `GFOOTBALL_DEBUG_SYMBOLS=ON uv pip install .` for an
+  install from source.
 - **Dependency versions.** The Docker images install the versions that
   `uv.lock` pins. There are two exceptions. The build tool `setuptools` is not
-  pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in
-  `Dockerfile_examples` sets, at the version in `uv.lock`; the packages that
-  only PyTorch needs are not pinned.
+  pinned. PyTorch comes from the index that `TORCH_INDEX_URL` in the
+  `Dockerfile` sets, at the version in `uv.lock`; the packages that only
+  PyTorch needs are not pinned.
   After a change of the dependencies in `pyproject.toml`, run `uv lock`.
   To move all dependencies to their newest versions, run `uv lock --upgrade`.
 - **Lint.** `uv run --only-group dev ruff check .` runs
