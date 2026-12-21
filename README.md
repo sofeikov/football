@@ -464,11 +464,17 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
 - **Lint.** `uv run --only-group dev ruff check .` runs
   [ruff](https://docs.astral.sh/ruff/) with the rules in `pyproject.toml`.
   This command does not build the engine.
+- **Checks before a commit.** `uv tool install pre-commit`, then
+  `pre-commit install`, installs a git hook that runs the lint and the lock
+  file check before each commit
+  ([.pre-commit-config.yaml](.pre-commit-config.yaml)).
+  `pre-commit run --all-files` runs them on all files.
 - **Continuous integration.** `.github/workflows/linux-tests.yml` runs the
   lint, a lock file check, the environment tests, the tests of the training
   example and the tests of the multi-agent RLlib example (each in its image)
   on each push to `master` and on each pull request. It does not run
-  for changes that touch only documentation.
+  for changes that touch only `gfootball/doc/`, `CONTRIBUTING.md` or
+  `.gitignore`.
   `.github/dependabot.yml` makes Dependabot open pull requests for new
   versions of the dependencies each month.
 
@@ -521,4 +527,8 @@ If you use the environment in your research, cite the paper:
 Google Research Football was made by the Google Brain team. The game engine is
 based on Gameplay Football by Bastiaan Konings Schuiling.
 
-The code is released under the [Apache License 2.0](LICENSE).
+The Python code is released under the [Apache License 2.0](LICENSE). The
+game engine in `third_party/gfootball_engine` is released under the
+[Unlicense](third_party/gfootball_engine/LICENSE). The font in
+`third_party/fonts` is released under the
+[SIL Open Font License 1.1](third_party/fonts/LICENSE).

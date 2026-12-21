@@ -86,7 +86,7 @@ class CustomBuild(build_ext):
 
   def run_windows(self):
     guide_message = 'Please follow the guide on how to install prerequisites: ' \
-                    'https://github.com/google-research/football/blob/master/gfootball/doc/compile_engine.md#windows'
+                    'https://github.com/sofeikov/football/blob/master/gfootball/doc/compile_engine.md#windows'
     if not os.environ.get('VCPKG_ROOT'):
       raise OSError('VCPKG_ROOT environment variable is not defined.\n' + guide_message)
 

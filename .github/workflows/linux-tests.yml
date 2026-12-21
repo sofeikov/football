@@ -6,12 +6,14 @@ on:
       - master
     paths-ignore:
       - 'gfootball/doc/**'
-      - '*.md'
+      # Not README.md: it is the long description of the package.
+      - 'CONTRIBUTING.md'
       - '.gitignore'
   pull_request:
     paths-ignore:
       - 'gfootball/doc/**'
-      - '*.md'
+      # Not README.md: it is the long description of the package.
+      - 'CONTRIBUTING.md'
       - '.gitignore'
   workflow_dispatch:
 
