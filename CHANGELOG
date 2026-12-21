@@ -37,6 +37,10 @@ v2.10.3. The major version changes because the Python API changed.
 - Tests: pytest with pytest-xdist runs all tests in parallel
   (python3 -m pytest -n auto). The tests that render have skip marks.
 - Add ruff, Linux CI and Dependabot.
+- Docker: the images have no compiler and no development packages (core
+  image: 1.75 GB -> 0.82 GB). The container runs as the user "gfootball"
+  (ID 1000), not as root. Use --user "$(id -u):$(id -g)" to write to a
+  mounted directory.
 - The package is not published to PyPI. The gfootball package on PyPI is the
   upstream release.
 

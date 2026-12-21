@@ -76,7 +76,7 @@ test = ["pytest>=8", "pytest-xdist>=3"]
 testpaths = ["gfootball/env", "gfootball/examples"]
 python_files = ["*_test.py"]
 # No .pytest_cache directory: with a source directory that is mounted into a
-# container, root would own it on the host.
+# container, the user of the container would make it on the host.
 addopts = "-p no:cacheprovider"
 
 [tool.ruff]
