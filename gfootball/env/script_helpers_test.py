@@ -16,6 +16,7 @@
 
 import glob
 import os
+import shutil
 import zlib
 import tempfile
 from absl.testing import absltest
@@ -25,12 +26,26 @@ from gfootball.env import football_action_set
 from gfootball.env import football_env
 from gfootball.env import script_helpers
 
-test_tmpdir = os.path.join(tempfile.gettempdir(), 'gfootball_test')
-
-
 class ScriptHelpersTest(absltest.TestCase):
+  """Each test process has its own directory and its own replay.
 
-  def generate_replay(self):
+  Thus the tests do not depend on their order, and they can run in parallel
+  processes.
+  """
+
+  @classmethod
+  def setUpClass(cls):
+    super().setUpClass()
+    cls._tmpdir = tempfile.mkdtemp(prefix='gfootball_test_')
+    cls.addClassCleanup(shutil.rmtree, cls._tmpdir, ignore_errors=True)
+    dumps_before = cls.current_dumps()
+    cls.generate_replay()
+    dumps = cls.current_dumps() - dumps_before
+    assert len(dumps) == 1, dumps
+    cls._dump = list(dumps)[0]
+
+  @classmethod
+  def generate_replay(cls):
     """Generates replay of an episode."""
     cfg = config.Config()
     left_players = 2
@@ -40,7 +55,7 @@ class ScriptHelpersTest(absltest.TestCase):
         'dump_full_episodes': True,
         'players': [f'agent:left_players={left_players}',
                     'bot:right_players=1', 'lazy:right_players=1'],
-        'tracesdir': test_tmpdir
+        'tracesdir': cls._tmpdir
     })
     env = football_env.FootballEnv(cfg)
     env.reset()
@@ -62,38 +77,33 @@ class ScriptHelpersTest(absltest.TestCase):
                                 hash_value)
     return hash_value
 
-  def current_dumps(self):
-    return set(glob.glob(os.path.join(test_tmpdir, 'episode_done*dump')))
+  @classmethod
+  def current_dumps(cls):
+    return set(glob.glob(os.path.join(cls._tmpdir, 'episode_done*dump')))
 
-  def test__replay(self):
-    """Has to run first, as it generates dumps for other tests."""
-    dumps_before = self.current_dumps()
-    self.generate_replay()
-    dumps_after = self.current_dumps()
-    dump1 = dumps_after - dumps_before
-    assert len(dump1) == 1, dump1
-    hash1 = self.compute_hash(list(dump1)[0])
+  def test_replay(self):
+    """The replay of a dump gives the same frames as the dump."""
+    hash1 = self.compute_hash(self._dump)
+    replay_dir = tempfile.mkdtemp(dir=self._tmpdir)
     cfg = {
         'dump_full_episodes': True,
     }
-    script_helpers.ScriptHelpers().replay(list(dump1)[0],
-                                          directory=test_tmpdir,
+    script_helpers.ScriptHelpers().replay(self._dump,
+                                          directory=replay_dir,
                                           config_update=cfg,
                                           render=False)
-    dump2 = self.current_dumps() - dumps_after
+    dump2 = glob.glob(os.path.join(replay_dir, 'episode_done*dump'))
     assert len(dump2) == 1, dump2
-    hash2 = self.compute_hash(list(dump2)[0])
+    hash2 = self.compute_hash(dump2[0])
     self.assertEqual(hash1, hash2)
 
   def test_dump_to_txt(self):
-    dump = list(self.current_dumps())[0]
-    out_file = dump.replace('dump', 'txt')
-    script_helpers.ScriptHelpers().dump_to_txt(dump, out_file, True)
+    out_file = os.path.join(tempfile.mkdtemp(dir=self._tmpdir), 'dump.txt')
+    script_helpers.ScriptHelpers().dump_to_txt(self._dump, out_file, True)
     self.assertTrue(os.path.isfile(out_file))
 
   def test_dump_to_video(self):
-    dump = list(self.current_dumps())[0]
-    script_helpers.ScriptHelpers().dump_to_video(dump)
+    script_helpers.ScriptHelpers().dump_to_video(self._dump)
 
 
 if __name__ == '__main__':

@@ -68,10 +68,11 @@ jobs:
       - name: Smoke test
         run: docker run --rm gfootball python3 demo/smoke_test.py
 
-      # UNITTEST_IN_DOCKER=1 makes the tests that need a GPU display return
-      # early.
+      # The container has no display, so pytest skips the tests that render.
+      # The tests of the training example are skipped also: this image has
+      # no PyTorch.
       - name: Environment tests
-        run: docker run --rm -e UNITTEST_IN_DOCKER=1 gfootball python3 run_tests.py
+        run: docker run --rm gfootball python3 -m pytest -n auto -rs
 
   examples:
     name: Training example (examples image)
@@ -99,7 +100,7 @@ jobs:
           cache-to: type=gha,scope=examples,mode=max
 
       - name: Tests of the training example and the sb3_ppo player
-        run: docker run --rm gfootball-examples python3 gfootball/examples/sb3_ppo_test.py
+        run: docker run --rm gfootball-examples python3 -m pytest -n auto -rs gfootball/examples
 
       - name: Short PPO training run
         run: >

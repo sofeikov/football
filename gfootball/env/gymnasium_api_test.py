@@ -14,7 +14,6 @@
 
 """Tests of the Gymnasium API: env checker, seeding and render_mode."""
 
-import os
 import random
 import warnings
 
@@ -22,6 +21,7 @@ from absl.testing import absltest
 import gfootball.env as football_env
 from gfootball.env import football_action_set
 from gfootball.env import football_env as football_env_lib
+from gfootball.env import test_conditions
 import gymnasium as gym
 from gymnasium.utils import env_checker
 import numpy as np
@@ -170,11 +170,9 @@ class SeedTest(absltest.TestCase):
     self.assertEqual(seeds[0], seeds[1])
     env.close()
 
+  @test_conditions.needs_display
   def test_render_does_not_change_a_seeded_episode(self):
     """render() in the middle of an episode builds a new engine."""
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering needs a display.
-      return
     state = random.getstate()
     try:
       episodes = []
@@ -216,10 +214,8 @@ class RenderModeTest(absltest.TestCase):
     with self.assertRaises(ValueError):
       _create(render_mode='ansi')
 
+  @test_conditions.needs_display
   def test_render_rgb_array(self):
-    if 'UNITTEST_IN_DOCKER' in os.environ:
-      # Rendering needs a display.
-      return
     env = gym.make('GFootball-academy_empty_goal_close-simple115v2-v0',
                    render_mode='rgb_array')
     self.assertEqual('rgb_array', env.render_mode)
