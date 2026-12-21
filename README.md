@@ -384,7 +384,9 @@ The environment gets one action for each 100 ms, so the controls can feel slow.
 ## Tests
 
 The tests use [pytest](https://docs.pytest.org/). `-n auto` runs them in
-parallel processes (pytest-xdist). All Docker images contain the test tools.
+parallel processes (pytest-xdist). If the container has a CPU limit
+(`docker run --cpus=N`), `-n auto` uses that number of processes. All Docker
+images contain the test tools.
 
 ```shell
 # Environment tests. The tests of the training example are skipped, because
@@ -402,16 +404,25 @@ docker run --rm gfootball-rllib python3 -m pytest -n auto gfootball/examples
 docker run --rm gfootball python3 -m pytest gfootball/env/wrappers_test.py
 docker run --rm gfootball python3 -m pytest -k test_setstate
 docker run --rm gfootball python3 -m pytest -n auto -rs
+
+# All environment tests, with the tests that render, on a virtual display.
+docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 gfootball bash -c '
+  Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset &
+  export DISPLAY=:1
+  for i in $(seq 100); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.1; done
+  python3 -m pytest -n auto'
 ```
 
 pytest skips the tests that it cannot run, and shows them as skipped:
 
-- The tests that render need a display. A container has none by default. To
-  run them, start a virtual display in the container (see
-  [Render a match to video](#render-a-match-to-video-no-gpu-no-display)).
-- `test___render` compares a hash of the rendered pixels with a value that
-  was recorded on a GPU. It is skipped with software rendering
-  (`LIBGL_ALWAYS_SOFTWARE=1`).
+- The tests that render need a display. A container has none by default. The
+  last command above starts a virtual display in the container.
+- `test___render` compares a hash of the rendered pixels with recorded
+  values. Values are recorded only for Windows and macOS, so it is skipped on
+  Linux. On Linux, `test___render_agrees_with_reference` compares the frame
+  with a recorded image
+  ([render_reference.png](gfootball/env/testdata/render_reference.png)) with
+  a tolerance. It passes with Mesa software rendering and with a GPU.
 
 Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
 

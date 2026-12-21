@@ -25,8 +25,10 @@ import sys
 import random
 import threading
 import atexit
+import unittest
 import zlib
 from absl.testing import absltest
+import cv2
 
 from gfootball.env import config
 from gfootball.env import football_action_set
@@ -39,6 +41,33 @@ import psutil
 # GFOOTBALL_FAST_TESTS=1 makes the two long tests (test_setstate and
 # test_symmetry) run 10 steps, not 3000. Use it for a quick local check only.
 fast_run = os.environ.get('GFOOTBALL_FAST_TESTS') == '1'
+
+
+# test___render_agrees_with_reference compares a rendered frame with this
+# image. The image has one pixel for each block of 40 x 40 pixels of the frame.
+_RENDER_REFERENCE = os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), 'testdata',
+    'render_reference.png')
+_RENDER_REFERENCE_SHAPE = (18, 32)  # Rows and columns of blocks.
+# Largest permitted mean difference of the block colours (range 0 to 255).
+# Measured values for the frame of the test: 0.24 with Mesa software rendering
+# (the renderer that recorded the image), 0.81 with an Intel GPU.
+# Measured values for other frames, with Mesa software rendering: 1.9 for the
+# frame 5 steps later, 3.7 for the frame 10 steps later, 4.1 or more for
+# other scenarios, 5.2 with left and right exchanged, 10.3 upside down, 19
+# with red and blue exchanged, 87 for a black frame.
+# The test finds a broken or a different picture. It does not find a small
+# change of the scene: the frames 5 and 10 steps before give 1.2 and 1.4.
+_RENDER_TOLERANCE = 1.5
+
+
+def block_means(frame, shape=_RENDER_REFERENCE_SHAPE):
+  """Returns the mean colour of each block of the frame (rows, columns, 3)."""
+  rows, columns = shape
+  height, width, channels = frame.shape
+  blocks = frame.reshape(rows, height // rows, columns, width // columns,
+                         channels)
+  return blocks.astype(np.float64).mean(axis=(1, 3))
 
 
 def observation_hash(observation, hash_value = 0):
@@ -248,7 +277,49 @@ class FootballEnvTest(parameterized.TestCase):
     self.assertTrue(done)
     env.close()
 
-  @test_conditions.needs_gpu_rendering
+  @test_conditions.needs_display
+  def test___render_agrees_with_reference(self):
+    """Make sure rendering is not broken.
+
+    Different renderers (GPU drivers, Mesa software rendering) give different
+    pixels for the same scene, so the test compares mean colours of blocks
+    with a tolerance, not a hash of the pixels.
+
+    To record the image again, run this test with
+    GFOOTBALL_WRITE_RENDER_REFERENCE=1 and a writable source directory (in
+    Docker: mount the checkout on /gfootball and use
+    --user "$(id -u):$(id -g)").
+    """
+    cfg = config.Config({
+        'level': 'tests.11_vs_11_hard_deterministic',
+    })
+    env = football_env.FootballEnv(cfg)
+    env.render()
+    o, _ = env.reset()
+    for _ in range(10):
+      o, _, _, _, _ = env.step(football_action_set.action_right)
+    env.close()
+    frame = o[0]['frame']
+    self.assertEqual(frame.shape, (720, 1280, 3))
+    actual = block_means(frame)
+    if os.environ.get('GFOOTBALL_WRITE_RENDER_REFERENCE') == '1':
+      image = np.rint(actual).astype(np.uint8)
+      self.assertTrue(
+          cv2.imwrite(_RENDER_REFERENCE,
+                      cv2.cvtColor(image, cv2.COLOR_RGB2BGR)))
+    reference = cv2.imread(_RENDER_REFERENCE)
+    self.assertIsNotNone(reference, _RENDER_REFERENCE)
+    expected = cv2.cvtColor(reference, cv2.COLOR_BGR2RGB).astype(np.float64)
+    self.assertLess(np.abs(actual - expected).mean(), _RENDER_TOLERANCE)
+
+  # The hash values agree with one GPU and one driver only. The Linux value
+  # (4000732293) was removed: it agreed neither with Mesa software rendering
+  # nor with Mesa on an Intel GPU. On Linux,
+  # test___render_agrees_with_reference does this check.
+  @unittest.skipUnless(
+      platform.system() in ('Windows', 'Darwin'),
+      'The pixel hash is recorded for Windows and macOS only.')
+  @test_conditions.needs_display
   def test___render(self):
     """Make sure rendering is not broken."""
     cfg = config.Config({
@@ -261,8 +332,7 @@ class FootballEnvTest(parameterized.TestCase):
     for _ in range(10):
       o, _, _, _, _ = env.step(football_action_set.action_right)
       hash_value = observation_hash(o, hash_value)
-    # Linux
-    expected_hash_value = 4000732293
+    expected_hash_value = None
     if platform.system() == 'Windows':
       # On Windows we may have to check four possible values:
       #  for each of architectures (32 or 64 bits)

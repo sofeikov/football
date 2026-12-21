@@ -74,6 +74,16 @@ jobs:
       - name: Environment tests
         run: docker run --rm gfootball python3 -m pytest -n auto -rs
 
+      # The same tests with a virtual display and Mesa software rendering:
+      # the tests that render run here.
+      - name: Environment tests with a virtual display
+        run: >
+          docker run --rm -e LIBGL_ALWAYS_SOFTWARE=1 gfootball bash -c
+          'Xvfb :1 -screen 0 1280x1024x24 +extension GLX +render -noreset &
+          export DISPLAY=:1;
+          for i in $(seq 100); do [ -e /tmp/.X11-unix/X1 ] && break; sleep 0.1; done;
+          python3 -m pytest -n auto -rs'
+
   examples:
     name: Training example (examples image)
     runs-on: ubuntu-latest

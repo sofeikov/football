@@ -39,6 +39,11 @@ v2.10.3. The major version changes because the Python API changed.
   target "rllib".
 - Tests: pytest with pytest-xdist runs all tests in parallel
   (python3 -m pytest -n auto). The tests that render have skip marks.
+  A new render test compares the frame with a recorded image with a
+  tolerance, so it passes with Mesa software rendering and with a GPU. CI
+  runs the tests that render on a virtual display. The Linux value of the
+  pixel hash test is removed: it agreed with one GPU and driver only.
+  "-n auto" uses the CPU limit of the container, if there is one.
 - Add ruff, Linux CI and Dependabot.
 - Docker: the images have no compiler and no development packages (core
   image: 1.75 GB -> 0.82 GB). The container runs as the user "gfootball"

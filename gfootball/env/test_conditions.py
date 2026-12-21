@@ -32,19 +32,8 @@ def has_display():
   return True
 
 
-def has_software_rendering():
-  return os.environ.get('LIBGL_ALWAYS_SOFTWARE', '0') not in ('', '0')
-
-
 # For tests that render. On Linux they need an X or Wayland display; a virtual
 # display (Xvfb) is sufficient.
 needs_display = unittest.skipUnless(
     has_display(), 'Rendering needs a display (DISPLAY is not set, or '
     'UNITTEST_IN_DOCKER is set).')
-
-# For tests that compare rendered pixels with values that were recorded with
-# GPU rendering. Software rendering (Mesa llvmpipe) gives other pixels.
-needs_gpu_rendering = unittest.skipUnless(
-    has_display() and not has_software_rendering(),
-    'The expected pixels were recorded with GPU rendering (no display, or '
-    'LIBGL_ALWAYS_SOFTWARE is set).')
