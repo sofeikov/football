@@ -66,7 +66,7 @@ uv pip install .
 First, install [brew](https://brew.sh/). It should automatically download Command Line Tools.
 Next, install the required packages:
 ```shell
-brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3 uv
+brew install git python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost uv
 ```
 Clone the repository and navigate to the directory:
 ```shell
@@ -74,16 +74,11 @@ git clone https://github.com/sofeikov/football.git
 cd football
 ```
 
-### Choosing Python distribution
-It is recommended to use Python shipped with `brew` because `boost-python3` is compiled against the same version.
-To check which Python 3 is used by default on your setup, execute `which python3`. If the output is `/usr/local/bin/python3`
-or `/opt/homebrew/bin/python3`, you're good to go.  
-If you see a different path, e.g. `/Library/Frameworks/Python.framework/Versions/3.9/bin/python3` or `...conda...`, 
-create a virtual environment with `$(brew --prefix python3)/bin/python3 -m venv football-env`. If you have `conda`, 
-you might need to deactivate base environment beforehand `conda deactivate`. 
-
-It is possible to use `conda` to create a virtual environment, but make sure that you select the same version of Python 
-that was used to build `boost-python3` (`3.9` as of February 2022).
+### Python version
+The engine module is built for the Python that runs the install (Python 3.10
+or later). The Python from `brew`, a Python that `uv` installs and a `conda`
+environment are all permitted: the build does not use a Python library from
+`brew`.
 
 ### Create virtual environment and build the game
 Use [virtual environment](https://docs.python.org/3/tutorial/venv.html) to avoid messing up with global dependencies:
@@ -95,7 +90,7 @@ source football-env/bin/activate
 If you decide to use `conda` environment, use the following commands instead:
 
 ```shell
-conda create --name football-env python=3.9 -y
+conda create --name football-env python=3.12 -y
 conda activate football-env
 ```
 

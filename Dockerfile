@@ -29,15 +29,17 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq git cmake build-essential ccache \
   libgl1-mesa-dev libsdl2-dev \
   libsdl2-image-dev libsdl2-ttf-dev libsdl2-gfx-dev \
-  libboost-python-dev libboost-thread-dev libboost-system-dev libboost-filesystem-dev \
+  libboost-thread-dev libboost-system-dev libboost-filesystem-dev \
   libdirectfb-dev libst-dev \
   python3 python3-dev python3-psutil \
   && rm -rf /var/lib/apt/lists/*
+COPY --from=uv /uv /usr/local/bin/
 
 # ---- engine: compile the C++ engine -----------------------------------------
 # Only the inputs of the compile are copied (not the engine data or its
 # __init__.py), so this stage is built again only when the C++ source, the
-# CMake files or the build script change. ccache keeps the compiler output
+# CMake files, the build script, pyproject.toml or uv.lock change (uv.lock
+# gives the version of pybind11). ccache keeps the compiler output
 # between builds on the same machine, so a change of the engine source
 # compiles only the files that the change affects.
 # To compile with debug symbols: --build-arg GFOOTBALL_DEBUG_SYMBOLS=ON
@@ -49,18 +51,24 @@ ENV CCACHE_DIR=/ccache \
 COPY third_party/gfootball_engine/CMakeLists.txt \
      third_party/gfootball_engine/sources.cmake \
      third_party/gfootball_engine/ai.cpp \
-     third_party/gfootball_engine/ai.hpp \
      /gfootball/third_party/gfootball_engine/
 COPY third_party/gfootball_engine/CMakeModules \
      /gfootball/third_party/gfootball_engine/CMakeModules
 COPY third_party/gfootball_engine/src /gfootball/third_party/gfootball_engine/src
 COPY gfootball/build_game_engine.sh /gfootball/gfootball/build_game_engine.sh
+COPY pyproject.toml uv.lock /gfootball/
+# The module file has the tag of the Python version in its name. The copy
+# with a fixed name is the file that the later stages mount.
 RUN --mount=type=cache,target=/ccache \
-  cd /gfootball && GFOOTBALL_DEBUG_SYMBOLS=$GFOOTBALL_DEBUG_SYMBOLS gfootball/build_game_engine.sh
+  cd /gfootball \
+  && uv export -q --locked --no-emit-project --only-group build --no-hashes -o /tmp/requirements-build.txt \
+  && uv pip install --system --break-system-packages --no-cache -r /tmp/requirements-build.txt \
+  && GFOOTBALL_DEBUG_SYMBOLS=$GFOOTBALL_DEBUG_SYMBOLS gfootball/build_game_engine.sh \
+  && cp third_party/gfootball_engine/_gameplayfootball.*.so /gfootball/_gameplayfootball.so
 
 # ---- runtime: the packages that the environment needs when it runs -----------
 # These are the shared libraries that the engine links to (SDL2, SDL2_ttf,
-# SDL2_gfx, Boost.Python, Boost.Filesystem, EGL / OpenGL), Mesa for software
+# SDL2_gfx, Boost.Filesystem, EGL / OpenGL), Mesa for software
 # rendering and Xvfb for a virtual display. The package names with a version
 # in them are those of
 # Ubuntu 24.04. If DOCKER_BASE is another release, change them to the names
@@ -70,7 +78,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get --no-install-recommends install -yq \
   python3 \
   libsdl2-2.0-0 libsdl2-ttf-2.0-0 libsdl2-gfx-1.0-0 \
-  libboost-python1.83.0 libboost-filesystem1.83.0 \
+  libboost-filesystem1.83.0 \
   libgl1 libegl1 libglx-mesa0 libgl1-mesa-dri \
   xvfb \
   && rm -rf /var/lib/apt/lists/*
@@ -111,10 +119,10 @@ FROM base AS core
 # stage and not compile it. The dependencies are installed already, so use
 # --no-deps.
 RUN --mount=type=bind,target=/src,rw \
-    --mount=type=bind,from=engine,source=/gfootball/third_party/gfootball_engine/libgame.so,target=/engine/libgame.so \
+    --mount=type=bind,from=engine,source=/gfootball/_gameplayfootball.so,target=/engine/_gameplayfootball.so \
   cd /src \
   && mkdir -p third_party/gfootball_engine/lib \
-  && cp /engine/libgame.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
+  && cp /engine/_gameplayfootball.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
   && GFOOTBALL_USE_PREBUILT_SO=1 \
      uv pip install --system --break-system-packages --no-cache --no-build-isolation --no-deps .
 # /gfootball has the Python source with the tests, the pytest configuration
@@ -153,10 +161,10 @@ RUN cd /gfootball \
 FROM examples-base AS examples
 # The same steps as in the core stage.
 RUN --mount=type=bind,target=/src,rw \
-    --mount=type=bind,from=engine,source=/gfootball/third_party/gfootball_engine/libgame.so,target=/engine/libgame.so \
+    --mount=type=bind,from=engine,source=/gfootball/_gameplayfootball.so,target=/engine/_gameplayfootball.so \
   cd /src \
   && mkdir -p third_party/gfootball_engine/lib \
-  && cp /engine/libgame.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
+  && cp /engine/_gameplayfootball.so third_party/gfootball_engine/lib/prebuilt_gameplayfootball.so \
   && GFOOTBALL_USE_PREBUILT_SO=1 \
      uv pip install --system --break-system-packages --no-cache --no-build-isolation --no-deps .
 # /gfootball has the Python source with the tests, the pytest configuration

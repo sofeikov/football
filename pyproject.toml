@@ -68,7 +68,9 @@ Upstream = "https://github.com/google-research/football"
 # Without psutil, the script uses the number of CPUs.
 # setuptools 77 is the first version that reads the SPDX `license` string. It
 # needs packaging 24.2 or later to check that string.
-requires = ["setuptools>=77", "packaging>=24.2", "psutil"]
+# pybind11 gives the C++ headers and the CMake files for the Python module of
+# the engine. Version 3 is the first with native Python enumerations.
+requires = ["setuptools>=77", "packaging>=24.2", "psutil", "pybind11>=3.0"]
 build-backend = "setuptools.build_meta"
 
 [dependency-groups]
@@ -76,6 +78,9 @@ build-backend = "setuptools.build_meta"
 dev = ["ruff>=0.17"]
 # Test tools. The Docker images install this group.
 test = ["pytest>=8", "pytest-xdist>=3"]
+# Needed to compile the engine without the build front end (the Dockerfile
+# and gfootball/build_game_engine.sh). Keep it equal to [build-system].
+build = ["pybind11>=3.0"]
 
 [tool.pytest.ini_options]
 # Not all of gfootball: gfootball/scenarios/tests has scenario files with the

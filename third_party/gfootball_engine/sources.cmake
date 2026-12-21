@@ -241,7 +241,6 @@ set(AI_HEADERS
 )
 
 set(AI_SOURCES
-  ai.hpp
   src/ai/ai_keyboard.cpp
   src/game_env.hpp
 )

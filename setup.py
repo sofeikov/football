@@ -75,7 +75,8 @@ class CustomBuild(build_ext):
         raise OSError(
             f'Failed to copy pre-built library to a final destination {dest_dir}.')
     else:
-      # Compile the engine
+      # Compile the engine for the Python that runs this script.
+      os.environ.setdefault('GFOOTBALL_PYTHON', sys.executable)
       if os.system('gfootball/build_game_engine.sh'):
         raise OSError('Google Research Football compilation failed')
       # There might be multiple compiled modules (e.g. for different python versions)
@@ -109,8 +110,10 @@ class CustomBuild(build_ext):
             shutil.copytree('third_party/gfootball_engine/data', data_dir)
 
     os.environ['GENERATOR_PLATFORM'] = 'x64' if sys.maxsize > 2 ** 32 else 'Win32'
-    py_major, py_minor, _ = platform.python_version_tuple()
-    os.environ['PY_VERSION'] = f'{py_major}.{py_minor}'
+    # CMake builds the module for the Python that runs this script.
+    import pybind11
+    os.environ['GFOOTBALL_PYTHON'] = sys.executable
+    os.environ['PYBIND11_DIR'] = pybind11.get_cmake_dir()
     if os.system('gfootball\\build_game_engine.bat'):
       raise OSError('Google Research Football compilation failed.\n' + guide_message)
     # Copy compiled library and its dependencies

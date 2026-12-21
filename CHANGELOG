@@ -33,7 +33,16 @@ v2.10.3. The major version changes because the Python API changed.
 - Docker: one multi-stage Dockerfile for all images; the versions come from
   uv.lock; the engine is compiled without debug symbols by default
   (GFOOTBALL_DEBUG_SYMBOLS=ON turns them on).
-- Raise the CMake minimum version to 3.12.
+- The Python module of the engine uses pybind11 3 (it used Boost.Python).
+  The build does not need Boost.Python, and the module is built for the
+  Python that runs the install. The enumerations of gfootball_engine
+  (e_BackendAction, e_PlayerRole, e_GameMode, e_Team, e_RenderingMode,
+  GameState) are enum.IntEnum classes. Position and Vector3 raise IndexError
+  for an index that is not 0, 1 or 2 (before, the engine stopped the
+  process). Dump files from earlier versions stay readable.
+- Raise the CMake minimum version to 3.18.
+- Windows: one vcpkg manifest (third_party/gfootball_engine/vcpkg.json) for
+  all Python versions; it has no python3 and no boost-python.
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

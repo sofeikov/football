@@ -24,17 +24,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Install brew dependencies
-        run: brew install python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost boost-python3
+        run: brew install python3 cmake sdl2 sdl2_image sdl2_ttf sdl2_gfx boost
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v5
 
-      # boost-python3 is compiled against the brew python, so build the engine
-      # without isolation against that same interpreter. --no-build-isolation
-      # skips pyproject.toml's [build-system].requires, so install the build deps
-      # (setuptools, packaging, psutil) into the brew python explicitly.
+      # The engine is built without isolation, for the brew python.
+      # --no-build-isolation skips [build-system].requires of pyproject.toml,
+      # thus this step installs the build dependencies.
       - name: Install build dependencies
-        run: uv pip install --python python3 --system --break-system-packages 'setuptools>=77' 'packaging>=24.2' psutil
+        run: uv pip install --python python3 --system --break-system-packages 'setuptools>=77' 'packaging>=24.2' psutil 'pybind11>=3.0'
 
       - name: Build package
         run: uv build --python python3 --no-build-isolation --wheel
