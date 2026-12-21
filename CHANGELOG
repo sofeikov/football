@@ -23,6 +23,13 @@ v2.10.3. The major version changes because the Python API changed.
 - Dependencies: opencv-python-headless replaces opencv-python; pygame moves
   to the optional extra "play"; wheel is not a runtime dependency.
 - render() forwards its arguments through the wrappers.
+- Gymnasium render API: create_environment() and gymnasium.make() accept
+  render_mode ('human' or 'rgb_array'); the environment has metadata and
+  render_mode. render() in 'human' mode returns None (it returned True).
+- reset(seed=N) seeds the game engine. Before, the engine ignored the seed.
+- The registered environments run with the Gymnasium environment checker.
+  With representation='raw', pass disable_env_checker=True to
+  gymnasium.make: this representation has no observation space.
 - Docker: one multi-stage Dockerfile for both images; the versions come from
   uv.lock; the engine is compiled without debug symbols by default
   (GFOOTBALL_DEBUG_SYMBOLS=ON turns them on).

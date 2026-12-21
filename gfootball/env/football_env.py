@@ -30,7 +30,17 @@ import numpy as np
 class FootballEnv(gym.Env):
   """Allows multiple players to play in the same environment."""
 
-  def __init__(self, config):
+  # One step of the environment is 100 ms of game time.
+  metadata = {'render_modes': ['human', 'rgb_array'], 'render_fps': 10}
+
+  def __init__(self, config, render_mode=None):
+    if (render_mode is not None and
+        render_mode not in self.metadata['render_modes']):
+      raise ValueError(f'Unsupported render_mode: {render_mode!r}')
+    self.render_mode = render_mode
+    # True after reset() got a seed. From then on, self.np_random gives the
+    # seed of the game engine for each episode.
+    self._seeded_by_reset = False
     self._config = config
     player_config = {'index': 0}
     # There can be at most one agent at a time. We need to remember its
@@ -182,7 +192,31 @@ class FootballEnv(gym.Env):
             info)
 
   def reset(self, *, seed=None, options=None):
+    """Starts a new episode.
+
+    Args:
+      seed: seed of the random number generator of the environment. A call
+        with a seed starts the same sequence of episodes in each environment
+        with the same config: the game engine gets the seed of each episode
+        from that generator, and the episode number starts again (some
+        scenarios use it to select the team that kicks off). The order in
+        which the engine processes the teams ('reverse_team_processing') is
+        derived from the first engine seed, if the config does not set it.
+        Without a seed
+        in this call and in all calls before it, the engine seed comes from
+        the `random` module. A 'game_engine_random_seed' value in the config
+        has priority over this argument. Scenarios with
+        `deterministic = True` do not use a seed.
+      options: not used.
+    """
     super().reset(seed=seed)
+    if seed is not None:
+      self._seeded_by_reset = True
+      self._config.restart_episode_number()
+    if self._seeded_by_reset:
+      self._config.set_next_engine_seed(
+          int(self.np_random.integers(0, 2000000000, endpoint=True)),
+          starts_sequence=seed is not None)
     self._env.reset()
     for player in self._players:
       player.reset()
@@ -214,9 +248,22 @@ class FootballEnv(gym.Env):
   def tracker_setup(self, start, end):
     self._env.tracker_setup(start, end)
 
-  def render(self, mode='human'):
+  def render(self, mode=None):
+    """Enables rendering and returns the current frame in 'rgb_array' mode.
+
+    Args:
+      mode: 'human' or 'rgb_array'. Default: the render_mode of the
+        environment, or 'human' if the environment has no render_mode.
+
+    Returns:
+      The frame as an RGB array of shape (height, width, 3) and type uint8 in
+      'rgb_array' mode, else None.
+    """
+    if mode is None:
+      mode = self.render_mode or 'human'
     self._cached_observation = None
-    return self._env.render(mode=mode)
+    result = self._env.render(mode=mode)
+    return result if mode == 'rgb_array' else None
 
   def disable_render(self):
     self._cached_observation = None

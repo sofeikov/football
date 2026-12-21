@@ -97,7 +97,8 @@ def create_environment(env_name='',
                        channel_dimensions=(
                            observation_preprocessing.SMM_WIDTH,
                            observation_preprocessing.SMM_HEIGHT),
-                       other_config_options={}):
+                       other_config_options={},
+                       render_mode=None):
   """Creates a Google Research Football environment.
 
   Args:
@@ -169,10 +170,18 @@ def create_environment(env_name='',
        SMM or pixels representation.
     other_config_options: dict that allows directly setting other options in
        the Config
+    render_mode: the Gymnasium render mode: None, 'human' or 'rgb_array'.
+       A value other than None enables rendering, as render=True does.
+       With 'rgb_array', env.render() returns the current frame as an RGB
+       array. render=True does not set a render mode: env.render_mode stays
+       None, and env.render() without arguments works as in 'human' mode.
+       Both modes need a display, because the engine renders with OpenGL.
   Returns:
     Google Research Football environment.
   """
   assert env_name
+  if render_mode is not None:
+    render = True
 
   scenario_config = config.Config({'level': env_name}).ScenarioConfig()
   left_players = int(number_of_left_players_agent_controls)
@@ -205,7 +214,7 @@ def create_environment(env_name='',
   config_values.update(other_config_options)
   c = config.Config(config_values)
 
-  env = football_env.FootballEnv(c)
+  env = football_env.FootballEnv(c, render_mode=render_mode)
   if multiagent_to_singleagent:
     env = wrappers.MultiAgentToSingleAgent(
         env, number_of_left_players_agent_controls,

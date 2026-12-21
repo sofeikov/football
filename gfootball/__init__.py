@@ -18,6 +18,12 @@ from gfootball.env import scenario_builder
 from gymnasium.envs.registration import register
 
 
+# The environments accept render_mode ('human' or 'rgb_array'), and
+# gymnasium.make adds the passive environment checker. With more than one
+# controlled player (number_of_left_players_agent_controls > 1) the reward is
+# an array, and the checker gives a warning. With representation='raw' the
+# environment has no observation space, and the checker raises an exception.
+# Pass disable_env_checker=True to gymnasium.make to turn the checker off.
 for env_name in scenario_builder.all_scenarios():
   register(
       id=f'GFootball-{env_name}-SMM-v0',
@@ -26,9 +32,6 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'extracted'
       },
-      # gfootball envs use dict/multi-agent observations that gymnasium's
-      # PassiveEnvChecker would reject; create_environment validates its own args.
-      disable_env_checker=True,
   )
 
   register(
@@ -38,9 +41,6 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'pixels'
       },
-      # gfootball envs use dict/multi-agent observations that gymnasium's
-      # PassiveEnvChecker would reject; create_environment validates its own args.
-      disable_env_checker=True,
   )
 
   register(
@@ -50,9 +50,6 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'simple115'
       },
-      # gfootball envs use dict/multi-agent observations that gymnasium's
-      # PassiveEnvChecker would reject; create_environment validates its own args.
-      disable_env_checker=True,
   )
 
   register(
@@ -62,7 +59,4 @@ for env_name in scenario_builder.all_scenarios():
           'env_name': env_name,
           'representation': 'simple115v2'
       },
-      # gfootball envs use dict/multi-agent observations that gymnasium's
-      # PassiveEnvChecker would reject; create_environment validates its own args.
-      disable_env_checker=True,
   )

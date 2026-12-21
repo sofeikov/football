@@ -1,13 +1,29 @@
 # Environment API #
 Google Research Football environment follows the Gymnasium (formerly OpenAI Gym) API design:
 
-* `observation, info = reset()` - resets environment to the initial state.
+* `observation, info = reset(seed=None)` - resets environment to the initial state.
+  A call with a seed starts a reproducible sequence of episodes: the same seed
+  gives the same episodes in each environment with the same config. Later
+  calls without a seed continue that sequence. See "Seeding" below.
 * `observation, reward, terminated, truncated, info = step(action)` - performs a single step.
 * `observation = observation()` - returns current observations.
-* `render(mode=human|rgb_array)` - can be called at any time to enable rendering.
+* `render()` - returns the current frame as an RGB array if the environment
+  was created with `render_mode='rgb_array'`, and `None` with
+  `render_mode='human'`. This is the Gymnasium render API:
+  `create_environment(..., render_mode='rgb_array')` or
+  `gymnasium.make(..., render_mode='rgb_array')`.
+  `render(mode=human|rgb_array)` with an explicit mode also works for an
+  environment from `create_environment`, and can be called at any time to
+  enable rendering, also in an environment that was created without a render
+  mode. The wrappers that `gymnasium.make` adds do not accept the `mode`
+  argument; there, use `env.unwrapped.render(mode=...)`.
+  `create_environment(..., render=True)` enables rendering but does not set a
+  render mode (`env.render_mode` is `None`).
   The main difference from the Gymnasium API is that calling `render` enables
   continuous rendering of the episode (no need to call the method on each step).
   Calling `render` enables pixels to be available in the observation.
+  Both render modes need a display, because the engine renders with OpenGL.
+  Only one environment in a process can render.
   Note - rendering slows down `step` method significantly.
 * `disable_render()` - disables rendering previously enabled with `render` call.
 * `close()` - releases environment object.
@@ -25,5 +41,43 @@ On top of the standard API, we provide a number of additional methods:
 * `write_dump(name)` - writes a dump of the current scenario to the disk. Dump
   contains a snapshot of observations for each step of the episode and can be used
   to analyze episode's trajectory offline.
+
+## Seeding
+
+`reset(seed=N)` seeds the random number generator of the environment
+(`env.unwrapped.np_random`). From that call on, the game engine gets the seed
+of each episode from this generator. The call also sets the episode number
+back to its first value, because some scenarios use the episode number to
+select the team that kicks off. Thus `reset(seed=N)` gives the same sequence
+of episodes in a new environment and in a used environment.
+
+The order in which the engine processes the two teams
+(`reverse_team_processing`) is derived from the engine seed of the first
+episode after `reset(seed=N)`, and stays until the next call with a seed. A
+value in the config has priority. Note for `get_state` / `set_state`: load a
+state only into an environment with the same `reverse_team_processing` value.
+After a `reset(seed=M)` with another seed, the value can be different.
+
+- If no call of `reset` had a seed, the engine seed of each episode comes from
+  the `random` module of Python, as in the versions before 3.0.0.
+- A `game_engine_random_seed` value in the config
+  (`other_config_options={'game_engine_random_seed': N}`) has priority over
+  the seed of `reset`. Each episode then uses that value.
+- Scenarios with `deterministic = True` do not use a seed.
+
+## Environment checker
+
+The registered environments with the `SMM`, `simple115` and `simple115v2`
+representations pass `gymnasium.utils.env_checker.check_env`. The `Pixels`
+environments are not checked: they need rendering, and `check_env` makes more
+than one environment, but only one environment in a process can render.
+
+`gymnasium.make` adds the passive environment checker.
+- If an agent controls more than one player, the reward is an array and the
+  checker gives a warning.
+- With `representation='raw'` the environment has no observation space, and
+  the checker raises an exception.
+
+To turn the checker off, use `gymnasium.make(..., disable_env_checker=True)`.
 
 For example API usage have a look at [play_game.py](../play_game.py).
