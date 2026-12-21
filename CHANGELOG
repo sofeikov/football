@@ -44,6 +44,14 @@ v2.10.3. The major version changes because the Python API changed.
   image: 1.75 GB -> 0.82 GB). The container runs as the user "gfootball"
   (ID 1000), not as root. Use --user "$(id -u):$(id -g)" to write to a
   mounted directory.
+- Fix: scenarios with control_all_players and one controlled player accept
+  an action that is one number (a sample of the Discrete action space).
+  Before, step() accepted only a list.
+- Fix: create_environment(dump_frequency=N) with N more than 1 raised
+  AttributeError for scenarios with control_all_players.
+- Fix: ScriptHelpers.replay() (python3 -m gfootball.replay) removes its
+  temporary trace file and does not change the config_update dictionary of
+  the caller.
 - The package is not published to PyPI. The gfootball package on PyPI is the
   upstream release.
 

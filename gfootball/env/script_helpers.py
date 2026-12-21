@@ -91,32 +91,51 @@ class ScriptHelpers:
     for frame in dump:
       processor.update(frame)
 
-  def replay(self, dump, fps=10, config_update={}, directory=None, render=True):
+  def replay(self, dump, fps=10, config_update=None, directory=None,
+             render=True):
+    """Plays a dump again and writes a video and a new dump.
+
+    Args:
+      dump: path of the dump file.
+      fps: frames for each second of the video.
+      config_update: config values that replace those of the dump. The
+        function does not change this dictionary.
+      directory: directory for the output files. If it is not set, the
+        directory comes from `config_update` or from the config default.
+      render: if True, the game window is shown.
+    """
     replay = self.load_dump(dump)
-    trace = self.__modify_trace(replay, fps)
-    fd, temp_path = tempfile.mkstemp(suffix='.dump')
-    with open(temp_path, 'wb') as f:
-      for step in trace:
-        pickle.dump(step, f)
     assert replay[0]['debug']['frame_cnt'] == 0, (
         'Trace does not start from the beginning of the episode, can not replay')
-    cfg = config.Config(replay[0]['debug']['config'])
-    cfg['players'] = self.__build_players(temp_path, cfg['players'])
+    trace = self.__modify_trace(replay, fps)
+    # A copy, because the values below must not go into the dictionary of the
+    # caller.
+    config_update = dict(config_update or {})
     config_update['physics_steps_per_frame'] = int(100 / fps)
     config_update['real_time'] = False
     if directory:
       config_update['tracesdir'] = directory
     config_update['write_video'] = True
-    cfg.update(config_update)
-    env = football_env.FootballEnv(cfg)
-    if render:
-      env.render()
-    env.reset()
-    done = False
+    # The replay players read the trace from this file when the environment
+    # is made.
+    fd, temp_path = tempfile.mkstemp(suffix='.dump')
     try:
-      while not done:
-        _, _, done, _, _ = env.step([])
-    except KeyboardInterrupt:
-      env.write_dump('shutdown')
-      exit(1)
-    os.close(fd)
+      with os.fdopen(fd, 'wb') as f:
+        for step in trace:
+          pickle.dump(step, f)
+      cfg = config.Config(replay[0]['debug']['config'])
+      cfg['players'] = self.__build_players(temp_path, cfg['players'])
+      cfg.update(config_update)
+      env = football_env.FootballEnv(cfg)
+      if render:
+        env.render()
+      env.reset()
+      done = False
+      try:
+        while not done:
+          _, _, done, _, _ = env.step([])
+      except KeyboardInterrupt:
+        env.write_dump('shutdown')
+        exit(1)
+    finally:
+      os.remove(temp_path)

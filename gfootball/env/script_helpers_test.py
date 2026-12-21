@@ -19,6 +19,7 @@ import os
 import shutil
 import zlib
 import tempfile
+from unittest import mock
 from absl.testing import absltest
 
 from gfootball.env import config
@@ -88,14 +89,30 @@ class ScriptHelpersTest(absltest.TestCase):
     cfg = {
         'dump_full_episodes': True,
     }
-    script_helpers.ScriptHelpers().replay(self._dump,
-                                          directory=replay_dir,
-                                          config_update=cfg,
-                                          render=False)
+    temp_files = []
+    real_mkstemp = tempfile.mkstemp
+
+    def recording_mkstemp(*args, **kwargs):
+      result = real_mkstemp(*args, **kwargs)
+      temp_files.append(result[1])
+      return result
+
+    with mock.patch.object(script_helpers.tempfile, 'mkstemp',
+                           recording_mkstemp):
+      script_helpers.ScriptHelpers().replay(self._dump,
+                                            directory=replay_dir,
+                                            config_update=cfg,
+                                            render=False)
     dump2 = glob.glob(os.path.join(replay_dir, 'episode_done*dump'))
     assert len(dump2) == 1, dump2
     hash2 = self.compute_hash(dump2[0])
     self.assertEqual(hash1, hash2)
+    # The replay does not change the dictionary of the caller.
+    self.assertEqual(cfg, {'dump_full_episodes': True})
+    # The replay removes the temporary trace file that it writes.
+    trace_files = [path for path in temp_files if path.endswith('.dump')]
+    self.assertLen(trace_files, 1)
+    self.assertFalse(os.path.exists(trace_files[0]))
 
   def test_dump_to_txt(self):
     out_file = os.path.join(tempfile.mkdtemp(dir=self._tmpdir), 'dump.txt')

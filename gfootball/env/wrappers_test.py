@@ -14,9 +14,13 @@
 
 """Tests for gym wrappers."""
 
+import shutil
+import tempfile
+
 import gymnasium as gym
 import numpy as np
 from absl.testing import absltest
+import gfootball.env as football_env
 from gfootball.env import test_conditions
 from gfootball.env import wrappers
 
@@ -40,6 +44,92 @@ class RenderForwardingTest(absltest.TestCase):
     self.assertEqual('rendered:rgb_array', env.render(mode='rgb_array'))
     self.assertEqual('rendered:rgb_array', env.render('rgb_array'))
     self.assertEqual('rendered:human', env.render())
+
+
+class PeriodicDumpWriterTest(absltest.TestCase):
+  """Tests of create_environment(dump_frequency=N) with N more than 1."""
+
+  _DISABLED = {
+      'write_video': False,
+      'dump_full_episodes': False,
+      'dump_scores': False,
+  }
+
+  def _logdir(self):
+    # absltest's create_tempdir() needs parsed absl flags, which pytest does
+    # not give.
+    path = tempfile.mkdtemp(prefix='gfootball_test_')
+    self.addCleanup(shutil.rmtree, path, ignore_errors=True)
+    return path
+
+  def _dump_config(self, env):
+    env_config = env.unwrapped._config
+    return {key: env_config[key] for key in self._DISABLED}
+
+  def _check_dump_settings(self, env):
+    """Episodes 0 and 2 have the dump settings of the caller, episode 1 none."""
+    requested = {
+        'write_video': False,
+        'dump_full_episodes': True,
+        'dump_scores': True,
+    }
+    env.reset()
+    self.assertEqual(self._dump_config(env), requested)
+    env.reset()
+    self.assertEqual(self._dump_config(env), self._DISABLED)
+    env.reset()
+    self.assertEqual(self._dump_config(env), requested)
+
+  def test_dump_settings_change_with_the_episode_number(self):
+    env = football_env.create_environment(
+        env_name='academy_empty_goal_close',
+        write_full_episode_dumps=True,
+        write_goal_dumps=True,
+        logdir=self._logdir(),
+        dump_frequency=2)
+    self._check_dump_settings(env)
+    env.close()
+
+  def test_scenario_with_multiagent_to_single_agent_wrapper(self):
+    """The scenario controls all players, the agent controls one player.
+
+    create_environment then puts MultiAgentToSingleAgent between FootballEnv
+    and PeriodicDumpWriter.
+    """
+    env = football_env.create_environment(
+        env_name='tests.multiagent_wrapper',
+        number_of_left_players_agent_controls=1,
+        write_full_episode_dumps=True,
+        write_goal_dumps=True,
+        logdir=self._logdir(),
+        dump_frequency=2)
+    self._check_dump_settings(env)
+    env.close()
+
+
+class MultiAgentToSingleAgentTest(absltest.TestCase):
+
+  def test_step_accepts_a_sample_of_the_action_space(self):
+    """With one controlled player the action is one number or a list."""
+    env = football_env.create_environment(
+        env_name='tests.multiagent_wrapper',
+        number_of_left_players_agent_controls=1)
+    self.assertIsInstance(env.action_space, gym.spaces.Discrete)
+    env.reset()
+    for action in (0, np.int64(0), [0], env.action_space.sample()):
+      observation, _, _, _, _ = env.step(action)
+      self.assertIn(observation, env.observation_space)
+    env.close()
+
+  def test_step_with_two_controlled_players(self):
+    env = football_env.create_environment(
+        env_name='tests.multiagent_wrapper',
+        number_of_left_players_agent_controls=1,
+        number_of_right_players_agent_controls=1)
+    env.reset()
+    observation, _, _, _, _ = env.step(env.action_space.sample())
+    self.assertIn(observation, env.observation_space)
+    env.close()
 
 
 class SingleAgentWrapperTest(absltest.TestCase):
