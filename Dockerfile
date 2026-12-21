@@ -56,11 +56,13 @@ RUN --mount=type=cache,target=/ccache \
 # ---- base: uv and the Python dependencies at the versions in uv.lock ---------
 FROM system AS base
 # This project is managed with uv; there is no pip or requirements.txt.
+# The `play` extra (pygame) is installed so that gfootball.play_game works in
+# the image.
 COPY --from=uv /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock /gfootball/
 RUN cd /gfootball \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes -o /tmp/requirements.txt \
-  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools
+  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play -o /tmp/requirements.txt \
+  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools packaging
 
 # ---- core: the environment ---------------------------------------------------
 FROM base AS core
@@ -83,12 +85,12 @@ WORKDIR /gfootball
 FROM base AS examples-base
 ARG TORCH_INDEX_URL=https://download.pytorch.org/whl/cpu
 RUN cd /gfootball \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra examples -o /tmp/requirements-all.txt \
-  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra examples --prune torch -o /tmp/requirements.txt \
+  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play --extra examples -o /tmp/requirements-all.txt \
+  && uv export -q --locked --no-emit-project --no-dev --no-hashes --extra play --extra examples --prune torch -o /tmp/requirements.txt \
   && grep -E '^torch==' /tmp/requirements-all.txt > /tmp/requirements-torch.txt \
   && uv pip install --system --break-system-packages --no-cache \
        -r /tmp/requirements-torch.txt --index-url $TORCH_INDEX_URL \
-  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools
+  && uv pip install --system --break-system-packages -r /tmp/requirements.txt setuptools packaging
 
 # ---- examples: the environment with the training example dependencies -------
 FROM examples-base AS examples

@@ -31,9 +31,9 @@ jobs:
       # boost-python3 is compiled against the brew python, so build the engine
       # without isolation against that same interpreter. --no-build-isolation
       # skips pyproject.toml's [build-system].requires, so install the build deps
-      # (setuptools, wheel, psutil) into the brew python explicitly.
+      # (setuptools, packaging, psutil) into the brew python explicitly.
       - name: Install build dependencies
-        run: uv pip install --python python3 --system --break-system-packages setuptools wheel psutil
+        run: uv pip install --python python3 --system --break-system-packages setuptools packaging psutil
 
       - name: Build package
         run: uv build --python python3 --no-build-isolation --wheel
