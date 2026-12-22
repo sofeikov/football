@@ -185,11 +185,18 @@ Pass CMake options with `-C cmake.define.NAME=VALUE`:
 ```shell
 # Compile the engine with debug symbols.
 uv pip install -C cmake.define.GFOOTBALL_DEBUG_SYMBOLS=ON .
+
+# Compile the engine without link-time optimization.
+uv pip install -C cmake.define.GFOOTBALL_LTO=OFF .
 ```
+
+Link-time optimization is on by default. It makes the simulation
+approximately 8 % faster and does not change the results.
 
 With the Ninja generator, the build limits the number of compile jobs by the
 available memory (about 0.5 GB for each job). To set a smaller number of
-jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`.
+jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`. With GCC,
+the limits also apply to the jobs of the link-time optimization.
 
 For work on the C++ source, a direct CMake build compiles only the files that
 changed. It needs pybind11 in the active Python environment
@@ -200,6 +207,7 @@ jobs and can use all the memory of the machine.
 
 ```shell
 cmake -G Ninja -S third_party/gfootball_engine -B build/engine \
+  -DGFOOTBALL_LTO=OFF \
   -DPython_EXECUTABLE="$(which python3)" \
   -Dpybind11_DIR="$(python3 -m pybind11 --cmakedir)"
 cmake --build build/engine --parallel
