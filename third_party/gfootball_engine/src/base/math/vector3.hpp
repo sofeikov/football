@@ -256,6 +256,63 @@ namespace blunted {
     } else return coords[0] < vector.coords[0];
   }
 
+  inline Vector3::Vector3() : coords{0, 0, 0} {}
+
+  inline Vector3::Vector3(real xyz) : coords{xyz, xyz, xyz} {}
+
+  inline Vector3::Vector3(real x, real y, real z) : coords{x, y, z} {}
+
+  inline void Vector3::Set(real xyz) { Set(xyz, xyz, xyz); }
+
+  inline void Vector3::Set(real x, real y, real z) {
+    coords[0] = x;
+    coords[1] = y;
+    coords[2] = z;
+  }
+
+  inline void Vector3::Set(const Vector3 &vec) {
+    Set(vec.coords[0], vec.coords[1], vec.coords[2]);
+  }
+
+  inline Vector3 Vector3::GetCrossProduct(const Vector3 &fac) const {
+    return Vector3(coords[1] * fac.coords[2] - coords[2] * fac.coords[1],
+                   coords[2] * fac.coords[0] - coords[0] * fac.coords[2],
+                   coords[0] * fac.coords[1] - coords[1] * fac.coords[0]);
+  }
+
+  inline real Vector3::GetDotProduct(const Vector3 &fac) const {
+    return (coords[0] * fac.coords[0] + coords[1] * fac.coords[1] + coords[2] * fac.coords[2]);
+  }
+
+  inline void Vector3::Normalize(const Vector3 &ifNull) {
+    if (fabs(this->coords[0]) < 0.000001f &&
+        fabs(this->coords[1]) < 0.000001f &&
+        fabs(this->coords[2]) < 0.000001f) {
+      Set(ifNull);
+    } else {
+      Normalize();
+    }
+  }
+
+  inline void Vector3::Normalize() {
+    real f = 1.0f / std::sqrt(GetDotProduct(*this));
+    coords[0] *= f;
+    coords[1] *= f;
+    coords[2] *= f;
+  }
+
+  inline Vector3 Vector3::GetNormalized(const Vector3 &ifNull) const {
+    Vector3 tmp(*this);
+    tmp.Normalize(ifNull);
+    return tmp;
+  }
+
+  inline Vector3 Vector3::GetNormalized() const {
+    Vector3 tmp(*this);
+    tmp.Normalize();
+    return tmp;
+  }
+
   inline
   real Vector3::GetLength() const {
     float length = sqrt(std::pow(coords[0], 2) + std::pow(coords[1], 2) +

@@ -377,11 +377,89 @@ Vector3 AI_GetForceFieldMovement(const std::vector<ForceSpot> &forceField,
   if (cumulForce == 0.0f) return 0; else return (cumulVec / cumulForce) * sprintVelocity;
 }
 
-TimeNeeded AI_GetTimeNeededForDistance_ms(const Vector3 &playerPos,
-                                          const Vector3 &playerMovement,
-                                          const Vector3 &targetPos,
-                                          float maxVelocity, bool precise,
-                                          unsigned int maxTime_ms) {
+TimeNeededCalculator::TimeNeededCalculator(const Vector3 &playerPos,
+                                           const Vector3 &playerMovement,
+                                           float maxVelocity)
+    : playerPos(playerPos),
+      playerMovement(playerMovement),
+      maxVelocity(maxVelocity),
+      // don't use full maxvelocity, since the last part of that velo is very
+      // hard to attain (due to exponential air resistance)
+      adaptedMaxVelocity(maxVelocity * 0.94f),
+      moving(playerMovement.GetLength() > idleDribbleSwitch) {
+  DO_VALIDATION;
+  // starting distance from our base position where we can reach balls
+  // (effectively: leg extension length)
+  float radius_usual = 0.28f;
+  float radius_optimistic = 0.9f;
+  for (int i = 0; i < steps; i++) {
+    // from 0 to 1: at the start the player keeps its movement, at the end it
+    // runs towards the target
+    const float bias = (float)(i * timeStep_ms) / (float)changeTime_ms;
+    stepX[i] = playerMovement.coords[0] * (1.0f - bias) * timeStep_ms * 0.001f;
+    stepY[i] = playerMovement.coords[1] * (1.0f - bias) * timeStep_ms * 0.001f;
+    // within this radius, we can get to a ball
+    radius_usual += adaptedMaxVelocity * bias * timeStep_ms * 0.001f;
+    radius_optimistic += adaptedMaxVelocity * bias * timeStep_ms * 0.001f;
+    radiusUsual[i] = radius_usual;
+    radiusUsualSquared[i] = radius_usual * radius_usual;
+    radiusOptimisticSquared[i] = radius_optimistic * radius_optimistic;
+  }
+  lastRadiusOptimistic = radius_optimistic;
+  if (moving) {
+    // The path does not depend on the target.
+    Vector3 position = playerPos;
+    position += playerMovement.GetNormalized() * ffo;
+    position += playerMovement * 0.01f;
+    CalculatePath(position);
+  }
+}
+
+void TimeNeededCalculator::CalculatePath(const Vector3 &start) {
+  float x = start.coords[0];
+  float y = start.coords[1];
+  for (int i = 0; i < steps; i++) {
+    x += stepX[i];
+    y += stepY[i];
+    pathX[i] = x;
+    pathY[i] = y;
+  }
+  pathZ = start.coords[2];
+}
+
+int TimeNeededCalculator::FirstStepInRadius(const float *radiusSquared,
+                                            const Vector3 &target, int begin,
+                                            int end) const {
+  const float targetX = target.coords[0];
+  const float targetY = target.coords[1];
+  const float distanceZ = target.coords[2] - pathZ;
+  const float distanceZSquared = distanceZ * distanceZ;
+  // The compiler makes SIMD code from the inner loop.
+  constexpr int blockSize = 8;
+  int i = begin;
+  for (; i + blockSize <= end; i += blockSize) {
+    int inRadius = 0;
+    for (int j = i; j < i + blockSize; j++) {
+      const float distanceX = targetX - pathX[j];
+      const float distanceY = targetY - pathY[j];
+      inRadius |= (distanceX * distanceX + distanceY * distanceY +
+                   distanceZSquared) < radiusSquared[j];
+    }
+    if (inRadius) break;
+  }
+  for (; i < end; i++) {
+    const float distanceX = targetX - pathX[i];
+    const float distanceY = targetY - pathY[i];
+    if (distanceX * distanceX + distanceY * distanceY + distanceZSquared <
+        radiusSquared[i]) {
+      return i;
+    }
+  }
+  return end;
+}
+
+TimeNeeded TimeNeededCalculator::Get(const Vector3 &targetPos, bool precise,
+                                     unsigned int maxTime_ms) {
   DO_VALIDATION;
 
   TimeNeeded result;
@@ -400,104 +478,53 @@ TimeNeeded AI_GetTimeNeededForDistance_ms(const Vector3 &playerPos,
     return result;
   }
 
-  // definitive best version of all versions
-  // The One Version
-  // or else..
-
-  Vector3 currentPos = playerPos;
-  Vector3 currentMovement = playerMovement;
-
-  float ffo = 0.1f; // in front of foot offset (ideal ball position)
-  if (currentMovement.GetLength() > idleDribbleSwitch) {
-
-    DO_VALIDATION;
-    currentPos += currentMovement.GetNormalized() * ffo;
-    currentPos += currentMovement * 0.01f;
-  } else {
-    DO_VALIDATION;
-    currentPos += (targetPos - playerPos).GetNormalized(0) * ffo;
+  if (!moving) {
+    CalculatePath(playerPos + (targetPos - playerPos).GetNormalized(0) * ffo);
   }
 
-  unsigned int currentTime_ms = 0;
-  const unsigned int timeStep_ms = 10;
-  const unsigned int changeTime_ms = 700;
-  float radius_usual = 0.28f; // starting distance from our base position where we can reach balls (effectively: leg extension length)
-  float radius_optimistic = 0.9f;
-  float resultingRadius_usual = radius_usual; // initial value > 0 because we don't want division by zero
-  bool foundOptimisticTime = false;
+  // The first step with a time that is more than maxTime_ms.
+  const bool limited = maxTime_ms != (unsigned int)-1;
+  const int limitStep =
+      limited ? std::min<unsigned int>(steps, maxTime_ms / timeStep_ms + 1)
+              : steps;
+  const int optimisticStep =
+      FirstStepInRadius(radiusOptimisticSquared, targetPos, 0, limitStep);
+  const int usualStep = FirstStepInRadius(radiusUsualSquared, targetPos,
+                                          optimisticStep, limitStep);
 
-  float adaptedMaxVelocity = maxVelocity * 0.94f; // don't use full maxvelocity, since the last part of that velo is very hard to attain (due to exponential air resistance)
-
-  while (true) {
-    DO_VALIDATION;  // =]
-
-    // too unstable! timeStep_ms = clamp(int(round(previousDistance * 30)) - 20, 10, 40); // variable timestep may not be 100% correct, so don't overdo it
-    // round to 10s
-    //timeStep_ms = int(floor(timeStep_ms / 10.0f)) * 10;
-
-    float bias = clamp((float)currentTime_ms / (float)changeTime_ms, 0.0f, 1.0f);
-    //bias = pow(bias, 1.7f); // higher exp == slower
-    //bias = 0.1f + pow(bias, 0.8f) * 0.9f; // higher exp == slower
-    //bias = 0.01f + pow(bias, 1.0f) * 0.99f; // higher exp == slower
-    //bias = 0.1f + bias * 0.9f;
-
-    if (bias >= 1.0f) {
+  if (usualStep == steps) {
+    DO_VALIDATION;
+    // The player has its maximum velocity: calculate the rest of the time.
+    const Vector3 currentPos(pathX[steps - 1], pathY[steps - 1], pathZ);
+    const float distance = (targetPos - currentPos).GetLength();
+    float remainingDistance_usual =
+        clamp(distance - radiusUsual[steps - 1], 0.0f, 100000.0f);
+    result.usual_ms =
+        changeTime_ms + (remainingDistance_usual / adaptedMaxVelocity) * 1000;
+    if (optimisticStep == steps) {
       DO_VALIDATION;
-
-      // we can now simply calculate the time needed
-      float remainingDistance_usual = clamp((targetPos - currentPos).GetLength() - radius_usual, 0.0f, 100000.0f);
-      result.usual_ms = currentTime_ms + (remainingDistance_usual / adaptedMaxVelocity) * 1000;
-      resultingRadius_usual = radius_usual + remainingDistance_usual;
-
-      if (!foundOptimisticTime) {
-        DO_VALIDATION;
-        float remainingDistance_optimistic = clamp((targetPos - currentPos).GetLength() - radius_optimistic, 0.0f, 100000.0f);
-        result.optimistic_ms = currentTime_ms + (remainingDistance_optimistic / adaptedMaxVelocity) * 1000;
-      }
-
-      break;
-
+      float remainingDistance_optimistic =
+          clamp(distance - lastRadiusOptimistic, 0.0f, 100000.0f);
+      result.optimistic_ms =
+          changeTime_ms +
+          (remainingDistance_optimistic / adaptedMaxVelocity) * 1000;
     } else {
-      DO_VALIDATION;
-      // manual copy: this function is called a lot, so if we use the Vector3::operator*, it's creating a lot of temp vars.
-      // currentMovement = playerMovement * (1.0f - bias);
-      currentMovement.coords[0] = playerMovement.coords[0] * (1.0f - bias);
-      currentMovement.coords[1] = playerMovement.coords[1] * (1.0f - bias);
-
-      //currentPos += currentMovement * timeStep_ms * 0.001f;
-      currentPos.coords[0] += currentMovement.coords[0] * timeStep_ms * 0.001f;
-      currentPos.coords[1] += currentMovement.coords[1] * timeStep_ms * 0.001f;
-
-      // within this radius, we can get to a ball
-      radius_usual += adaptedMaxVelocity * bias * timeStep_ms * 0.001f;
-      radius_optimistic += adaptedMaxVelocity * bias * timeStep_ms * 0.001f;
-
-      float targetDistance = (targetPos - currentPos).GetSquaredLength();
-      //if (currentTime_ms > 1000 && currentTime_ms % 100 == 0) printf("currentTime_ms: %i, targetDistance: %f, currentMovementLength: %f, bias: %f, radius: %f, changeTime_ms: %i\n", currentTime_ms, targetDistance, currentMovement.GetLength(), bias, radius, changeTime_ms);
-      if ((targetDistance < radius_optimistic * radius_optimistic ||
-           (maxTime_ms != -1 && currentTime_ms > (unsigned int)maxTime_ms)) &&
-          !foundOptimisticTime) {
-        DO_VALIDATION;
-        result.optimistic_ms = currentTime_ms;
-        foundOptimisticTime = true;
-      }
-      if (targetDistance < radius_usual * radius_usual ||
-          (maxTime_ms != -1 && currentTime_ms > (unsigned int)maxTime_ms)) {
-        DO_VALIDATION;
-        //currentTime_ms += int(round(((targetPos - currentPos).GetLength() / radius) * 40.0));
-        resultingRadius_usual = radius_usual;
-        result.usual_ms = currentTime_ms;
-        break;
-      }
+      result.optimistic_ms = optimisticStep * timeStep_ms;
     }
-
-    currentTime_ms += timeStep_ms;
+    if (limited && changeTime_ms > maxTime_ms) {
+      result.usual_ms =
+          std::max(defaultOptimizedTime_ms, (changeTime_ms + 100) * 2);
+      if (optimisticStep == steps) result.optimistic_ms = result.usual_ms;
+    }
+    return result;
   }
 
-  if (maxTime_ms != -1 && currentTime_ms > (unsigned int)maxTime_ms) {
+  result.optimistic_ms = optimisticStep * timeStep_ms;
+  result.usual_ms = usualStep * timeStep_ms;
+  if (usualStep == limitStep) {
     DO_VALIDATION;
-    result.usual_ms = std::max(defaultOptimizedTime_ms, (currentTime_ms + 100) * 2);
-    if (!foundOptimisticTime) result.optimistic_ms = result.usual_ms;
+    result.usual_ms =
+        std::max(defaultOptimizedTime_ms, (result.usual_ms + 100) * 2);
     return result;
   }
 
@@ -505,17 +532,13 @@ TimeNeeded AI_GetTimeNeededForDistance_ms(const Vector3 &playerPos,
   if (result.usual_ms == 0) {
     DO_VALIDATION;
     result.usual_ms = int(std::round(
-        clamp((targetPos - playerPos).GetLength() / resultingRadius_usual, 0.0f,
+        clamp((targetPos - playerPos).GetLength() / radiusUsual[0], 0.0f,
               1.0f) *
         10));
     result.optimistic_ms = result.usual_ms;
   }
 
   return result;
-
-  /* too simple version
-  return int(round((targetPos - (playerPos + playerMovement * 0.02)).GetLength() / (sprintVelocity * 0.9) * 1000));
-  */
 }
 
 unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage,
@@ -626,6 +649,8 @@ unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage,
 
   unsigned int timeStep = 1;
 
+  TimeNeededCalculator timeNeededCalculator(playerPos, player->GetMovement(),
+                                            player->GetMaxVelocity());
   for (unsigned int time_ms = startTime_ms; time_ms < ballPredictionSize_ms;
        time_ms += 10 * timeStep) {
     DO_VALIDATION;
@@ -641,7 +666,7 @@ unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage,
     if (!forced) if (targetPos.coords[2] >= 1.0f) continue; // unattainable
     targetPos = targetPos.Get2D();
 
-    TimeNeeded timeNeeded = AI_GetTimeNeededForDistance_ms(playerPos, player->GetMovement(), targetPos, player->GetMaxVelocity(), true, time_ms);
+    TimeNeeded timeNeeded = timeNeededCalculator.Get(targetPos, true, time_ms);
     unsigned int timeNeeded_ms = timeNeeded.usual_ms;
 
     timeStep = std::min(

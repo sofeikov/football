@@ -29,8 +29,18 @@
 namespace blunted {
   typedef float real;
 
-  real clamp(const real value, const real min, const real max);
-  real NormalizedClamp(const real value, const real min, const real max);
+  inline real clamp(const real value, const real min, const real max) {
+    assert(max >= min);
+    if (min > value) return min;
+    if (max < value) return max;
+    return value;
+  }
+  inline real NormalizedClamp(const real value, const real min, const real max) {
+    assert(max > min);
+    real banana = clamp(value, min, max);
+    banana = (banana - min) / (max - min);
+    return banana;
+  }
 
   // you can never be too specific ;)
   constexpr real pi = 3.1415926535897932384626433832795028841972f; // last decimal rounded ;)
@@ -76,7 +86,8 @@ namespace blunted {
   };
 
   void normalize(real v[3]);
-  signed int signSide(real n);  // returns -1 or 1
+  // returns -1 or 1
+  inline signed int signSide(real n) { return n >= 0 ? 1 : -1; }
   bool is_odd(int n);
   void randomseed(unsigned int seed);
   real boostrandom(real min, real max);

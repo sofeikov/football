@@ -25,22 +25,6 @@ namespace blunted {
 
   unsigned int fastrandseed = 0;
 
-  real clamp(const real value, const real min, const real max) {
-    DO_VALIDATION;
-    assert(max >= min);
-    if (min > value) return min;
-    if (max < value) return max;
-    return value;
-  }
-
-  real NormalizedClamp(const real value, const real min, const real max) {
-    DO_VALIDATION;
-    assert(max > min);
-    real banana = clamp(value, min, max);
-    banana = (banana - min) / (max - min);
-    return banana;
-  }
-
   float dot_product(real v1[3], real v2[3]) {
     DO_VALIDATION;
     return (v1[0] * v2[0] + v1[1] * v2[1] + v1[2] * v2[2]);
@@ -53,10 +37,6 @@ namespace blunted {
     v[0] *= f;
     v[1] *= f;
     v[2] *= f;
-  }
-
-  signed int signSide(real n) {
-    return n >= 0 ? 1 : -1;
   }
 
   bool is_odd(int n) {

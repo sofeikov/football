@@ -194,13 +194,14 @@ void Player::UpdatePossessionStats() {
   unsigned int timeStep_ms = 10;
   unsigned int previous_ms = 0;
   bool precise = (team->GetDesignatedTeamPossessionPlayer() == this) ? true : false;
-  float previousDist = 0; // debug
+  TimeNeededCalculator timeNeededCalculator(GetPosition(), GetMovement(),
+                                            GetMaxVelocity());
   for (unsigned int ms = startTime_ms; ms < ballPredictionSize_ms;
        ms += timeStep_ms) {
     DO_VALIDATION;
     if (match->GetBall()->Predict(ms).coords[2] < 1.5f) {
       DO_VALIDATION;
-      TimeNeeded result = AI_GetTimeNeededForDistance_ms(GetPosition(), GetMovement(), match->GetBall()->Predict(ms).Get2D(), GetMaxVelocity(), precise, ms);
+      TimeNeeded result = timeNeededCalculator.Get(match->GetBall()->Predict(ms).Get2D(), precise, ms);
       unsigned int timeNeeded = result.usual_ms;
       unsigned int timeNeeded_optimistic = result.optimistic_ms;
 
