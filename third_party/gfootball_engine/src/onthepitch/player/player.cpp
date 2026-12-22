@@ -166,6 +166,11 @@ float Player::GetAverageVelocity(float timePeriod_sec) {
   return totalDistance / timePeriod_sec; // don't divide by count, since lack of entries should not influence average
 }
 
+const PlayerReach &Player::GetReach() {
+  reach.Update(GetMaxVelocity());
+  return reach;
+}
+
 void Player::UpdatePossessionStats() {
   DO_VALIDATION;
   timeNeededToGetToBall_previous_ms = timeNeededToGetToBall_ms;
@@ -195,7 +200,7 @@ void Player::UpdatePossessionStats() {
   unsigned int previous_ms = 0;
   bool precise = (team->GetDesignatedTeamPossessionPlayer() == this) ? true : false;
   TimeNeededCalculator timeNeededCalculator(GetPosition(), GetMovement(),
-                                            GetMaxVelocity());
+                                            GetReach());
   for (unsigned int ms = startTime_ms; ms < ballPredictionSize_ms;
        ms += timeStep_ms) {
     DO_VALIDATION;

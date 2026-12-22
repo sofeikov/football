@@ -53,47 +53,39 @@ float AI_CalculateFreeSpace(Match *match, const MentalImage *mentalImage,
 float AI_GetOffsideLine(Match *match, const MentalImage *mentalImage, int teamID, unsigned int futureSim_ms = 0);
 void AI_GetBestDribbleMovement(Match *match, PlayerBase* player, const MentalImage *mentalImage, Vector3 &desiredDirection, float &desiredVelocity, const TeamTactics &teamTactics);
 Vector3 AI_GetForceFieldMovement(const std::vector<ForceSpot> &forceField, const Vector3 &currentPos, float attractorDampingDistance = 10);
-// The time that a player needs to get to a position. The constructor does the
-// calculations that do not depend on the target, thus use one object for all
-// targets of a player.
+// The time that a player needs to get to a position. The calculator does the
+// calculations that do not depend on the target only one time, thus use one
+// object for all targets of a player.
 class TimeNeededCalculator {
  public:
   TimeNeededCalculator(const Vector3 &playerPos, const Vector3 &playerMovement,
-                       float maxVelocity);
+                       const PlayerReach &reach);
   TimeNeeded Get(const Vector3 &targetPos, bool precise,
                  unsigned int maxTime_ms = -1);
 
  private:
-  static constexpr unsigned int timeStep_ms = 10;
-  // Time until the player has its maximum velocity towards the target.
-  static constexpr unsigned int changeTime_ms = 700;
-  static constexpr int steps = changeTime_ms / timeStep_ms;
+  static constexpr unsigned int timeStep_ms = PlayerReach::timeStep_ms;
+  static constexpr unsigned int changeTime_ms = PlayerReach::changeTime_ms;
+  static constexpr int steps = PlayerReach::steps;
   // in front of foot offset (ideal ball position)
   static constexpr float ffo = 0.1f;
 
   void CalculatePath(const Vector3 &start);
+  void UpdatePath(const Vector3 &targetPos);
   // Returns `end` if no step is in the radius.
   int FirstStepInRadius(const float *radiusSquared, const Vector3 &target,
                         int begin, int end) const;
 
   const Vector3 playerPos;
   const Vector3 playerMovement;
-  const float maxVelocity;
-  const float adaptedMaxVelocity;
+  const PlayerReach &reach;
   const float velocity;
   const bool moving;
-  // Values after each time step.
-  float stepX[steps];
-  float stepY[steps];
+  bool hasPath = false;
+  // Position after each time step.
   float pathX[steps];
   float pathY[steps];
   float pathZ = 0;
-  float radiusUsual[steps];
-  float radiusUsualSquared[steps];
-  float radiusOptimisticSquared[steps];
-  // The player cannot get to a target with a larger distance in this step.
-  float reach[steps];
-  float lastRadiusOptimistic;
 };
 unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage, Player *player, const Vector3 &desiredDirection, float desiredVelocityFloat, Vector3 &bestDirection, float &bestVelocityFloat, Vector3 &bestLookAt, float haste = 0.0f);
 unsigned int AI_GetBallControlMovement(const MentalImage *mentalImage, Player *player, const Vector3 &desiredDirection, float desiredVelocityFloat, Vector3 &bestDirection, float &bestVelocityFloat, Vector3 &bestLookAt);

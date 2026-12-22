@@ -121,6 +121,9 @@ class Player : public PlayerBase {
 
     virtual void ResetSituation(const Vector3 &focusPos);
 
+    // The distance that the player can run in a given time.
+    const PlayerReach &GetReach();
+
     void ProcessState(EnvState* state);
   protected:
     void _CalculateTacticalSituation();
@@ -138,6 +141,8 @@ class Player : public PlayerBase {
     unsigned int timeNeededToGetToBall_ms = 1000;
     unsigned int timeNeededToGetToBall_optimistic_ms = 1000;
     unsigned int timeNeededToGetToBall_previous_ms = 1000;
+
+    PlayerReach reach;
 
     bool triggerControlledBallCollision = false;
 
