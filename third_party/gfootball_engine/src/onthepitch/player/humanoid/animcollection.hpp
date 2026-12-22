@@ -85,7 +85,6 @@ struct CrudeSelectionQuery {
   CrudeSelectionQuery() { DO_VALIDATION;
     byFunctionType = false;
     byFoot = false; foot = e_Foot_Left;
-    heedForcedFoot = false; strongFoot = e_Foot_Right;
     bySide = false;
     allowLastDitchAnims = false;
     byIncomingVelocity = false; incomingVelocity_Strict = false; incomingVelocity_NoDribbleToIdle = false; incomingVelocity_NoDribbleToSprint = false; incomingVelocity_ForceLinearity = false;
@@ -102,9 +101,6 @@ struct CrudeSelectionQuery {
 
   bool byFoot = false;
   e_Foot foot;
-
-  bool heedForcedFoot = false;
-  e_Foot strongFoot;
 
   bool bySide = false;
   Vector3 lookAtVecRel;
@@ -186,9 +182,34 @@ class AnimCollection {
 
     void _PrepareAnim(Animation *animation, blunted::intrusive_ptr<Node> playerNode, const std::list < blunted::intrusive_ptr<Object> > &bodyParts, const NodeMap &nodeMap, bool convertAngledDribbleToWalk = false);
 
-    bool _CheckFunctionType(e_DefString functionType, e_FunctionType queryFunctionType) const;
+    // Values of an animation for CrudeSelection(). They do not change after
+    // Load().
+    struct SelectionInfo {
+      e_Velocity incomingVelocity;
+      e_Velocity outgoingVelocity;
+      float linearIncomingVelocity;
+      float linearOutgoingVelocity;
+      Vector3 incomingBodyDirection;
+      Vector3 outgoingBodyDirection;
+      float incomingBodyAngle;
+      radian bodyTurnAngle;
+      Vector3 turnOutgoingDirection;
+      radian turnAngle;
+      bool retainsBall;
+      Vector3 incomingBallDirection;
+      float incomingBallDirectionLength;
+      radian maxIncomingBallDeviation;
+      Vector3 outgoingBallDirection;
+      radian maxOutgoingBallDeviation;
+      int tripType;
+    };
+    void PrepareSelection();
 
     std::vector<Animation*> animations;
+    // The element i is for animations[i].
+    std::vector<SelectionInfo> selectionInfo;
+    // Indices of `animations` for each type, in ascending order.
+    std::vector<int> animationsByType[e_DefString_Size];
     std::vector<Quadrant> quadrants;
 
     radian maxIncomingBallDirectionDeviation;

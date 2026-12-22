@@ -1231,8 +1231,6 @@ bool Humanoid::SelectAnim(const PlayerCommand &command,
   query.byFoot = false;
   query.foot = spatialState.foot == e_Foot_Left ? e_Foot_Right : e_Foot_Left;
 
-  // query.heedForcedFoot = true;
-  // query.strongFoot = e_Foot_Right;
 
   // hax: long pass uses same anims as short pass
   if (query.functionType == e_FunctionType_LongPass) query.functionType = e_FunctionType_ShortPass;
