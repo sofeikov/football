@@ -94,8 +94,7 @@ class Scenario:
         # that reset() did not control. Derive it again from the first seed
         # after reset(seed=...), so that the call gives the same episodes in
         # each environment. The value then stays until the next
-        # reset(seed=...), as the state of an episode can only be loaded
-        # into an engine with the same value.
+        # reset(seed=...).
         self._config.set_derived_reverse_team_processing(
             bool(self._config['game_engine_random_seed'] % 2))
     if 'reverse_team_processing' in self._config:

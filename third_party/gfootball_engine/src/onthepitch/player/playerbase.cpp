@@ -155,6 +155,7 @@ void PlayerBase::ResetSituation(const Vector3 &focusPos) {
 void PlayerBase::ProcessStateBase(EnvState *state) {
   DO_VALIDATION;
   state->process(isActive);
+  state->process(stable_id);
   humanoid->ProcessState(state);
   if (IsActive()) {
     controller->ProcessState(state);

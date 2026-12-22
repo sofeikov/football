@@ -483,6 +483,12 @@ void Player::ProcessState(EnvState *state) {
   state->process(desiredTimeToBall_ms);
   state->process(cards);
   state->process(cardEffectiveTime_ms);
+  if (state->Load() && !IsActive()) {
+    DO_VALIDATION;
+    // The player can be active, thus visible, before the load.
+    humanoid->Hide();
+    nameCaption->Hide();
+  }
 }
 
 void Player::ResetSituation(const Vector3 &focusPos) {

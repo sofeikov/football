@@ -66,7 +66,8 @@ class ElizaController : public PlayerController {
 
     Vector3 lastDesiredDirection;
     float lastDesiredVelocity = 0.0f;
-    const bool lazyPlayer = false;
+    // From the formation at the start of the episode.
+    bool lazyPlayer = false;
 };
 
 #endif

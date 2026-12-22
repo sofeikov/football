@@ -811,6 +811,7 @@ void ElizaController::ProcessState(EnvState *state) {
   goalieStrategy.ProcessState(state);
   state->process(lastDesiredDirection);
   state->process(lastDesiredVelocity);
+  state->process(lazyPlayer);
 }
 
 void ElizaController::GetOnTheBallCommands(

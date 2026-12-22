@@ -308,3 +308,10 @@ void TeamData::SetFormationEntry(int num, FormationEntry entry) {
   DO_VALIDATION;
   formation[num] = entry;
 }
+
+void TeamData::ProcessState(EnvState* state) {
+  DO_VALIDATION;
+  for (auto& entry : formation) {
+    entry.ProcessState(state);
+  }
+}

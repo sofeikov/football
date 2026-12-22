@@ -24,8 +24,10 @@ import platform
 import sys
 import random
 import threading
+import types
 import atexit
 import unittest
+from unittest import mock
 import zlib
 from absl.testing import absltest
 import cv2
@@ -35,6 +37,7 @@ from gfootball.env import football_action_set
 from gfootball.env import football_env
 from gfootball.env import scenario_builder
 from gfootball.env import test_conditions
+from gfootball_engine import e_PlayerRole, e_Team
 import numpy as np
 import psutil
 
@@ -861,6 +864,81 @@ class FootballEnvTest(parameterized.TestCase):
     active = [int(o['active']) for o in observation]
     self.assertEqual(active.count(-1), 22 - players)
     env.close()
+
+  @parameterized.parameters((False, False), (False, True), (True, False),
+                            (True, True))
+  def test_steps_after_set_state(self, order, other_order):
+    """The steps after set_state() are equal to the steps after get_state().
+
+    The order of the teams in the two environments can be different.
+    """
+    def make_env(reverse_team_processing):
+      return football_env.FootballEnv(config.Config({
+          'level': '5_vs_5',
+          'players': ['agent:left_players=1'],
+          'reverse_team_processing': reverse_team_processing,
+      }))
+    env = make_env(order)
+    other = make_env(other_order)
+    for seed in (2, 11):
+      env.reset(seed=seed)
+      generator = random.Random(seed)
+      actions = [generator.randrange(19) for _ in range(120)]
+      states = {}
+      observations = []
+      for i, action in enumerate(actions):
+        if i % 10 == 9:
+          states[i] = env.get_state()
+        observations.append(env.step(action)[0])
+      other.reset(seed=seed + 1)
+      for i, state in states.items():
+        other.set_state(state)
+        self.assertEqual(other.get_state(), state)
+        for k in range(i, min(i + 40, len(actions))):
+          observation = other.step(actions[k])[0]
+          self.compare_observations(observations[k], observation)
+    env.close()
+    other.close()
+
+  @parameterized.parameters(('5_vs_5', 100), ('tests.offside_test', 30))
+  def test_state_of_another_episode(self, level, steps):
+    """set_state() restores the formation.
+
+    The formation of these scenarios is different in each second episode. In
+    offside_test, the players of the other team are "lazy" then.
+    """
+    env = football_env.FootballEnv(config.Config({'level': level}))
+    env.reset(seed=9)
+    state = env.get_state()
+    generator = random.Random(9)
+    actions = [generator.randrange(19) for _ in range(steps)]
+    observations = [env.step(action)[0] for action in actions]
+    env.reset()
+    env.set_state(state)
+    for observation, action in zip(observations, actions):
+      self.compare_observations(observation, env.step(action)[0])
+    env.close()
+
+  def test_goalkeeper_is_not_the_first_player(self):
+    """The engine calculated the roles in an infinite loop."""
+    def build_scenario(builder):
+      builder.config().game_duration = 100
+      for team in (e_Team.e_Left, e_Team.e_Right):
+        builder.SetTeam(team)
+        builder.AddPlayer(-0.2, 0.1, e_PlayerRole.e_PlayerRole_CM)
+        builder.AddPlayer(-1.0, 0.0, e_PlayerRole.e_PlayerRole_GK)
+
+    name = 'gfootball.scenarios.test_goalkeeper'
+    module = types.ModuleType(name)
+    setattr(module, 'build_scenario', build_scenario)
+    with mock.patch.dict(sys.modules, {name: module}):
+      env = football_env.FootballEnv(
+          config.Config({'level': 'test_goalkeeper'}))
+      env.reset(seed=1)
+      done = False
+      while not done:
+        _, _, done, _, _ = env.step(football_action_set.action_right)
+      env.close()
 
   def test_restore_after_done(self):
     cfg = config.Config({
