@@ -155,6 +155,7 @@ HumanoidBase::HumanoidBase(PlayerBase *player, Match *match,
   FillNodeMap(humanoidNode, nodeMap);
 
   PrepareFullbodyModel(colorCoords);
+  pose.ReadFrom(nodeMap);
 
 
   // hairstyle
@@ -212,15 +213,14 @@ HumanoidBase::~HumanoidBase() {
 
 void HumanoidBase::Mirror() {
   // fullbodyNode - mirror for ball collision and render.
-  humanoidNode->SetPosition(humanoidNode->GetPosition() * Vector3(-1, -1, 1),
-                            false);
-  Quaternion rotation = humanoidNode->GetRotation();
+  pose.position = pose.position * Vector3(-1, -1, 1);
+  const Quaternion rotation = pose.rotations[BodyPart::player];
   if (!mirrored) {
-    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], rotation.elements[3], -rotation.elements[2]), false);
+    pose.rotations[BodyPart::player] = Quaternion(rotation.elements[1], rotation.elements[0], rotation.elements[3], -rotation.elements[2]);
   } else {
-    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], -rotation.elements[3], rotation.elements[2]), false);
+    pose.rotations[BodyPart::player] = Quaternion(rotation.elements[1], rotation.elements[0], -rotation.elements[3], rotation.elements[2]);
   }
-  nodesChanged = true;
+  poseChanged = true;
   mirrored = !mirrored;
   startPos.Mirror();
   startAngle.Mirror();
@@ -370,7 +370,7 @@ void HumanoidBase::PrepareFullbodyModel(
   animApplyBuffer.smoothFactor = 0.0f;
   animApplyBuffer.position = Vector3(0);
   animApplyBuffer.orientation = 0;
-  animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, 0, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, 0, false, true);
+  animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, 0, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets);
   std::vector < blunted::intrusive_ptr<Node> > jointsVec;
   humanoidNode->GetNodes(jointsVec, true);
 
@@ -434,7 +434,7 @@ void HumanoidBase::PrepareFullbodyModel(
     straightAnim->Load("media/animations/straight.anim.util");
   }
   animApplyBuffer.anim = straightAnim.get();
-  animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, 0, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, 0, false, true);
+  animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, 0, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets);
 
   for (unsigned int i = 0; i < joints.size(); i++) {
     DO_VALIDATION;
@@ -786,8 +786,8 @@ void HumanoidBase::PreparePutBuffers() {
 
 void HumanoidBase::FetchPutBuffers() {
   DO_VALIDATION;
-  animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, -1, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, &movementHistory, 10, animApplyBuffer.noPos, false);
-  nodesChanged = true;
+  animApplyBuffer.anim->Apply(pose, animApplyBuffer.frameNum, -1, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, &movementHistory, 10, animApplyBuffer.noPos);
+  poseChanged = true;
 }
 
 void HumanoidBase::Put(bool mirror) {
@@ -897,7 +897,8 @@ void HumanoidBase::ResetPosition(const Vector3 &newPos,
   previousAnim_frameNum = 0;
   previousAnim_functionType = e_FunctionType_Movement;
 
-  humanoidNode->SetPosition(startPos, false);
+  pose.position = startPos;
+  poseChanged = true;
 
   animApplyBuffer.anim = currentAnim.anim;
   animApplyBuffer.smooth = false;
@@ -916,7 +917,7 @@ void HumanoidBase::ResetPosition(const Vector3 &newPos,
   reQueueDelayFrames = 0;
   tripDirection = Vector3(0);
   for (int x = 0; x < body_part_max - 1; x++) {
-    nodeMap[x]->SetRotation(Quaternion(), true);
+    pose.rotations[x] = Quaternion();
   }
 }
 
@@ -2286,9 +2287,11 @@ radian HumanoidBase::ForceIntoPreferredDirectionAngle(radian angle) const {
 
 void HumanoidBase::ProcessState(EnvState *state) {
   DO_VALIDATION;
+  UpdateNodes();
   humanoidNode->ProcessState(state);
   if (state->Load()) {
-    nodesChanged = true;
+    pose.ReadFrom(nodeMap);
+    poseChanged = true;
   }
   animApplyBuffer.ProcessState(state);
   offsets.ProcessState(state);

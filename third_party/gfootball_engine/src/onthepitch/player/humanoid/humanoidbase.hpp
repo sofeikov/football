@@ -270,7 +270,7 @@ class HumanoidBase {
     inline e_FunctionType GetPreviousFunctionType() const { return previousAnim_functionType; }
     inline Vector3 GetMovement() const { return spatialState.movement; }
 
-    Vector3 GetGeomPosition() { DO_VALIDATION; return humanoidNode->GetPosition(); }
+    Vector3 GetGeomPosition() { DO_VALIDATION; return pose.position; }
 
     int GetIdleMovementAnimID();
     void ResetPosition(const Vector3 &newPos, const Vector3 &focusPos);
@@ -359,14 +359,16 @@ class HumanoidBase {
     blunted::intrusive_ptr<Node> fullbodyTargetNode;
     // Used for ball collision detection. Seems to be the one to snapshot.
     blunted::intrusive_ptr<Node> humanoidNode;
-    // Mirror() and FetchPutBuffers() change the nodes many times for each
-    // read. They only set this flag; UpdateNodes() invalidates the derived
-    // values (world position, bounding box). Call it before a read of derived
-    // values of humanoidNode, nodeMap or joints.
-    bool nodesChanged = false;
+    // Local position and rotation of the nodes in nodeMap. The simulation
+    // changes them many times for each read of the nodes. Thus the code
+    // changes only this object, and UpdateNodes() writes it to the nodes. Call
+    // UpdateNodes() before a read of humanoidNode, nodeMap or joints.
+    BodyPose pose;
+    bool poseChanged = false;
     void UpdateNodes() {
-      if (nodesChanged) {
-        nodesChanged = false;
+      if (poseChanged) {
+        poseChanged = false;
+        pose.WriteTo(nodeMap);
         humanoidNode->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
       }
     }

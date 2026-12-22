@@ -428,11 +428,36 @@ void Animation::DirtyCache() {
 
   }  // namespace
 
+  void BodyPose::ReadFrom(const NodeMap &nodeMap) {
+    for (int part = 0; part < body_part_max; part++) {
+      rotations[part] = nodeMap[part]->GetRotation();
+    }
+    position = nodeMap[player]->GetPosition();
+  }
+
+  void BodyPose::WriteTo(const NodeMap &nodeMap) const {
+    for (int part = 0; part < body_part_max; part++) {
+      nodeMap[part]->SetRotation(rotations[part], false);
+    }
+    nodeMap[player]->SetPosition(position, false);
+  }
+
   void Animation::Apply(const NodeMap &nodeMap, int frame, int timeOffset_ms,
+                        bool smooth, float smoothFactor, const Vector3 &basePos,
+                        radian baseRot, BiasedOffsets &offsets) {
+    BodyPose pose;
+    pose.ReadFrom(nodeMap);
+    Apply(pose, frame, timeOffset_ms, smooth, smoothFactor, basePos, baseRot,
+          offsets, nullptr);
+    pose.WriteTo(nodeMap);
+    nodeMap[nodeAnimations.at(0)->nodeName]->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+  }
+
+  void Animation::Apply(BodyPose &pose, int frame, int timeOffset_ms,
                         bool smooth, float smoothFactor, const Vector3 &basePos,
                         radian baseRot, BiasedOffsets &offsets,
                         MovementHistory *movementHistory, int timeDiff_ms,
-                        bool noPos, bool updateSpatial) {
+                        bool noPos) {
     DO_VALIDATION;
 
     // Strength of the smoothing at the start of an animation.
@@ -443,7 +468,7 @@ void Animation::DirtyCache() {
     for (size_t index = 0; index < nodeAnimations.size(); index++) {
       DO_VALIDATION;
       NodeAnimation *const nodeAnimation = nodeAnimations[index];
-      Node *const mapNode = nodeMap[nodeAnimation->nodeName].get();
+      Quaternion &rotation = pose.rotations[nodeAnimation->nodeName];
       Quaternion orientation;
       Vector3 position;
       if (poses) {
@@ -522,7 +547,7 @@ void Animation::DirtyCache() {
           DO_VALIDATION;
 
           const Quaternion &previousOrientation = movementHistoryEntry->orientation;
-          Quaternion currentOrientation = mapNode->GetRotation();
+          Quaternion currentOrientation = rotation;
           currentOrientation.MakeSameNeighborhood(previousOrientation);
 
           if (timeDiff_ms > 0) {
@@ -723,7 +748,7 @@ void Animation::DirtyCache() {
           DO_VALIDATION;
 
           const Vector3 &previousPosition = movementHistoryEntry->position;
-          Vector3 currentPosition = mapNode->GetPosition();
+          Vector3 currentPosition = pose.position;
 
           if (timeDiff_ms > 0 && beginBias > 0.01f) {
             DO_VALIDATION;
@@ -757,16 +782,14 @@ void Animation::DirtyCache() {
 
       if (nodeAnimation->nodeName != player) {
         DO_VALIDATION;
-        Quaternion currentOrientation = mapNode->GetRotation();
+        Quaternion currentOrientation = rotation;
         orientation.MakeSameNeighborhood(currentOrientation);
-        mapNode->SetRotation(orientation, false);
+        rotation = orientation;
       } else if (nodeAnimation->nodeName == player) {
         DO_VALIDATION;
-        mapNode->SetPosition(position + basePos, false);
+        pose.position = position + basePos;
       }
     }
-
-    if (updateSpatial) (*nodeMap[nodeAnimations.at(0)->nodeName]).RecursiveUpdateSpatialData(e_SpatialDataType_Both);
   }
 
   Vector3 Animation::GetTranslation() const {

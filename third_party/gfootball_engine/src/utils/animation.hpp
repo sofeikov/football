@@ -350,6 +350,16 @@ e_FunctionType StringToFunctionType(e_DefString fun);
     std::map<std::string, std::string> values;
   };
 
+  // Position of a body and rotations of its parts.
+  struct BodyPose {
+    Vector3 position;
+    Quaternion rotations[body_part_max];
+
+    void ReadFrom(const NodeMap &nodeMap);
+    // Does not update the derived values of the nodes.
+    void WriteTo(const NodeMap &nodeMap) const;
+  };
+
   class Animation {
 
     public:
@@ -370,15 +380,15 @@ e_FunctionType StringToFunctionType(e_DefString fun);
                                  int frame, Quaternion &orientation,
                                  Vector3 &position) const;
       void ConvertToStartFacingForwardIfIdle();
-      void Apply(const NodeMap& nodeMap,
-                 int frame, int timeOffset_ms = 0, bool smooth = true,
-                 float smoothFactor = 1.0f,
-                 /*const std::shared_ptr<Animation> previousAnimation, int
-                    smoothFrames, */
+      // Changes the nodes.
+      void Apply(const NodeMap& nodeMap, int frame, int timeOffset_ms = 0,
+                 bool smooth = true, float smoothFactor = 1.0f,
                  const Vector3 &basePos = Vector3(0), radian baseRot = 0,
-                 BiasedOffsets &offsets = emptyOffsets,
-                 MovementHistory *movementHistory = 0, int timeDiff_ms = 10,
-                 bool noPos = false, bool updateSpatial = true);
+                 BiasedOffsets &offsets = emptyOffsets);
+      void Apply(BodyPose &pose, int frame, int timeOffset_ms, bool smooth,
+                 float smoothFactor, const Vector3 &basePos, radian baseRot,
+                 BiasedOffsets &offsets, MovementHistory *movementHistory,
+                 int timeDiff_ms = 10, bool noPos = false);
 
       // returns end position - start position
       Vector3 GetTranslation() const;
