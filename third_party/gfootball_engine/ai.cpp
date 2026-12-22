@@ -112,12 +112,13 @@ void MarkPoints(py::array_t<uint8_t> frame,
     if (!std::isfinite(coordinates(i)) || !std::isfinite(coordinates(i + 1))) {
       throw py::value_error("the coordinates of a point must be finite");
     }
-    const auto x = static_cast<py::ssize_t>((coordinates(i) - x_min) /
-                                            (x_max - x_min) * width);
-    const auto y = static_cast<py::ssize_t>((coordinates(i + 1) - y_min) /
-                                            (y_max - y_min) * height);
-    pixels(std::clamp<py::ssize_t>(y, 0, height - 1),
-           std::clamp<py::ssize_t>(x, 0, width - 1)) = value;
+    // The limits apply before the conversion: a large number does not fit in an
+    // integer.
+    const double x = (coordinates(i) - x_min) / (x_max - x_min) * width;
+    const double y = (coordinates(i + 1) - y_min) / (y_max - y_min) * height;
+    pixels(static_cast<py::ssize_t>(std::clamp<double>(y, 0, height - 1)),
+           static_cast<py::ssize_t>(std::clamp<double>(x, 0, width - 1))) =
+        value;
   }
 }
 

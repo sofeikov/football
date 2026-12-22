@@ -113,6 +113,11 @@ class EngineBindingTest(unittest.TestCase):
     marks = [tuple(int(i) for i in mark) for mark in np.argwhere(image)]
     self.assertEqual(marks, [(0, 0, 1), (2, 0, 1), (2, 4, 1), (3, 7, 1)])
     self.assertEqual(int(image.max()), 255)
+    # Coordinates that do not fit in an integer.
+    image[:] = 0
+    libgame.mark_points(image[:, :, 1], np.array([1e30, -1e30]), 255, -1.0, 1.0,
+                        -0.5, 0.5)
+    self.assertEqual(np.argwhere(image).tolist(), [[0, 7, 1]])
     with self.assertRaises(TypeError):
       # A copy of an image with a different type would lose the marks.
       libgame.mark_points(image[:, :, 1].astype(np.float32), points, 255, -1.0,
