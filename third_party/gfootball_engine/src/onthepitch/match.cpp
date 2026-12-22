@@ -43,7 +43,7 @@ std::shared_ptr<AnimCollection> Match::GetAnimCollection() {
 }
 
 const std::vector<Vector3> &Match::GetAnimPositionCache(Animation *anim) const {
-  return GetContext().animPositionCache.find(anim)->second;
+  return anim->GetPositions();
 }
 
 Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &controllers, bool animations)
@@ -92,7 +92,7 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
         position.coords[2] = 0.0f;
         positions.push_back(position);
       }
-      GetContext().animPositionCache.insert(std::pair < Animation*, std::vector<Vector3> >(someAnim, positions));
+      someAnim->SetPositions(positions);
     }
     GetVertexColors(GetContext().colorCoords);
   }

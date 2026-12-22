@@ -302,7 +302,6 @@ class HumanoidBase {
     void SetMovementSimilarityPredicate(const Vector3 &relDesiredDirection, e_Velocity desiredVelocity) const;
     float GetMovementSimilarity(int animIndex, const Vector3 &relDesiredDirection, e_Velocity desiredVelocity, float corneringBias) const;
     bool CompareMovementSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareByOrderFloat(int animIndex1, int animIndex2) const;
     void SetIncomingBodyDirectionSimilarityPredicate(
         const Vector3 &relIncomingBodyDirection) const;
     bool CompareIncomingBodyDirectionSimilarity(int animIndex1, int animIndex2) const;

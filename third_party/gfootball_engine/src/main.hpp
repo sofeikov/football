@@ -277,7 +277,6 @@ class GameContext {
   int stablePlayerCount = 0;
   BiasedOffsets emptyOffsets;
   std::shared_ptr<AnimCollection> anims;
-  std::map<Animation*, std::vector<Vector3>> animPositionCache;
   std::map<Vector3, Vector3> colorCoords;
   int step = 0;
   int tracker_disabled = 1;

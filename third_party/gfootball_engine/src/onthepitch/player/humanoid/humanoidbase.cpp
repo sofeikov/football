@@ -982,6 +982,29 @@ bool HumanoidBase::_HighOrBouncyBall() const {
 }
 
 // ALERT: set sorting predicates before calling this function
+namespace {
+
+// Stable sort of `dataSet` by the value that `getRating` returns for each
+// element, in ascending order. It calls `getRating` one time for each element.
+template <typename GetRating>
+void SortByRating(DataSet &dataSet, GetRating getRating) {
+  std::vector<std::pair<float, int>> rated;
+  rated.reserve(dataSet.size());
+  for (int element : dataSet) {
+    rated.emplace_back(getRating(element), element);
+  }
+  std::stable_sort(rated.begin(), rated.end(),
+                   [](const std::pair<float, int> &a,
+                      const std::pair<float, int> &b) {
+                     return a.first < b.first;
+                   });
+  for (size_t i = 0; i < rated.size(); i++) {
+    dataSet[i] = rated[i].second;
+  }
+}
+
+}  // namespace
+
 void HumanoidBase::_KeepBestDirectionAnims(DataSet &dataSet,
                                            const PlayerCommand &command,
                                            bool strict, radian allowedAngle,
@@ -995,11 +1018,9 @@ void HumanoidBase::_KeepBestDirectionAnims(DataSet &dataSet,
   if (bestQuadrantID == -1) {
     DO_VALIDATION;
 
-    for (auto &anim : dataSet) {
-      DO_VALIDATION;
-      anims->GetAnim(anim)->order_float = GetMovementSimilarity(anim, predicate_RelDesiredDirection, predicate_DesiredVelocity, predicate_CorneringBias);
-    }
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) {
+      return GetMovementSimilarity(anim, predicate_RelDesiredDirection, predicate_DesiredVelocity, predicate_CorneringBias);
+    });
 
     // we want the best anim to be a baseanim, and compare other anims to it
     if (strict) {
@@ -1064,11 +1085,9 @@ void HumanoidBase::_KeepBestBodyDirectionAnims(DataSet &dataSet,
   // delete nonqualified bodydir quadrants
 
   assert(dataSet.size() != 0);
-  for (auto &anim : dataSet) {
-    DO_VALIDATION;
-    anims->GetAnim(anim)->order_float = DirectionSimilarityRating(anim);
-  }
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&HumanoidBase::CompareByOrderFloat, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) {
+    return DirectionSimilarityRating(anim);
+  });
 
   // we want the best anim to be a baseanim, and compare other anims to it
   if (strict) {
@@ -1586,12 +1605,6 @@ float HumanoidBase::GetMovementSimilarity(int animIndex, const Vector3 &relDesir
 bool HumanoidBase::CompareMovementSimilarity(int animIndex1, int animIndex2) const {
   float rating1 = GetMovementSimilarity(animIndex1, predicate_RelDesiredDirection, predicate_DesiredVelocity, predicate_CorneringBias);
   float rating2 = GetMovementSimilarity(animIndex2, predicate_RelDesiredDirection, predicate_DesiredVelocity, predicate_CorneringBias);
-  return rating1 < rating2;
-}
-
-bool HumanoidBase::CompareByOrderFloat(int animIndex1, int animIndex2) const {
-  float rating1 = anims->GetAnim(animIndex1)->order_float;
-  float rating2 = anims->GetAnim(animIndex2)->order_float;
   return rating1 < rating2;
 }
 

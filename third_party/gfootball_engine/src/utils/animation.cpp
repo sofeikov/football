@@ -1272,7 +1272,6 @@ void Animation::DirtyCache() {
   }
 
   void Animation::ProcessState(EnvState *state) {
-    //    state->process(order_float);
     int size = nodeAnimations.size();
     state->process(size);
     assert(size == nodeAnimations.size());

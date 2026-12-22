@@ -393,7 +393,9 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       std::vector<NodeAnimation *> &GetNodeAnimations() { DO_VALIDATION;
         return nodeAnimations;
       }
-      mutable float order_float = 0;
+      // Positions of the player for each frame, without the height.
+      const std::vector<Vector3> &GetPositions() const { return positions; }
+      void SetPositions(const std::vector<Vector3> &positions) { this->positions = positions; }
       void ProcessState(EnvState* state);
 
     protected:
@@ -412,6 +414,7 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       mutable std::vector<Pose> poseTable;
 
       std::vector<NodeAnimation*> nodeAnimations;
+      std::vector<Vector3> positions;
       int frameCount = 0;
       std::string name;
 
