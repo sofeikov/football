@@ -267,40 +267,40 @@ void TeamAIController::Process() {
   }
 }
 
-float mixup(float base, const std::string &varname, e_PlayerRole role) {
+float mixup(float base, TeamTactic tactic, e_PlayerRole role) {
   DO_VALIDATION;
 
   float value = -100.0f;
 
   if (role == e_PlayerRole_CB) {
     DO_VALIDATION;
-    if (varname.compare("position_offense_width_factor") == 0) value = 0.2f; // wider defense
+    if (tactic == e_TeamTactic_offense_width_factor) value = 0.2f; // wider defense
   }
 
   if (role == e_PlayerRole_LB || role == e_PlayerRole_RB) {
     DO_VALIDATION;
-    if (varname.compare("position_defense_ownhalf_factor") == 0) value = -0.075f; // go forward
-    if (varname.compare("position_offense_width_factor") == 0) value = 0.2f; // wider defense
-    if (varname.compare("position_offense_ownhalf_factor") == 0) value = -0.1f; // go forward
+    if (tactic == e_TeamTactic_defense_ownhalf_factor) value = -0.075f; // go forward
+    if (tactic == e_TeamTactic_offense_width_factor) value = 0.2f; // wider defense
+    if (tactic == e_TeamTactic_offense_ownhalf_factor) value = -0.1f; // go forward
   }
 
   if (role == e_PlayerRole_LM || role == e_PlayerRole_RM) {
     DO_VALIDATION;
     // wingers stay high up to offer counter-attack support
-    if (varname.compare("position_defense_ownhalf_factor") == 0) value = -0.05f;
-    if (varname.compare("position_offense_ownhalf_factor") == 0) value = -0.1f; // go forward
+    if (tactic == e_TeamTactic_defense_ownhalf_factor) value = -0.05f;
+    if (tactic == e_TeamTactic_offense_ownhalf_factor) value = -0.1f; // go forward
   }
 
   if (role == e_PlayerRole_AM) {
     DO_VALIDATION;
     // attackers stay high up to offer counter-attack support
-    if (varname.compare("position_defense_depth_factor") == 0) value = 0.125f;
+    if (tactic == e_TeamTactic_defense_depth_factor) value = 0.125f;
   }
 
   if (role == e_PlayerRole_CF) {
     DO_VALIDATION;
     // strikers stay high up to offer counter-attack support
-    if (varname.compare("position_defense_depth_factor") == 0) value = 0.125f;
+    if (tactic == e_TeamTactic_defense_depth_factor) value = 0.125f;
   }
 
   if (value > -100.0f) {
@@ -335,20 +335,20 @@ Vector3 TeamAIController::GetAdaptedFormationPosition(
   float ballX = match->GetBall()->GetAveragePosition(3500 * (1.0f - urgencyBias * 0.7f)).coords[0];
   float ballY = match->GetBall()->GetAveragePosition(4000 * (1.0f - urgencyBias * 0.5f)).coords[1];
 
-  float offense_depthFactor           = mixup( liveTeamTactics.GetReal("position_offense_depth_factor"),        "position_offense_depth_factor", role);
-  float defense_depthFactor           = mixup( liveTeamTactics.GetReal("position_defense_depth_factor"),        "position_defense_depth_factor", role);
-  float offense_widthFactor           = mixup( liveTeamTactics.GetReal("position_offense_width_factor"),        "position_offense_width_factor", role);
-  float defense_widthFactor           = mixup( liveTeamTactics.GetReal("position_defense_width_factor"),        "position_defense_width_factor", role);
-  float offense_ownHalfFactor         = mixup( liveTeamTactics.GetReal("position_offense_ownhalf_factor"),      "position_offense_ownhalf_factor", role);
-  float defense_ownHalfFactor         = mixup( liveTeamTactics.GetReal("position_defense_ownhalf_factor"),      "position_defense_ownhalf_factor", role);
-  float offense_midfieldFocus         = mixup( liveTeamTactics.GetReal("position_offense_midfieldfocus"),       "position_offense_midfieldfocus", role);
-  float defense_midfieldFocus         = mixup( liveTeamTactics.GetReal("position_defense_midfieldfocus"),       "position_defense_midfieldfocus", role);
-  float offense_midfieldFocusStrength = mixup( liveTeamTactics.GetReal("position_offense_midfieldfocus_strength"), "position_offense_midfieldfocus_strength", role);
-  float defense_midfieldFocusStrength = mixup( liveTeamTactics.GetReal("position_defense_midfieldfocus_strength"), "position_defense_midfieldfocus_strength", role);
-  float offense_sideFocusStrength     = mixup( liveTeamTactics.GetReal("position_offense_sidefocus_strength"),  "position_offense_sidefocus_strength", role);
-  float defense_sideFocusStrength     = mixup( liveTeamTactics.GetReal("position_defense_sidefocus_strength"),  "position_defense_sidefocus_strength", role);
-  float offense_microFocusStrength    = mixup( liveTeamTactics.GetReal("position_offense_microfocus_strength"), "position_offense_microfocus_strength", role);
-  float defense_microFocusStrength    = mixup( liveTeamTactics.GetReal("position_defense_microfocus_strength"), "position_defense_microfocus_strength", role);
+  float offense_depthFactor           = mixup(liveTactics[e_TeamTactic_offense_depth_factor], e_TeamTactic_offense_depth_factor, role);
+  float defense_depthFactor           = mixup(liveTactics[e_TeamTactic_defense_depth_factor], e_TeamTactic_defense_depth_factor, role);
+  float offense_widthFactor           = mixup(liveTactics[e_TeamTactic_offense_width_factor], e_TeamTactic_offense_width_factor, role);
+  float defense_widthFactor           = mixup(liveTactics[e_TeamTactic_defense_width_factor], e_TeamTactic_defense_width_factor, role);
+  float offense_ownHalfFactor         = mixup(liveTactics[e_TeamTactic_offense_ownhalf_factor], e_TeamTactic_offense_ownhalf_factor, role);
+  float defense_ownHalfFactor         = mixup(liveTactics[e_TeamTactic_defense_ownhalf_factor], e_TeamTactic_defense_ownhalf_factor, role);
+  float offense_midfieldFocus         = mixup(liveTactics[e_TeamTactic_offense_midfieldfocus], e_TeamTactic_offense_midfieldfocus, role);
+  float defense_midfieldFocus         = mixup(liveTactics[e_TeamTactic_defense_midfieldfocus], e_TeamTactic_defense_midfieldfocus, role);
+  float offense_midfieldFocusStrength = mixup(liveTactics[e_TeamTactic_offense_midfieldfocus_strength], e_TeamTactic_offense_midfieldfocus_strength, role);
+  float defense_midfieldFocusStrength = mixup(liveTactics[e_TeamTactic_defense_midfieldfocus_strength], e_TeamTactic_defense_midfieldfocus_strength, role);
+  float offense_sideFocusStrength     = mixup(liveTactics[e_TeamTactic_offense_sidefocus_strength], e_TeamTactic_offense_sidefocus_strength, role);
+  float defense_sideFocusStrength     = mixup(liveTactics[e_TeamTactic_defense_sidefocus_strength], e_TeamTactic_defense_sidefocus_strength, role);
+  float offense_microFocusStrength    = mixup(liveTactics[e_TeamTactic_offense_microfocus_strength], e_TeamTactic_offense_microfocus_strength, role);
+  float defense_microFocusStrength    = mixup(liveTactics[e_TeamTactic_defense_microfocus_strength], e_TeamTactic_defense_microfocus_strength, role);
 
   offense_sideFocusStrength += (-0.5 + AI_GetMindSet(role)) * 0.2f;
   defense_sideFocusStrength += ( 0.5 - AI_GetMindSet(role)) * 0.2f;
@@ -1277,6 +1277,31 @@ void TeamAIController::UpdateTactics() {
     }
     iter++;
   }
+  UpdateLiveTactics();
+}
+
+void TeamAIController::UpdateLiveTactics() {
+  // In the order of TeamTactic.
+  static const char *const names[] = {
+      "position_offense_depth_factor",
+      "position_defense_depth_factor",
+      "position_offense_width_factor",
+      "position_defense_width_factor",
+      "position_offense_ownhalf_factor",
+      "position_defense_ownhalf_factor",
+      "position_offense_midfieldfocus",
+      "position_defense_midfieldfocus",
+      "position_offense_midfieldfocus_strength",
+      "position_defense_midfieldfocus_strength",
+      "position_offense_sidefocus_strength",
+      "position_defense_sidefocus_strength",
+      "position_offense_microfocus_strength",
+      "position_defense_microfocus_strength",
+  };
+  static_assert(sizeof(names) / sizeof(names[0]) == e_TeamTactic_Size);
+  for (int i = 0; i < e_TeamTactic_Size; i++) {
+    liveTactics[i] = liveTeamTactics.GetReal(names[i]);
+  }
 }
 
 void TeamAIController::Reset() {
@@ -1310,6 +1335,7 @@ void TeamAIController::ProcessState(EnvState *state) {
   state->process(setPieceType);
   baseTeamTactics.ProcessState(state);
   liveTeamTactics.ProcessState(state);
+  UpdateLiveTactics();
   state->process(offensivenessBias);
   state->process(teamHasPossession);
   state->process(teamHasUniquePossession);

@@ -256,7 +256,7 @@ void Humanoid::Process() {
         Log(e_Warning, "Humanoid", "Process", "desired direction: " + real_to_str(commandQueue[i].desiredDirection.coords[0]) + ", " + real_to_str(commandQueue[i].desiredDirection.coords[1]) + ", " + real_to_str(commandQueue[i].desiredDirection.coords[2]));
       }
       Log(e_Warning, "Humanoid", "Process", "current velo: " + real_to_str(spatialState.floatVelocity));
-      Log(e_Warning, "Humanoid", "Process", "current body angle: abs: " + real_to_str(spatialState.bodyAngle) + ", rel: " + real_to_str(spatialState.relBodyAngle));
+      Log(e_Warning, "Humanoid", "Process", "current body angle: abs: " + real_to_str(spatialState.bodyDirectionVec.GetAngle2D(Vector3(0, -1, 0))) + ", rel: " + real_to_str(spatialState.relBodyAngle));
       Log(e_Warning, "Humanoid", "Process", "special state: " + currentAnim.anim->GetVariableCache().outgoing_special_state());
       print_stacktrace();
       exit(1);
@@ -283,7 +283,7 @@ void Humanoid::Process() {
       //animApplyBuffer.offsets.clear();
 
       // decaying difficulty
-      float animDiff = atof(currentAnim.anim->GetVariable("animdifficultyfactor").c_str());
+      float animDiff = currentAnim.anim->GetVariableCache().animdifficultyfactor();
       if (animDiff > decayingDifficultyFactor) decayingDifficultyFactor = animDiff;
 
       // if we just requeued, for example, from movement to ballcontrol, there's no reason we can not immediately requeue to another ballcontrol again (next time). only apply the initial requeue delay on subsequent anims of the same type
@@ -626,6 +626,7 @@ void Humanoid::Process() {
          currentAnim.anim->GetVariable("outgoing_retain_state") != "")) {
       DO_VALIDATION;
       // find body part the ball is stuck to (superglue powers)
+      UpdateNodes();
       auto outgoing = currentAnim.anim->GetVariable("outgoing_retain_state");
       auto bodyPart = outgoing.empty() ? nullptr : nodeMap[BodyPartFromString(outgoing)];
       if (!bodyPart) {
@@ -968,10 +969,7 @@ void Humanoid::CalculateGeomOffsets() {
 
         int smoothFrames = 0;
 
-        std::string bodypart = currentAnim.anim->GetVariable("touch_bodypart");
-        int leftOrRightLeg = 0; // -1 == left, 1 == right
-        if (bodypart.find("left_foot") != std::string::npos || bodypart.find("left_leg") != std::string::npos) leftOrRightLeg = -1;
-        if (bodypart.find("right_foot") != std::string::npos || bodypart.find("right_leg") != std::string::npos) leftOrRightLeg = 1;
+        int leftOrRightLeg = currentAnim.anim->GetVariableCache().touch_leg(); // -1 == left, 1 == right
 
         if (leftOrRightLeg != 0) {
           DO_VALIDATION;  // wrong bodypart? don't do anything
@@ -981,6 +979,7 @@ void Humanoid::CalculateGeomOffsets() {
           float ignoreDistance = 0.0f; // only start using this effect after this amount of desired- vs. actual ball pos offset
           float neededFactor = 1.0f;
 
+          UpdateNodes();
           Vector3 hipJointPos;
           if (leftOrRightLeg == -1) hipJointPos = nodeMap[left_thigh]->GetDerivedPosition();
           else                     hipJointPos = nodeMap[right_thigh]->GetDerivedPosition();
@@ -1068,7 +1067,7 @@ void Humanoid::SelectRetainAnim() {
   assert(dataSet.size() != 0);
 
   GetContext().tracker_disabled++;
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareMovementSimilarity, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetMovementRating(anim); });
   GetContext().tracker_disabled--;
 
   startAngle = FixAngle((Vector3(0) - startPos).GetAngle2D());//0.5 * pi; (facing right)
@@ -1229,8 +1228,6 @@ bool Humanoid::SelectAnim(const PlayerCommand &command,
   query.byFoot = false;
   query.foot = spatialState.foot == e_Foot_Left ? e_Foot_Right : e_Foot_Left;
 
-  // query.heedForcedFoot = true;
-  // query.strongFoot = e_Foot_Right;
 
   // hax: long pass uses same anims as short pass
   if (query.functionType == e_FunctionType_LongPass) query.functionType = e_FunctionType_ShortPass;
@@ -1459,45 +1456,45 @@ bool Humanoid::SelectAnim(const PlayerCommand &command,
   }
 
   GetContext().tracker_disabled++;
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::ComparePriorityVariable, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetPriorityRating(anim); });
 
   int desiredIdleLevel = 0;
   if (!match->IsInPlay()) desiredIdleLevel = 2;
   if (match->IsInSetPiece()) desiredIdleLevel = 1;
   else if ((match->GetBall()->Predict(200) - spatialState.position).GetLength() > 16.0f) desiredIdleLevel = 1;
   SetIdlePredicate(desiredIdleLevel);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetIdleRating(anim); });
 
   SetFootSimilarityPredicate(spatialState.foot);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareFootSimilarity, this, spatialState.foot, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetFootRating(anim); });
 
   if (command.desiredFunctionType != e_FunctionType_BallControl) {
     DO_VALIDATION;
     SetIncomingBodyDirectionSimilarityPredicate(spatialState.relBodyDirectionVec);
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetIncomingBodyDirectionRating(anim); });
   }
 
   // moved down
   SetIncomingVelocitySimilarityPredicate(spatialState.enumVelocity);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingVelocitySimilarity, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetIncomingVelocityRating(anim); });
 
   // OLD METHOD
   if (command.useDesiredTripDirection) {
     DO_VALIDATION;
     Vector3 relDesiredTripDirection = command.desiredTripDirection.GetRotated2D(-spatialState.angle);
     SetTripDirectionSimilarityPredicate(relDesiredTripDirection);
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareTripDirectionSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetTripDirectionRating(anim); });
   }
 
   // OLD METHOD
   if (command.desiredFunctionType != e_FunctionType_Movement) {
     DO_VALIDATION;
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetBaseanimRating(anim); });
   }
 
   if (command.desiredFunctionType == e_FunctionType_Deflect) {
     DO_VALIDATION;
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareCatchOrDeflect, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetCatchOrDeflectRating(anim); });
   }
   GetContext().tracker_disabled--;
 
@@ -1854,7 +1851,7 @@ signed int Humanoid::GetBestCheatableAnimID(const DataSet &sortedDataSet, bool u
 #endif
     int count = 0;
 
-    int defaultTouchFrame = atoi(anim->GetVariable("touchframe").c_str());
+    int defaultTouchFrame = anim->GetVariableCache().touchframe();
     assert(defaultTouchFrame >= 0 && defaultTouchFrame < frameCount);
 
     // first the middle one down to the first

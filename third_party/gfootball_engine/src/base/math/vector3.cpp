@@ -25,46 +25,6 @@
 
 namespace blunted {
 
-Vector3::Vector3() {
-  DO_VALIDATION;
-  coords[0] = 0;
-  coords[1] = 0;
-  coords[2] = 0;
-}
-
-Vector3::Vector3(real xyz) {
-  DO_VALIDATION;
-  coords[0] = xyz;
-  coords[1] = xyz;
-  coords[2] = xyz;
-}
-
-Vector3::Vector3(real x, real y, real z) {
-  coords[0] = x;
-  coords[1] = y;
-  coords[2] = z;
-}
-
-void Vector3::Set(real xyz) {
-  DO_VALIDATION;
-  coords[0] = xyz;
-  coords[1] = xyz;
-  coords[2] = xyz;
-}
-
-void Vector3::Set(real x, real y, real z) {
-  coords[0] = x;
-  coords[1] = y;
-  coords[2] = z;
-}
-
-void Vector3::Set(const Vector3 &vec) {
-  DO_VALIDATION;
-  coords[0] = vec.coords[0];
-  coords[1] = vec.coords[1];
-  coords[2] = vec.coords[2];
-}
-
   float Vector3::GetEnvCoord(int index) const {
     switch (index) {
       DO_VALIDATION;
@@ -143,16 +103,6 @@ void Vector3::Set(const Vector3 &vec) {
 
   // ----- mathematics!!! don't we just love it
 
-  Vector3 Vector3::GetCrossProduct(const Vector3 &fac) const {
-    return Vector3(coords[1] * fac.coords[2] - coords[2] * fac.coords[1],
-                   coords[2] * fac.coords[0] - coords[0] * fac.coords[2],
-                   coords[0] * fac.coords[1] - coords[1] * fac.coords[0]);
-  }
-
-  real Vector3::GetDotProduct(const Vector3 &fac) const {
-    return (coords[0] * fac.coords[0] + coords[1] * fac.coords[1] + coords[2] * fac.coords[2]);
-  }
-
   void Vector3::ConstructMatrix(Matrix3 &mat) const {
     mat.elements[0] = coords[0];
     mat.elements[4] = coords[1];
@@ -177,31 +127,6 @@ void Vector3::Set(const Vector3 &vec) {
     coords[2] *= x;
   }
 
-  void Vector3::Normalize(const Vector3 &ifNull) {
-    DO_VALIDATION;
-    if (fabs(this->coords[0]) < 0.000001f &&
-        fabs(this->coords[1]) < 0.000001f &&
-        fabs(this->coords[2]) < 0.000001f) {
-      DO_VALIDATION;
-      this->coords[0] = ifNull.coords[0];
-      this->coords[1] = ifNull.coords[1];
-      this->coords[2] = ifNull.coords[2];
-    } else {
-      real f = 1.0f / std::sqrt(GetDotProduct(*this));
-      this->coords[0] *= f;
-      this->coords[1] *= f;
-      this->coords[2] *= f;
-    }
-  }
-
-  void Vector3::Normalize() {
-    DO_VALIDATION;
-    real f = 1.0f / std::sqrt(GetDotProduct(*this));
-    coords[0] *= f;
-    coords[1] *= f;
-    coords[2] *= f;
-  }
-
   void Vector3::NormalizeTo(float length) {
     DO_VALIDATION;
     if (fabs(this->coords[0]) < 0.000001f && fabs(this->coords[1]) < 0.000001f && fabs(this->coords[2]) < 0.000001f) Log(e_Warning, "Vector3", "NormalizeTo", "Trying to normalize 0-vector");
@@ -219,18 +144,6 @@ void Vector3::Set(const Vector3 &vec) {
       Normalize();
       *this *= length;
     }
-  }
-
-  Vector3 Vector3::GetNormalized(const Vector3 &ifNull) const {
-    Vector3 tmp(*this);
-    tmp.Normalize(ifNull);
-    return tmp;
-  }
-
-  Vector3 Vector3::GetNormalized() const {
-    Vector3 tmp(*this);
-    tmp.Normalize();
-    return tmp;
   }
 
   Vector3 Vector3::GetNormalizedTo(float length) const {

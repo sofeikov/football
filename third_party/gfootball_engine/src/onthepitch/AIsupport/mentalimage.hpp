@@ -41,13 +41,22 @@ class MentalImage {
   int GetTimeStampNeg_ms() const;
   void ProcessState(EnvState* state, Match* match);
 
-  std::vector<PlayerImage> players;
-  std::vector<Vector3> ballPredictions;
   unsigned int timeStamp_ms = 0;
   float maxDistanceDeviation = 2.5f;
   float maxMovementDeviation = walkVelocity;
   bool ballPredictions_mirrored = false;
  private:
+  // Mirror() only changes this flag. If it is true, ballPredictions has the
+  // mirror image of the current values.
+  bool ballPredictions_pendingMirror = false;
+  std::vector<Vector3> ballPredictions;
+  // Players of team 0, then players of team 1 (or the other way around).
+  std::vector<PlayerImage> players;
+  // The same flag for the players of each team.
+  bool players_pendingMirror[2] = {false, false};
+  // Returns the current values of a player image.
+  PlayerImage GetCurrent(const PlayerImage &image) const;
+  void UpdatePlayers();
   Match *match = nullptr;
 };
 

@@ -759,6 +759,20 @@ class FootballEnvTest(parameterized.TestCase):
       other.close()
     env.close()
 
+  def test_info_of_two_environments(self):
+    """get_info() of the engine gives the data of its own game."""
+    env1 = football_env.FootballEnv(
+        config.Config({'level': 'academy_empty_goal_close'}))
+    env2 = football_env.FootballEnv(
+        config.Config({'level': 'academy_empty_goal'}))
+    env1.reset(seed=1)
+    expected = env1._env._env.get_info().ball_position[0]
+    env2.reset(seed=1)
+    self.assertNotEqual(env2._env._env.get_info().ball_position[0], expected)
+    self.assertEqual(env1._env._env.get_info().ball_position[0], expected)
+    env1.close()
+    env2.close()
+
   def test_restore_after_done(self):
     cfg = config.Config({
         'level': 'academy_empty_goal_close',

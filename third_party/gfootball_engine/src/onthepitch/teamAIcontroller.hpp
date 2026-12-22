@@ -34,6 +34,24 @@ struct TacticalOpponentInfo {
   }
 };
 
+enum TeamTactic {
+  e_TeamTactic_offense_depth_factor,
+  e_TeamTactic_defense_depth_factor,
+  e_TeamTactic_offense_width_factor,
+  e_TeamTactic_defense_width_factor,
+  e_TeamTactic_offense_ownhalf_factor,
+  e_TeamTactic_defense_ownhalf_factor,
+  e_TeamTactic_offense_midfieldfocus,
+  e_TeamTactic_defense_midfieldfocus,
+  e_TeamTactic_offense_midfieldfocus_strength,
+  e_TeamTactic_defense_midfieldfocus_strength,
+  e_TeamTactic_offense_sidefocus_strength,
+  e_TeamTactic_defense_sidefocus_strength,
+  e_TeamTactic_offense_microfocus_strength,
+  e_TeamTactic_defense_microfocus_strength,
+  e_TeamTactic_Size
+};
+
 class TeamAIController {
 
   public:
@@ -84,6 +102,10 @@ class TeamAIController {
     Properties baseTeamTactics;
     Properties teamTacticsModMultipliers;
     Properties liveTeamTactics;
+    // The values of liveTeamTactics as numbers. Call UpdateLiveTactics() after
+    // each change of liveTeamTactics.
+    float liveTactics[e_TeamTactic_Size] = {};
+    void UpdateLiveTactics();
 
     float offensivenessBias = 0.0f;
 

@@ -83,6 +83,90 @@ namespace blunted {
       real elements[4];
   };
 
+  inline Quaternion::Quaternion(real x, real y, real z, real w)
+      : elements{x, y, z, w} {}
+
+  inline Quaternion::Quaternion(real values[4])
+      : elements{values[0], values[1], values[2], values[3]} {}
+
+  inline void Quaternion::Set(real x, real y, real z, real w) {
+    elements[0] = x;
+    elements[1] = y;
+    elements[2] = z;
+    elements[3] = w;
+  }
+
+  inline void Quaternion::Set(const Quaternion &quat) { *this = quat; }
+
+  inline const Quaternion Quaternion::operator * (float scale) const {
+    return Quaternion(elements[0] * scale, elements[1] * scale, elements[2] * scale, elements[3] * scale);
+  }
+
+  inline Quaternion Quaternion::operator * (const Quaternion &fac) const {
+    return Quaternion(
+        elements[3] * fac.elements[0] + elements[0] * fac.elements[3] + elements[1] * fac.elements[2] - elements[2] * fac.elements[1],
+        elements[3] * fac.elements[1] + elements[1] * fac.elements[3] + elements[2] * fac.elements[0] - elements[0] * fac.elements[2],
+        elements[3] * fac.elements[2] + elements[2] * fac.elements[3] + elements[0] * fac.elements[1] - elements[1] * fac.elements[0],
+        elements[3] * fac.elements[3] - elements[0] * fac.elements[0] - elements[1] * fac.elements[1] - elements[2] * fac.elements[2]);
+  }
+
+  inline Quaternion Quaternion::operator + (const Quaternion &q2) const {
+    return Quaternion(elements[0] + q2.elements[0], elements[1] + q2.elements[1], elements[2] + q2.elements[2], elements[3] + q2.elements[3]);
+  }
+
+  inline Quaternion Quaternion::operator - (const Quaternion &q2) const {
+    return Quaternion(elements[0] - q2.elements[0], elements[1] - q2.elements[1], elements[2] - q2.elements[2], elements[3] - q2.elements[3]);
+  }
+
+  inline Quaternion Quaternion::operator - () const {
+    return Quaternion(-elements[0], -elements[1], -elements[2], -elements[3]);
+  }
+
+  inline void Quaternion::scale(const real fac) {
+    for (int i = 0; i < 4; i++) {
+      elements[i] *= fac;
+    }
+  }
+
+  inline void Quaternion::Normalize() {
+    // http://stackoverflow.com/questions/11667783/quaternion-and-normalization
+    double qmagsq = elements[0] * elements[0] + elements[1] * elements[1] + elements[2] * elements[2] + elements[3] * elements[3]; // squared magnitude
+    if (qmagsq < 0.000001f) {
+      Set(QUATERNION_IDENTITY[0], QUATERNION_IDENTITY[1], QUATERNION_IDENTITY[2], QUATERNION_IDENTITY[3]);
+    } else if (std::fabs(1.0 - qmagsq) < 1.0) {
+      // This approximation is exact only for a magnitude near 1. The source
+      // above uses it for a difference of less than 2.107342e-08, but this
+      // code always used it for a difference of less than 1. A change of the
+      // limit changes the results of the simulation.
+      scale(2.0 / (1.0 + qmagsq));
+    } else {
+      scale(1.0 / std::sqrt(qmagsq));
+    }
+  }
+
+  inline Quaternion Quaternion::GetNormalized() const {
+    Quaternion tmp(*this);
+    tmp.Normalize();
+    return tmp;
+  }
+
+  inline float Quaternion::GetDotProduct(const Quaternion &subject) const {
+    return (elements[0] * subject.elements[0] + elements[1] * subject.elements[1] + elements[2] * subject.elements[2] + elements[3] * subject.elements[3]);
+  }
+
+  inline Quaternion Quaternion::GetLerped(float bias, const Quaternion &to) const {
+    return (*this * (1 - bias) + to * bias).GetNormalized();
+  }
+
+  inline float Quaternion::MakeSameNeighborhood(const Quaternion &src) {
+    float dot = GetDotProduct(src);
+    if (dot < 0) {
+      dot = -dot;
+      *this = -*this;
+    }
+    return dot;
+  }
+
   std::ostream& operator<<(std::ostream& os, const Quaternion& v);
 
 }

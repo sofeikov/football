@@ -31,38 +31,6 @@
 
 namespace blunted {
 
-Quaternion::Quaternion(real x, real y, real z, real w) {
-  DO_VALIDATION;
-  elements[0] = x;
-  elements[1] = y;
-  elements[2] = z;
-  elements[3] = w;
-}
-
-Quaternion::Quaternion(real values[4]) {
-  DO_VALIDATION;
-  elements[0] = values[0];
-  elements[1] = values[1];
-  elements[2] = values[2];
-  elements[3] = values[3];
-}
-
-void Quaternion::Set(real x, real y, real z, real w) {
-  DO_VALIDATION;
-  elements[0] = x;
-  elements[1] = y;
-  elements[2] = z;
-  elements[3] = w;
-}
-
-void Quaternion::Set(const Quaternion &quat) {
-  DO_VALIDATION;
-  elements[0] = quat.elements[0];
-  elements[1] = quat.elements[1];
-  elements[2] = quat.elements[2];
-  elements[3] = quat.elements[3];
-}
-
 void Quaternion::Set(const Matrix3 &mat) {
   DO_VALIDATION;
   // http://www.euclideanspace.com/maths/geometry/rotations/conversions/matrixToQuaternion/forum.htm
@@ -111,10 +79,6 @@ void Quaternion::Set(const Matrix3 &mat) {
     }
   }
 
-  const Quaternion Quaternion::operator * (float scale) const {
-    return Quaternion(elements[0] * scale, elements[1] * scale, elements[2] * scale, elements[3] * scale);
-  }
-
   Vector3 Quaternion::operator * (const Vector3 &fac) const {
 
     // nVidia SDK implementation
@@ -145,30 +109,6 @@ void Quaternion::Set(const Matrix3 &mat) {
 
     this->Set(mat);
   }
-
-  Quaternion Quaternion::operator * (const Quaternion &fac) const {
-    Quaternion result;
-
-    result.elements[0] = elements[3] * fac.elements[0] + elements[0] * fac.elements[3] + elements[1] * fac.elements[2] - elements[2] * fac.elements[1];
-    result.elements[1] = elements[3] * fac.elements[1] + elements[1] * fac.elements[3] + elements[2] * fac.elements[0] - elements[0] * fac.elements[2];
-    result.elements[2] = elements[3] * fac.elements[2] + elements[2] * fac.elements[3] + elements[0] * fac.elements[1] - elements[1] * fac.elements[0];
-    result.elements[3] = elements[3] * fac.elements[3] - elements[0] * fac.elements[0] - elements[1] * fac.elements[1] - elements[2] * fac.elements[2];
-
-    return result;
-  }
-
-  Quaternion Quaternion::operator + (const Quaternion &q2) const {
-    return Quaternion(elements[0] + q2.elements[0], elements[1] + q2.elements[1], elements[2] + q2.elements[2], elements[3] + q2.elements[3]);
-  }
-
-  Quaternion Quaternion::operator - (const Quaternion &q2) const {
-    return Quaternion(elements[0] - q2.elements[0], elements[1] - q2.elements[1], elements[2] - q2.elements[2], elements[3] - q2.elements[3]);
-  }
-
-  Quaternion Quaternion::operator - () const {
-    return Quaternion(-elements[0], -elements[1], -elements[2], -elements[3]);
-  }
-
 
   // ----- mathematics
 
@@ -311,14 +251,6 @@ void Quaternion::Set(const Matrix3 &mat) {
     return Quaternion(-elements[0], -elements[1], -elements[2], elements[3]);
   }
 
-  void Quaternion::scale(const real fac) {
-    DO_VALIDATION;
-    for (int i = 0; i < 4; i++) {
-      DO_VALIDATION;
-      elements[i] *= fac;
-    }
-  }
-
   real Quaternion::GetMagnitude() const {
     if (elements[0] == 0.0f && elements[1] == 0.0f && elements[2] == 0.0f && elements[3] == 0.0f) return 0.0f;
     real magnitude =
@@ -326,37 +258,6 @@ void Quaternion::Set(const Matrix3 &mat) {
                   elements[2] * elements[2] + elements[3] * elements[3]);
     if (magnitude < 0.000001) return 0.0f;
     return magnitude;
-  }
-
-  void Quaternion::Normalize() {
-    DO_VALIDATION;
-    // http://stackoverflow.com/questions/11667783/quaternion-and-normalization
-    double qmagsq = elements[0] * elements[0] + elements[1] * elements[1] + elements[2] * elements[2] + elements[3] * elements[3]; // squared magnitude
-    if (qmagsq < 0.000001f) {
-      DO_VALIDATION;
-      Set(QUATERNION_IDENTITY[0], QUATERNION_IDENTITY[1], QUATERNION_IDENTITY[2], QUATERNION_IDENTITY[3]);
-    } else {
-      if (abs(1.0 - qmagsq) < 2.107342e-08) {
-        DO_VALIDATION;
-        scale(2.0 / (1.0 + qmagsq));
-      } else {
-        scale(1.0 / sqrt(qmagsq));
-      }
-    }
-  }
-
-  Quaternion Quaternion::GetNormalized() const {
-    Quaternion tmp(*this);
-    tmp.Normalize();
-    return tmp;
-  }
-
-  float Quaternion::GetDotProduct(const Quaternion &subject) const {
-    return (elements[0] * subject.elements[0] + elements[1] * subject.elements[1] + elements[2] * subject.elements[2] + elements[3] * subject.elements[3]);
-  }
-
-  Quaternion Quaternion::GetLerped(float bias, const Quaternion &to) const {
-    return (*this * (1 - bias) + to * bias).GetNormalized();
   }
 
   Quaternion Quaternion::GetSlerped(float bias, const Quaternion &to) const {
@@ -433,17 +334,6 @@ void Quaternion::Set(const Matrix3 &mat) {
     result.SetAngleAxis(angle, axis);
 
     return result.GetNormalized();
-  }
-
-  float Quaternion::MakeSameNeighborhood(const Quaternion &src) {
-    DO_VALIDATION;
-    float dot = GetDotProduct(src);
-    if (dot < 0) {
-      DO_VALIDATION;
-      dot = -dot;
-      *this = -*this;
-    }
-    return dot;
   }
 
   std::ostream& operator<<(std::ostream& os, const Quaternion& v)

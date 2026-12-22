@@ -48,17 +48,28 @@ MentalImage::MentalImage(Match* match)
 }
 
 void MentalImage::Mirror(bool team_0, bool team_1, bool ball) {
-  for (auto& i : players) {
-    if (i.player->GetTeamID() == 0 ? team_0 : team_1) {
-      i.Mirror();
-    }
-  }
+  players_pendingMirror[0] ^= team_0;
+  players_pendingMirror[1] ^= team_1;
   if (ball) {
     ballPredictions_mirrored = !ballPredictions_mirrored;
-    for (auto& i : ballPredictions) {
-      i.Mirror();
-    }
+    ballPredictions_pendingMirror = !ballPredictions_pendingMirror;
   }
+}
+
+PlayerImage MentalImage::GetCurrent(const PlayerImage &image) const {
+  PlayerImage result = image;
+  if (players_pendingMirror[image.player->GetTeamID() == 0 ? 0 : 1]) {
+    result.Mirror();
+  }
+  return result;
+}
+
+void MentalImage::UpdatePlayers() {
+  for (auto& i : players) {
+    i = GetCurrent(i);
+  }
+  players_pendingMirror[0] = false;
+  players_pendingMirror[1] = false;
 }
 
 int MentalImage::GetTimeStampNeg_ms() const { return match->GetActualTime_ms() - timeStamp_ms; }
@@ -68,6 +79,7 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
   state->process(timeStamp_ms);
   state->process(maxDistanceDeviation);
   state->process(maxMovementDeviation);
+  UpdatePlayers();
   int size = players.size();
   state->process(size);
   players.resize(size);
@@ -78,6 +90,9 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
   state->process(size);
   ballPredictions.resize(size);
   for (auto& b : ballPredictions) {
+    if (ballPredictions_pendingMirror) {
+      b.Mirror();
+    }
     if (state->getConfig()->reverse_team_processing &&
         !ballPredictions_mirrored) {
       b.Mirror();
@@ -88,6 +103,7 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
       b.Mirror();
     }
   }
+  ballPredictions_pendingMirror = false;
 }
 
 PlayerImage MentalImage::GetPlayerImage(PlayerBase* p) const {
@@ -95,9 +111,9 @@ PlayerImage MentalImage::GetPlayerImage(PlayerBase* p) const {
     DO_VALIDATION;
     if (player.player == p) {
       DO_VALIDATION;
-      PlayerImage newImage = player;
-      Vector3 extrapolation = player.movement * GetTimeStampNeg_ms() * 0.001f;
-      newImage.position = player.position + extrapolation;
+      PlayerImage newImage = GetCurrent(player);
+      Vector3 extrapolation = newImage.movement * GetTimeStampNeg_ms() * 0.001f;
+      newImage.position = newImage.position + extrapolation;
       newImage.position = newImage.position.EnforceMaximumDeviation(newImage.player->GetPosition(), maxDistanceDeviation);
       newImage.movement = newImage.movement.EnforceMaximumDeviation(newImage.player->GetMovement(), maxMovementDeviation);
       return newImage;
@@ -105,16 +121,17 @@ PlayerImage MentalImage::GetPlayerImage(PlayerBase* p) const {
   }
 
   // failsafe
-  return players[0];
+  return GetCurrent(players[0]);
 }
 
 std::vector<PlayerImagePosition> MentalImage::GetTeamPlayerImages(int teamID) const {
   std::vector<PlayerImagePosition> result;
   result.reserve(11);
-  for (auto& player : players) {
+  for (auto& image : players) {
     DO_VALIDATION;
-    if (player.player->IsActive() && player.player->GetTeamID() == teamID) {
+    if (image.player->IsActive() && image.player->GetTeamID() == teamID) {
       DO_VALIDATION;
+      const PlayerImage player = GetCurrent(image);
       Vector3 extrapolation = player.movement * GetTimeStampNeg_ms() * 0.001f;
       Vector3 position = player.position + extrapolation;
       position = position.EnforceMaximumDeviation(player.player->GetPosition(), maxDistanceDeviation);
@@ -128,6 +145,7 @@ std::vector<PlayerImagePosition> MentalImage::GetTeamPlayerImages(int teamID) co
 void MentalImage::UpdateBallPredictions() {
   DO_VALIDATION;
   match->GetBall()->GetPredictionArray(ballPredictions);
+  ballPredictions_pendingMirror = false;
 }
 
 Vector3 MentalImage::GetBallPrediction(int time_ms) const {
@@ -138,6 +156,7 @@ Vector3 MentalImage::GetBallPrediction(int time_ms) const {
   if (index < 0) index = 0;
 
   Vector3 mentalResult = ballPredictions[index];
+  if (ballPredictions_pendingMirror) mentalResult.Mirror();
   Vector3 realResult = match->GetBall()->Predict(time_ms);
 
   // let there be a maximum difference between the two. why?

@@ -52,7 +52,9 @@ class Ball {
       if (index >= ballPredictionSize_ms) index = ballPredictionSize_ms - 10;
       index = index / 10;
       if (index < 0) index = 0;
-      return predictions[index];
+      Vector3 result = predictions[index];
+      if (predictionsMirrored) result.Mirror();
+      return result;
     }
 
     void GetPredictionArray(std::vector<Vector3> &target);
@@ -73,16 +75,29 @@ class Ball {
     void ResetSituation(const Vector3 &focusPos);
     void ProcessState(EnvState *state);
   private:
+    // Applies a pending Mirror() to the predictions.
+    void UpdatePredictions();
+    void AddToHistory(Vector3 position);
+    void ClearHistory();
+
     blunted::intrusive_ptr<Node> ballNode;
     blunted::intrusive_ptr<Geometry> ball;
     Vector3 momentum;
     Quaternion rotation_ms;
 
     Vector3 predictions[ballPredictionSize_ms / 10 + cachedPredictions + 1];
+    // The game calls Mirror() many times in each step. For the two large
+    // collections Mirror() only changes a flag. If it is true, the values are
+    // the mirror image of the current ones.
+    bool predictionsMirrored = false;
     int valid_predictions = 0;
     Quaternion orientPrediction;
 
-    std::list<Vector3> ballPosHistory;
+    std::deque<Vector3> ballPosHistory;
+    bool ballPosHistoryMirrored = false;
+    // Element i is the sum of the newest i + 1 positions of ballPosHistory.
+    // GetAveragePosition() adds elements when it needs them.
+    mutable std::vector<Vector3> ballPosHistorySums;
 
     Vector3 positionBuffer;
     Quaternion orientationBuffer;

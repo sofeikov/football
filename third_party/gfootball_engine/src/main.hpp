@@ -238,6 +238,11 @@ enum GameState {
   game_done
 };
 
+struct SkinTemplate;
+namespace blunted {
+class Animation;
+}
+
 class GameContext {
  public:
   GameContext() { }
@@ -277,8 +282,13 @@ class GameContext {
   int stablePlayerCount = 0;
   BiasedOffsets emptyOffsets;
   std::shared_ptr<AnimCollection> anims;
-  std::map<Animation*, std::vector<Vector3>> animPositionCache;
   std::map<Vector3, Vector3> colorCoords;
+  // Data for PrepareFullbodyModel() that all players share.
+  std::shared_ptr<const SkinTemplate> skinTemplate;
+  std::shared_ptr<blunted::Animation> baseAnim;
+  std::shared_ptr<blunted::Animation> straightAnim;
+  // Images of the user interface, for Gui2Image::LoadImage().
+  std::map<std::string, std::shared_ptr<SDL_Surface>> images;
   int step = 0;
   int tracker_disabled = 1;
   long tracker_pos = 0;

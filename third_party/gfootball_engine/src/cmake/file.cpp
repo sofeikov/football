@@ -20,11 +20,14 @@ namespace fs = std::filesystem;
 
 std::string GetFile(const std::string &fileName) {
   DO_VALIDATION;
-  std::ifstream file;
-  file.open(fileName.c_str(), std::ios::in);
-  std::string str((std::istreambuf_iterator<char>(file)),
-      std::istreambuf_iterator<char>());
-  file.close();
+  std::ifstream file(fileName, std::ios::in | std::ios::ate);
+  if (!file) return "";
+  std::string str(static_cast<size_t>(file.tellg()), '\0');
+  file.seekg(0);
+  file.read(&str[0], str.size());
+  // In text mode on Windows, the number of characters can be smaller than the
+  // size of the file.
+  str.resize(file.gcount());
   return str;
 }
 

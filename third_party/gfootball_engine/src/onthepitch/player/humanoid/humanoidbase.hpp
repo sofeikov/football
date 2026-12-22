@@ -50,6 +50,19 @@ struct WeightedVertex {
   std::vector<WeightedBone> bones;
 };
 
+// The skin mesh of a player without the scale for the player height. All
+// players of a game share one template.
+struct SkinTemplate {
+  struct Mesh {
+    // Data of the unique vertices, in the order of
+    // MaterializedTriangleMesh::vertices.
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
+    std::vector<WeightedVertex> weightedVertices;
+  };
+  std::vector<Mesh> meshes;
+};
+
 struct FloatArray {
   float *data;
   int size = 0;
@@ -181,8 +194,7 @@ struct SpatialState {
   Vector3 movementSmuggleMovement;
   Vector3 positionOffsetMovement;
 
-  radian bodyAngle;
-  Vector3 bodyDirectionVec; // for efficiency, vector version of bodyAngle
+  Vector3 bodyDirectionVec;
   radian relBodyAngleNonquantized;
   radian relBodyAngle;
   Vector3 relBodyDirectionVec; // for efficiency, vector version of relBodyAngle
@@ -213,7 +225,6 @@ struct SpatialState {
     state->process(actionSmuggleMovement);
     state->process(movementSmuggleMovement);
     state->process(positionOffsetMovement);
-    state->process(bodyAngle);
     state->process(bodyDirectionVec);
     state->process(relBodyAngleNonquantized);
     state->process(relBodyAngle);
@@ -222,6 +233,9 @@ struct SpatialState {
     state->process(foot);
   }
 };
+
+// Returns the preferred direction that is the closest to `src`.
+Vector3 ForceIntoPreferredDirectionVec(const Vector3 &src);
 
 class HumanoidBase {
 
@@ -256,14 +270,14 @@ class HumanoidBase {
     inline e_FunctionType GetPreviousFunctionType() const { return previousAnim_functionType; }
     inline Vector3 GetMovement() const { return spatialState.movement; }
 
-    Vector3 GetGeomPosition() { DO_VALIDATION; return humanoidNode->GetPosition(); }
+    Vector3 GetGeomPosition() { DO_VALIDATION; return pose.position; }
 
     int GetIdleMovementAnimID();
     void ResetPosition(const Vector3 &newPos, const Vector3 &focusPos);
     void OffsetPosition(const Vector3 &offset);
     void TripMe(const Vector3 &tripVector, int tripType);
 
-    blunted::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; return humanoidNode; }
+    blunted::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; UpdateNodes(); return humanoidNode; }
     blunted::intrusive_ptr<Node> GetFullbodyNode() { DO_VALIDATION; return fullbodyNode; }
 
     virtual float GetDecayingPositionOffsetLength() const { return decayingPositionOffset.GetLength(); }
@@ -271,7 +285,7 @@ class HumanoidBase {
 
     const Anim *GetCurrentAnim() { DO_VALIDATION; return &currentAnim; }
 
-    const NodeMap &GetNodeMap() { DO_VALIDATION; return nodeMap; }
+    const NodeMap &GetNodeMap() { DO_VALIDATION; UpdateNodes(); return nodeMap; }
 
     void Hide() { DO_VALIDATION; fullbodyNode->SetPosition(Vector3(1000, 1000, -1000)); hairStyle->SetPosition(Vector3(1000, 1000, -1000)); } // hax ;)
 
@@ -296,26 +310,26 @@ class HumanoidBase {
     PlayerCommand GetBasicMovementCommand(const Vector3 &desiredDirection, float velocityFloat);
 
     void SetFootSimilarityPredicate(e_Foot desiredFoot) const;
-    bool CompareFootSimilarity(e_Foot foot, int animIndex1, int animIndex2) const;
+    float GetFootRating(int animIndex) const;
     void SetIncomingVelocitySimilarityPredicate(e_Velocity velocity) const;
-    bool CompareIncomingVelocitySimilarity(int animIndex1, int animIndex2) const;
+    float GetIncomingVelocityRating(int animIndex) const;
     void SetMovementSimilarityPredicate(const Vector3 &relDesiredDirection, e_Velocity desiredVelocity) const;
     float GetMovementSimilarity(int animIndex, const Vector3 &relDesiredDirection, e_Velocity desiredVelocity, float corneringBias) const;
-    bool CompareMovementSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareByOrderFloat(int animIndex1, int animIndex2) const;
+    float GetMovementRating(int animIndex) const;
     void SetIncomingBodyDirectionSimilarityPredicate(
         const Vector3 &relIncomingBodyDirection) const;
-    bool CompareIncomingBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
+    float GetIncomingBodyDirectionRating(int animIndex) const;
     void SetBodyDirectionSimilarityPredicate(const Vector3 &lookAt) const;
-    real DirectionSimilarityRating(int animIndex) const;
-    bool CompareBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
+    // relLookAt: predicate_LookAt relative to the player (GetRelLookAt()).
+    real DirectionSimilarityRating(int animIndex, const Vector3 &relLookAt) const;
+    Vector3 GetRelLookAt() const;
     void SetTripDirectionSimilarityPredicate(const Vector3 &relDesiredTripDirection) const;
-    bool CompareTripDirectionSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareBaseanimSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareCatchOrDeflect(int animIndex1, int animIndex2) const;
+    float GetTripDirectionRating(int animIndex) const;
+    float GetBaseanimRating(int animIndex) const;
+    float GetCatchOrDeflectRating(int animIndex) const;
     void SetIdlePredicate(float desiredValue) const;
-    bool CompareIdleVariable(int animIndex1, int animIndex2) const;
-    bool ComparePriorityVariable(int animIndex1, int animIndex2) const;
+    double GetIdleRating(int animIndex) const;
+    double GetPriorityRating(int animIndex) const;
 
     Vector3 CalculatePhysicsVector(Animation *anim, bool useDesiredMovement,
                                    const Vector3 &desiredMovement,
@@ -326,7 +340,6 @@ class HumanoidBase {
 
     Vector3 ForceIntoAllowedBodyDirectionVec(const Vector3 &src) const;
     radian ForceIntoAllowedBodyDirectionAngle(radian angle) const; // for making small differences irrelevant while sorting
-    Vector3 ForceIntoPreferredDirectionVec(const Vector3 &src) const;
     radian ForceIntoPreferredDirectionAngle(radian angle) const;
 
     // Seems to be used for rendering only, updated in
@@ -336,12 +349,9 @@ class HumanoidBase {
     blunted::intrusive_ptr<Node> fullbodyNode;
     // Modified in PrepareFullBodyModel, not changed later.
     std::vector<FloatArray> uniqueFullbodyMesh;
-    // Modified in PrepareFullBodyModel, not changed later.
-    std::vector < std::vector<WeightedVertex> > weightedVerticesVec;
+    std::shared_ptr<const SkinTemplate> skin;
     // Modified in PrepareFullBodyModel, not changed later.
     unsigned int fullbodySubgeomCount = 0;
-    // Used only for memory releasing.
-    std::vector<int*> uniqueIndicesVec;
     // Updated in UpdateFullbodyModel / UpdateFullBodyNodes,
     // snapshot not needed. References nodes point to humanoidNode.
     std::vector<HJoint> joints;
@@ -349,6 +359,19 @@ class HumanoidBase {
     blunted::intrusive_ptr<Node> fullbodyTargetNode;
     // Used for ball collision detection. Seems to be the one to snapshot.
     blunted::intrusive_ptr<Node> humanoidNode;
+    // Local position and rotation of the nodes in nodeMap. The simulation
+    // changes them many times for each read of the nodes. Thus the code
+    // changes only this object, and UpdateNodes() writes it to the nodes. Call
+    // UpdateNodes() before a read of humanoidNode, nodeMap or joints.
+    BodyPose pose;
+    bool poseChanged = false;
+    void UpdateNodes() {
+      if (poseChanged) {
+        poseChanged = false;
+        pose.WriteTo(nodeMap);
+        humanoidNode->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+      }
+    }
     // Updated in UpdateFullbodyNodes, no need to snapshot.
     blunted::intrusive_ptr<Geometry> hairStyle;
     // Initiated in the constructor, no need to snapshot.

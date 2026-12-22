@@ -97,7 +97,7 @@ void Referee::Process() {
 
     Vector3 ballPos = match->GetBall()->Predict(0);
     // Single step maps to 1800 units.
-    if (match->GetMatchTime_ms() >= 1800 * GetScenarioConfig().second_half &&
+    if (match->GetMatchTime_ms() >= 1800LL * GetScenarioConfig().second_half &&
         match->GetMatchPhase() == e_MatchPhase_1stHalf) {
       match->StopPlay();
       buffer.desiredSetPiece = e_GameMode_KickOff;

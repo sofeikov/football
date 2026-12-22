@@ -277,6 +277,19 @@ e_FunctionType StringToFunctionType(e_DefString fun);
         _incoming_retain_state = value;
       } else if (key == "incoming_special_state") { DO_VALIDATION;
         _incoming_special_state = value;
+      } else if (key == "priority") {
+        _priority = atof(value.c_str());
+      } else if (key == "touchframe") {
+        _touchframe = atoi(value.c_str());
+      } else if (key == "animdifficultyfactor") {
+        _animdifficultyfactor = atof(value.c_str());
+      } else if (key == "touch_bodypart") {
+        // The right leg has priority if the value has the two legs.
+        _touch_leg = 0;
+        if (value.find("left_foot") != std::string::npos ||
+            value.find("left_leg") != std::string::npos) _touch_leg = -1;
+        if (value.find("right_foot") != std::string::npos ||
+            value.find("right_leg") != std::string::npos) _touch_leg = 1;
       }
     }
 
@@ -301,6 +314,11 @@ e_FunctionType StringToFunctionType(e_DefString fun);
     inline int quadrant_id() const { return _quadrant_id; }
     inline float specialvar1() const { return _specialvar1; }
     inline float specialvar2() const { return _specialvar2; }
+    inline double priority() const { return _priority; }
+    inline int touchframe() const { return _touchframe; }
+    inline float animdifficultyfactor() const { return _animdifficultyfactor; }
+    // From "touch_bodypart": -1 for the left leg, 1 for the right leg, or 0.
+    inline int touch_leg() const { return _touch_leg; }
     inline bool lastditch() const { return _lastditch; }
     inline bool baseanim() const { return _baseanim; }
     inline const std::string& outgoing_special_state() const { return _outgoing_special_state; }
@@ -320,12 +338,26 @@ e_FunctionType StringToFunctionType(e_DefString fun);
     int _quadrant_id = 0;
     float _specialvar1 = 0;
     float _specialvar2 = 0;
+    double _priority = 0;
+    int _touchframe = 0;
+    float _animdifficultyfactor = 0;
+    int _touch_leg = 0;
     bool _lastditch = false;
     bool _baseanim = false;
     std::string _outgoing_special_state;
     std::string _incoming_retain_state;
     std::string _incoming_special_state;
     std::map<std::string, std::string> values;
+  };
+
+  // Position of a body and rotations of its parts.
+  struct BodyPose {
+    Vector3 position;
+    Quaternion rotations[body_part_max];
+
+    void ReadFrom(const NodeMap &nodeMap);
+    // Does not update the derived values of the nodes.
+    void WriteTo(const NodeMap &nodeMap) const;
   };
 
   class Animation {
@@ -348,15 +380,15 @@ e_FunctionType StringToFunctionType(e_DefString fun);
                                  int frame, Quaternion &orientation,
                                  Vector3 &position) const;
       void ConvertToStartFacingForwardIfIdle();
-      void Apply(const NodeMap& nodeMap,
-                 int frame, int timeOffset_ms = 0, bool smooth = true,
-                 float smoothFactor = 1.0f,
-                 /*const std::shared_ptr<Animation> previousAnimation, int
-                    smoothFrames, */
+      // Changes the nodes.
+      void Apply(const NodeMap& nodeMap, int frame, int timeOffset_ms = 0,
+                 bool smooth = true, float smoothFactor = 1.0f,
                  const Vector3 &basePos = Vector3(0), radian baseRot = 0,
-                 BiasedOffsets &offsets = emptyOffsets,
-                 MovementHistory *movementHistory = 0, int timeDiff_ms = 10,
-                 bool noPos = false, bool updateSpatial = true);
+                 BiasedOffsets &offsets = emptyOffsets);
+      void Apply(BodyPose &pose, int frame, int timeOffset_ms, bool smooth,
+                 float smoothFactor, const Vector3 &basePos, radian baseRot,
+                 BiasedOffsets &offsets, MovementHistory *movementHistory,
+                 int timeDiff_ms = 10, bool noPos = false);
 
       // returns end position - start position
       Vector3 GetTranslation() const;
@@ -393,11 +425,37 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       std::vector<NodeAnimation *> &GetNodeAnimations() { DO_VALIDATION;
         return nodeAnimations;
       }
-      mutable float order_float = 0;
+      // The Z angle of the body in a frame.
+      radian GetBodyAngle(int frame) const;
+
+      // Positions of the player for each frame, without the height.
+      const std::vector<Vector3> &GetPositions() const { return positions; }
+      void SetPositions(const std::vector<Vector3> &positions) { this->positions = positions; }
+      // Movement for each frame, from the positions.
+      const std::vector<Vector3> &GetMovements() const { return movements; }
+      void SetMovements(const std::vector<Vector3> &movements) { this->movements = movements; }
       void ProcessState(EnvState* state);
 
     protected:
+      // Orientation and position of a node between two frames.
+      struct Pose {
+        Quaternion orientation;
+        Vector3 position;
+      };
+
+      void GetPose(const KeyFrames &animation, int frame, float bias,
+                   Quaternion &orientation, Vector3 &position) const;
+      // The poses halfway between `frame` and the next frame, or nullptr if
+      // the animation does not have the frame.
+      const Pose *GetPoses(int frame) const;
+      // [frame * number of nodes + node]. GetPoses() makes it at the first use.
+      mutable std::vector<Pose> poseTable;
+      // GetBodyAngle() makes it at the first use.
+      mutable std::vector<real> bodyAngles;
+
       std::vector<NodeAnimation*> nodeAnimations;
+      std::vector<Vector3> positions;
+      std::vector<Vector3> movements;
       int frameCount = 0;
       std::string name;
 

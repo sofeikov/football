@@ -56,17 +56,36 @@ Ball::~Ball() {
 
 void Ball::Mirror() {
   momentum.Mirror();
-  for (auto &a : predictions) {
-    a.Mirror();
-  }
-  for (auto &a : ballPosHistory) {
-    a.Mirror();
-  }
+  predictionsMirrored = !predictionsMirrored;
+  ballPosHistoryMirrored = !ballPosHistoryMirrored;
   positionBuffer.Mirror();
+}
+
+void Ball::UpdatePredictions() {
+  if (predictionsMirrored) {
+    for (auto &a : predictions) {
+      a.Mirror();
+    }
+    predictionsMirrored = false;
+  }
+}
+
+void Ball::AddToHistory(Vector3 position) {
+  if (ballPosHistoryMirrored) position.Mirror();
+  ballPosHistory.push_back(position);
+  if (ballPosHistory.size() > ballHistorySize) ballPosHistory.pop_front();
+  ballPosHistorySums.clear();
+}
+
+void Ball::ClearHistory() {
+  ballPosHistory.clear();
+  ballPosHistoryMirrored = false;
+  ballPosHistorySums.clear();
 }
 
 void Ball::GetPredictionArray(std::vector<Vector3> &target) {
   DO_VALIDATION;
+  UpdatePredictions();
   target.resize(ballPredictionSize_ms / 10);
   for (int x = 0; x < ballPredictionSize_ms / 10; x++) {
     DO_VALIDATION;
@@ -108,7 +127,7 @@ void Ball::SetPosition(const Vector3 &target) {
   positionBuffer.Set(target);
   momentum.Set(0);
   SetRotation(0, 0, 0, 1.0);
-  ballPosHistory.clear();
+  ClearHistory();
 }
 
 void Ball::SetMomentum(const Vector3 &target) {
@@ -134,6 +153,7 @@ void Ball::SetRotation(real x, real y, real z, float bias) {
 
 BallSpatialInfo Ball::CalculatePrediction() {
   DO_VALIDATION;
+  UpdatePredictions();
 
   Vector3 newMomentum;
   Quaternion newRotation_ms;
@@ -162,8 +182,11 @@ BallSpatialInfo Ball::CalculatePrediction() {
 
   ballTouchesNet = false;
 
+  constexpr unsigned int numPredictions =
+      ballPredictionSize_ms / 10 + cachedPredictions;
+
   for (unsigned int predictTime_ms = int(timeStep * 1000.0f);
-       predictTime_ms < ballPredictionSize_ms + cachedPredictions * 10;
+       predictTime_ms < numPredictions * 10;
        predictTime_ms += int(timeStep * 1000.0f)) {
     DO_VALIDATION;
     // Originally game was recomputing ball's prediction for 300 steps into the
@@ -171,8 +194,10 @@ BallSpatialInfo Ball::CalculatePrediction() {
     // the ball was not touched etc. we just shift predictions by one.
     if (use_cache) {
       DO_VALIDATION;
-      predictions[predictTime_ms / 10] = predictions[predictTime_ms / 10 + 1];
-      continue;
+      const unsigned int index = predictTime_ms / 10;
+      std::copy(predictions + index + 1, predictions + numPredictions + 1,
+                predictions + index);
+      break;
     }
 
     float frictionFactor = 0.0f;
@@ -555,17 +580,22 @@ BallSpatialInfo Ball::CalculatePrediction() {
 }
 
 Vector3 Ball::GetAveragePosition(unsigned int duration_ms) const {
-  std::list<Vector3>::const_reverse_iterator iter = ballPosHistory.rbegin();
-  unsigned int total = 0;
-  Vector3 averageVec;
-  while (iter != ballPosHistory.rend()) {
-    DO_VALIDATION;
-    averageVec += *iter;
-    total++;
-    if (total * 10 > duration_ms) break;
-    iter++;
+  if (ballPosHistory.empty()) return Predict(0);
+  const size_t total =
+      std::min<size_t>(duration_ms / 10 + 1, ballPosHistory.size());
+  while (ballPosHistorySums.size() < total) {
+    Vector3 sum;
+    if (!ballPosHistorySums.empty()) sum = ballPosHistorySums.back();
+    sum += ballPosHistory[ballPosHistory.size() - 1 - ballPosHistorySums.size()];
+    ballPosHistorySums.push_back(sum);
   }
-  if (total > 0) averageVec /= total; else averageVec = Predict(0);
+  Vector3 averageVec = ballPosHistorySums[total - 1];
+  if (ballPosHistoryMirrored) {
+    averageVec.Mirror();
+    // A sum of 0 is +0.0, not -0.0, also if the elements are mirrored.
+    averageVec += Vector3(0);
+  }
+  averageVec /= total;
   return averageVec;
 }
 
@@ -578,8 +608,7 @@ void Ball::Process() {
   positionBuffer = Predict(10);
   orientationBuffer = orientPrediction;
 
-  ballPosHistory.push_back(positionBuffer);
-  if (ballPosHistory.size() > ballHistorySize) ballPosHistory.pop_front();
+  AddToHistory(positionBuffer);
 }
 
 void Ball::Put() {
@@ -592,12 +621,13 @@ void Ball::ResetSituation(const Vector3 &focusPos) {
   DO_VALIDATION;
   momentum = Vector3(0);
   rotation_ms = QUATERNION_IDENTITY;
+  UpdatePredictions();
   for (unsigned int i = 0; i < ballPredictionSize_ms / 10; i++) {
     DO_VALIDATION;
     predictions[i] = Vector3(focusPos + Vector3(0, 0, 0.11));
   }
   orientPrediction = QUATERNION_IDENTITY;
-  ballPosHistory.clear();
+  ClearHistory();
   positionBuffer = Vector3(focusPos + Vector3(0, 0, 0.11));
   valid_predictions = 0;
   orientationBuffer = QUATERNION_IDENTITY;
@@ -608,6 +638,7 @@ void Ball::ProcessState(EnvState *state) {
   DO_VALIDATION;
   state->process(momentum);
   state->process(rotation_ms);
+  UpdatePredictions();
   for (int x = 0; x < sizeof(predictions) / sizeof(predictions[0]); x++) {
     state->process(predictions[x]);
   }
@@ -616,10 +647,13 @@ void Ball::ProcessState(EnvState *state) {
   int size = ballPosHistory.size();
   state->process(size);
   ballPosHistory.resize(size);
+  ballPosHistorySums.clear();
   for (auto &i : ballPosHistory) {
     DO_VALIDATION;
+    if (ballPosHistoryMirrored) i.Mirror();
     state->process(i);
   }
+  ballPosHistoryMirrored = false;
   state->process(positionBuffer);
   state->process(orientationBuffer);
   state->process(ballTouchesNet);

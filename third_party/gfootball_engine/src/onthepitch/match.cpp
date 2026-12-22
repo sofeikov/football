@@ -31,6 +31,7 @@
 #include "../utils/splitgeometry.hpp"
 #include "AIsupport/AIfunctions.hpp"
 #include "file.h"
+#include "player/humanoid/humanoid_utils.hpp"
 #include "player/playerofficial.hpp"
 #include "proceduralpitch.hpp"
 
@@ -43,7 +44,7 @@ std::shared_ptr<AnimCollection> Match::GetAnimCollection() {
 }
 
 const std::vector<Vector3> &Match::GetAnimPositionCache(Animation *anim) const {
-  return GetContext().animPositionCache.find(anim)->second;
+  return anim->GetPositions();
 }
 
 Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &controllers, bool animations)
@@ -92,13 +93,16 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
         position.coords[2] = 0.0f;
         positions.push_back(position);
       }
-      GetContext().animPositionCache.insert(std::pair < Animation*, std::vector<Vector3> >(someAnim, positions));
+      someAnim->SetPositions(positions);
+      std::vector<Vector3> movements;
+      if (positions.size() > 1) {
+        for (size_t frame = 0; frame < positions.size(); frame++) {
+          movements.push_back(CalculateMovementAtFrame(positions, frame, 1));
+        }
+      }
+      someAnim->SetMovements(movements);
     }
     GetVertexColors(GetContext().colorCoords);
-  } else {
-    for (auto& a : anims->GetAnimations()) {
-      a->DirtyCache();
-    }
   }
   // full body model template
 
@@ -267,6 +271,7 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
 Match::~Match() { DO_VALIDATION; }
 
 void Match::Mirror(bool team_0, bool team_1, bool ball) {
+  if (!team_0 && !team_1 && !ball) return;
   GetTracker()->setDisabled(true);
   if (team_0) {
     teams[0]->Mirror();
@@ -887,13 +892,13 @@ bool Match::Process() {
   teams[first_team]->Process();
   Mirror(true, true, true);
   teams[second_team]->Process();
-  Mirror(first_team == 0, first_team == 1, first_team == 0);
-
-  Mirror(reverse, !reverse, reverse);
+  // One call for two mirror operations: (first_team == 0, first_team == 1,
+  // first_team == 0) and (reverse, !reverse, reverse).
+  Mirror((first_team == 0) != reverse, (first_team == 1) != !reverse,
+         (first_team == 0) != reverse);
   officials->Process();
-  Mirror(reverse, !reverse, reverse);
-
-  Mirror(first_team == 1, first_team == 0, first_team == 1);
+  Mirror((first_team == 1) != reverse, (first_team == 0) != !reverse,
+         (first_team == 1) != reverse);
   teams[first_team]->UpdatePossessionStats();
   Mirror(true, true, true);
   teams[second_team]->UpdatePossessionStats();

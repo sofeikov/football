@@ -32,6 +32,14 @@ namespace blunted {
 
   typedef Vector3 Vector;
 
+  // A rotation for more than one GetRotated2D() with the same angle.
+  struct Rotation2D {
+    explicit Rotation2D(const radian angle)
+        : cosine(std::cos(angle)), sine(std::sin(angle)) {}
+    const real cosine;
+    const real sine;
+  };
+
   class Vector3 {
 
     public:
@@ -102,6 +110,7 @@ namespace blunted {
       void Rotate(const Quaternion &quat);
       void Rotate2D(const radian angle);
       Vector3 GetRotated2D(const radian angle) const;
+      Vector3 GetRotated2D(const Rotation2D &rotation) const;
       Vector3 Get2D() const;
       bool Compare(const Vector3 &test) const;
       Vector3 GetAbsolute() const;
@@ -256,6 +265,63 @@ namespace blunted {
     } else return coords[0] < vector.coords[0];
   }
 
+  inline Vector3::Vector3() : coords{0, 0, 0} {}
+
+  inline Vector3::Vector3(real xyz) : coords{xyz, xyz, xyz} {}
+
+  inline Vector3::Vector3(real x, real y, real z) : coords{x, y, z} {}
+
+  inline void Vector3::Set(real xyz) { Set(xyz, xyz, xyz); }
+
+  inline void Vector3::Set(real x, real y, real z) {
+    coords[0] = x;
+    coords[1] = y;
+    coords[2] = z;
+  }
+
+  inline void Vector3::Set(const Vector3 &vec) {
+    Set(vec.coords[0], vec.coords[1], vec.coords[2]);
+  }
+
+  inline Vector3 Vector3::GetCrossProduct(const Vector3 &fac) const {
+    return Vector3(coords[1] * fac.coords[2] - coords[2] * fac.coords[1],
+                   coords[2] * fac.coords[0] - coords[0] * fac.coords[2],
+                   coords[0] * fac.coords[1] - coords[1] * fac.coords[0]);
+  }
+
+  inline real Vector3::GetDotProduct(const Vector3 &fac) const {
+    return (coords[0] * fac.coords[0] + coords[1] * fac.coords[1] + coords[2] * fac.coords[2]);
+  }
+
+  inline void Vector3::Normalize(const Vector3 &ifNull) {
+    if (fabs(this->coords[0]) < 0.000001f &&
+        fabs(this->coords[1]) < 0.000001f &&
+        fabs(this->coords[2]) < 0.000001f) {
+      Set(ifNull);
+    } else {
+      Normalize();
+    }
+  }
+
+  inline void Vector3::Normalize() {
+    real f = 1.0f / std::sqrt(GetDotProduct(*this));
+    coords[0] *= f;
+    coords[1] *= f;
+    coords[2] *= f;
+  }
+
+  inline Vector3 Vector3::GetNormalized(const Vector3 &ifNull) const {
+    Vector3 tmp(*this);
+    tmp.Normalize(ifNull);
+    return tmp;
+  }
+
+  inline Vector3 Vector3::GetNormalized() const {
+    Vector3 tmp(*this);
+    tmp.Normalize();
+    return tmp;
+  }
+
   inline
   real Vector3::GetLength() const {
     float length = sqrt(std::pow(coords[0], 2) + std::pow(coords[1], 2) +
@@ -313,21 +379,19 @@ namespace blunted {
 
   inline
   void Vector3::Rotate2D(const radian angle) { DO_VALIDATION;
-    real x = (coords[0] * std::cos(angle)) - (coords[1] * std::sin(angle));
-    real y = (coords[1] * std::cos(angle)) + (coords[0] * std::sin(angle));
-    coords[0] = x;
-    coords[1] = y;
+    *this = GetRotated2D(angle);
   }
 
   inline
   Vector3 Vector3::GetRotated2D(const radian angle) const {
-    Vector3 result;
-    real x = (coords[0] * std::cos(angle)) - (coords[1] * std::sin(angle));
-    real y = (coords[1] * std::cos(angle)) + (coords[0] * std::sin(angle));
-    result.coords[0] = x;
-    result.coords[1] = y;
-    result.coords[2] = coords[2];
-    return result;
+    return GetRotated2D(Rotation2D(angle));
+  }
+
+  inline
+  Vector3 Vector3::GetRotated2D(const Rotation2D &rotation) const {
+    return Vector3(coords[0] * rotation.cosine - coords[1] * rotation.sine,
+                   coords[1] * rotation.cosine + coords[0] * rotation.sine,
+                   coords[2]);
   }
 
   inline

@@ -313,6 +313,24 @@ struct PlayerImage {
   }
 };
 
+// The distance to a target that a player can reach after each time step. It
+// depends only on the maximum velocity of the player.
+struct PlayerReach {
+  static constexpr unsigned int timeStep_ms = 10;
+  // Time until the player has its maximum velocity towards the target.
+  static constexpr unsigned int changeTime_ms = 700;
+  static constexpr int steps = changeTime_ms / timeStep_ms;
+
+  void Update(float newMaxVelocity);
+
+  float maxVelocity = -1;
+  float adaptedMaxVelocity;
+  float radiusUsual[steps];
+  float radiusUsualSquared[steps];
+  float radiusOptimistic[steps];
+  float radiusOptimisticSquared[steps];
+};
+
 struct PlayerImagePosition {
   PlayerImagePosition(const Vector3& position, const Vector3& movement, e_PlayerRole player_role) : position(position), movement(movement), player_role(player_role) { DO_VALIDATION;}
   Vector3 position;
