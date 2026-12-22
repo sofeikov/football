@@ -287,6 +287,8 @@ class GameContext {
   std::shared_ptr<const SkinTemplate> skinTemplate;
   std::shared_ptr<blunted::Animation> baseAnim;
   std::shared_ptr<blunted::Animation> straightAnim;
+  // Images of the user interface, for Gui2Image::LoadImage().
+  std::map<std::string, std::shared_ptr<SDL_Surface>> images;
   int step = 0;
   int tracker_disabled = 1;
   long tracker_pos = 0;

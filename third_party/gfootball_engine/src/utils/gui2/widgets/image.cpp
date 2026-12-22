@@ -73,7 +73,12 @@ Gui2Image::~Gui2Image() { DO_VALIDATION; }
 
 void Gui2Image::LoadImage(const std::string &filename) {
   DO_VALIDATION;
-  SDL_Surface *imageSurfTmp = IMG_LoadBmp(filename);
+  // Each match loads the same images again. Keep one copy of each image.
+  std::shared_ptr<SDL_Surface> &cached = GetContext().images[filename];
+  if (!cached) {
+    cached.reset(IMG_LoadBmp(filename), SDL_FreeSurface);
+  }
+  SDL_Surface *imageSurfTmp = SDL_DuplicateSurface(cached.get());
   imageSource = windowManager->CreateImage2D(name + "source", imageSurfTmp->w,
                                              imageSurfTmp->h, false);
 
