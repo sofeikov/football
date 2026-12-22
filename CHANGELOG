@@ -105,6 +105,12 @@ v2.10.3. The major version changes because the Python API changed.
   earlier version after such a set piece.
 - get_info() of the engine module reads the data of its own game when there
   is more than one environment in a process.
+- The action "switch" of an agent that has no player does not stop the
+  process. This occurred with two or more agents on a team.
+- An agent gets a player if the closest player belongs to an agent that uses
+  the action "builtin_ai". Before, the agent stayed without a player until a
+  different player was the closest. A match in which this occurred is
+  different now.
 - The engine is compiled with link-time optimization (GFOOTBALL_LTO=OFF turns
   it off).
 - New functions of the engine module: PlayerInfoVec.to_arrays() and

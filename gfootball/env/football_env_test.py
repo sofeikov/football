@@ -811,6 +811,57 @@ class FootballEnvTest(parameterized.TestCase):
     self.assertEqual(env._env.observation()['score'][0], 0)
     env.close()
 
+  def test_second_agent_gets_a_free_player(self):
+    """An agent gets a player if the closest one has the built-in AI.
+
+    The engine gave no player to the second agent, and the action "switch"
+    then stopped the process.
+    """
+    env = football_env.FootballEnv(config.Config({
+        'level': '11_vs_11_stochastic',
+        'players': ['agent:left_players=2'],
+        'action_set': 'full',
+    }))
+    env.reset(seed=8)
+    for _ in range(150):
+      observation, _, done, _, _ = env.step([
+          football_action_set.action_builtin_ai,
+          football_action_set.action_switch])
+      self.assertFalse(done)
+      active = [int(o['active']) for o in observation]
+      self.assertNotIn(-1, active)
+      self.assertNotEqual(active[0], active[1])
+    env.close()
+
+  def test_switch_after_red_card(self):
+    """There are more agents than players after a red card."""
+    env = football_env.FootballEnv(config.Config({
+        'level': '11_vs_11_stochastic',
+        'players': ['agent:left_players=11,right_players=11'],
+        'action_set': 'full',
+    }))
+    actions = (football_action_set.action_sliding,
+               football_action_set.action_right,
+               football_action_set.action_left,
+               football_action_set.action_switch)
+    generator = random.Random(13)
+    env.reset(seed=13)
+    for _ in range(1000):
+      observation, _, _, _, _ = env.step(
+          [generator.choice(actions) for _ in range(22)])
+      players = int(observation[0]['left_team_active'].sum() +
+                    observation[0]['right_team_active'].sum())
+      if players < 22:
+        break
+    else:
+      self.skipTest('no red card in this build')
+    for _ in range(50):
+      observation, _, _, _, _ = env.step(
+          [football_action_set.action_switch] * 22)
+    active = [int(o['active']) for o in observation]
+    self.assertEqual(active.count(-1), 22 - players)
+    env.close()
+
   def test_restore_after_done(self):
     cfg = config.Config({
         'level': 'academy_empty_goal_close',
