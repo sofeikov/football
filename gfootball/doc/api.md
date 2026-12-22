@@ -25,6 +25,9 @@ Google Research Football environment follows the Gymnasium (formerly OpenAI Gym)
   Both render modes need a display, because the engine renders with OpenGL.
   Only one environment in a process can render.
   Note - rendering slows down `step` method significantly.
+  Note - with the same seed and actions, a match can be different after a stop
+  (goal, foul, corner...) if rendering was on at the last `reset`: the engine
+  then simulates the time of the stop. Without rendering it skips most of it.
 * `disable_render()` - disables rendering previously enabled with `render` call.
 * `close()` - releases environment object.
 

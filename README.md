@@ -507,7 +507,9 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   | `11_vs_11_stochastic`, `raw`, 22 controlled players | 187 | 913 |
   | `academy_empty_goal_close`, `extracted`, stacked | 906 | 4168 |
 
-  The observations and rewards did not change. If you change the engine for
+  Without rendering, the observations and rewards did not change. With
+  rendering, they can change after some set pieces, because the speed work
+  corrected an old player position there. If you change the engine for
   more speed, compare them with those of the version before the change: the
   order of floating-point operations can change the course of a match.
 - **Debug symbols.** The engine is compiled without debug symbols. To compile

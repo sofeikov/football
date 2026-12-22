@@ -97,8 +97,14 @@ v2.10.3. The major version changes because the Python API changed.
 - The default of other_config_options in create_environment() is None (it
   was a dict that all calls shared).
 - The environment is 4 to 5 times faster, and a reset is 3 to 6 times faster
-  (see "Speed" in README.md). The observations, the rewards and the rendered
-  frames are the same. Each environment uses approximately 7 MB more memory.
+  (see "Speed" in README.md). Without rendering, the observations and the
+  rewards are the same. Each environment uses approximately 7 MB more memory.
+- With rendering, the engine used an old position of a player after some set
+  pieces, for example for the ball in the hands at a throw-in. This is
+  corrected. Thus a rendered match can be different from the same match in an
+  earlier version after such a set piece.
+- get_info() of the engine module reads the data of its own game when there
+  is more than one environment in a process.
 - The engine is compiled with link-time optimization (GFOOTBALL_LTO=OFF turns
   it off).
 - New functions of the engine module: PlayerInfoVec.to_arrays() and

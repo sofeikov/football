@@ -195,7 +195,8 @@ approximately 8 % faster and does not change the results.
 
 With the Ninja generator, the build limits the number of compile jobs by the
 available memory (about 0.5 GB for each job). To set a smaller number of
-jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`.
+jobs, set the environment variable `CMAKE_BUILD_PARALLEL_LEVEL`. With GCC,
+the limits also apply to the jobs of the link-time optimization.
 
 For work on the C++ source, a direct CMake build compiles only the files that
 changed. It needs pybind11 in the active Python environment
