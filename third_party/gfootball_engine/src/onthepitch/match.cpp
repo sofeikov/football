@@ -950,7 +950,6 @@ bool Match::Process() {
       DO_VALIDATION;
       matchData->SetGoalCount(teams[team]->GetID(),
                               matchData->GetGoalCount(team) + 1);
-      scoreboard->SetGoalCount(team, matchData->GetGoalCount(team));
       goalScored = true;
       lastGoalTeam = teams[team];
       teams[team]->GetController()->UpdateTactics();
@@ -1113,6 +1112,11 @@ void Match::Put() {
   if (seconds < 10) timeStr += "0";
   timeStr += int_to_str(seconds);
   scoreboard->SetTimeStr(timeStr);
+  // Not only at a goal: set_state() can change the score, and a goal without
+  // rendering does not change the captions.
+  for (int team = 0; team < 2; team++) {
+    scoreboard->SetGoalCount(team, matchData->GetGoalCount(team));
+  }
   if (messageCaptionRemoveTime_ms <= actualTime_ms) messageCaption->Hide();
   radar->Put();
   UpdateGoalNetting(GetBall()->BallTouchesNet());

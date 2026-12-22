@@ -105,6 +105,18 @@ v2.10.3. The major version changes because the Python API changed.
   earlier version after such a set piece.
 - get_info() of the engine module reads the data of its own game when there
   is more than one environment in a process.
+- The steps after set_state() are equal to the steps after get_state(). Before,
+  they were sometimes different if reverse_team_processing was true, or if
+  the environment that loaded the state had a different value of
+  reverse_team_processing or a different formation (for example the other
+  team kicks off). If the goalkeeper was sent off in the state, step() could
+  run without an end. A state from an earlier version is not valid. The state
+  does not contain the values of the players "bot" and "sb3_ppo" (see
+  api.md).
+- A team in which the goalkeeper is not the first player does not stop the
+  engine in an infinite loop.
+- After set_state() and the next step, a rendered image shows the score of the
+  state, and it does not show the players that were sent off.
 - The action "switch" of an agent that has no player does not stop the
   process. This occurred with two or more agents on a team.
 - An agent gets a player if the closest player belongs to an agent that uses

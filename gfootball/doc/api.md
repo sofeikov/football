@@ -51,6 +51,9 @@ On top of the standard API, we provide a number of additional methods:
   different. It does not find all differences: some scenarios differ only in
   the positions of the players (for example `academy_run_to_score` and
   `academy_run_to_score_with_keeper`), and `set_state` accepts such a state.
+  The state does not contain the values that a `bot` or `sb3_ppo` player keeps
+  between two steps (for example the last action). With such a player, the
+  steps after `set_state` can be different from the original steps.
   Load only states from a source that you trust: a state contains data in the
   `pickle` format, which can run code.
 * `write_dump(name)` - writes a dump of the current scenario to the disk. Dump
@@ -69,9 +72,9 @@ of episodes in a new environment and in a used environment.
 The order in which the engine processes the two teams
 (`reverse_team_processing`) is derived from the engine seed of the first
 episode after `reset(seed=N)`, and stays until the next call with a seed. A
-value in the config has priority. Note for `get_state` / `set_state`: load a
-state only into an environment with the same `reverse_team_processing` value.
-After a `reset(seed=M)` with another seed, the value can be different.
+value in the config has priority. `get_state` puts the order into the state,
+and `set_state` restores it until the next `reset`. Thus an environment with
+the other order can load the state.
 
 - If no call of `reset` had a seed, the engine seed of each episode comes from
   the `random` module of Python, as in the versions before 3.0.0.

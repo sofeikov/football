@@ -45,6 +45,8 @@ class TeamData {
 
     FormationEntry GetFormationEntry(int num) const;
     void SetFormationEntry(int num, FormationEntry entry);
+    // The other members do not change after the constructor.
+    void ProcessState(EnvState* state);
 
     // vector index# is entry in formation[index#]
     int GetPlayerNum() const { return playerData.size(); }

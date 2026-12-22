@@ -37,6 +37,8 @@ void MatchData::AddPossessionTime(int teamID, unsigned long time) {
 
 void MatchData::ProcessState(EnvState* state, int first_team) {
   DO_VALIDATION;
+  teamData[first_team].ProcessState(state);
+  teamData[1 - first_team].ProcessState(state);
   state->process(goalCount[first_team]);
   state->process(goalCount[1 - first_team]);
   if (first_team == 1) {

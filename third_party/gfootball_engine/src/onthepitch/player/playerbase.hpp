@@ -112,7 +112,11 @@ class PlayerBase {
     Match *match;
 
     const PlayerData* const playerData;
-    const int stable_id = 0;
+    // Number of the player in the order of processing: players of the first
+    // team, players of the second team, officials. It selects the time step in
+    // which Player::Process() calculates the tactical situation, thus it is
+    // part of the state: reverse_team_processing changes the first team.
+    int stable_id = 0;
 
     std::unique_ptr<HumanoidBase> humanoid;
     std::unique_ptr<IController> controller;

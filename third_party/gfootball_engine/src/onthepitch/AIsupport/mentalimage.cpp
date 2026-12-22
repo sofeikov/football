@@ -86,6 +86,12 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
   for (auto& p : players) {
     p.ProcessState(state);
   }
+  // The state has the predictions in the direction that this flag gives if
+  // reverse_team_processing is true, thus the flag is necessary to load them.
+  // It is different for the two orders of the teams.
+  state->setValidate(false);
+  state->process(ballPredictions_mirrored);
+  state->setValidate(true);
   size = ballPredictions.size();
   state->process(size);
   ballPredictions.resize(size);
