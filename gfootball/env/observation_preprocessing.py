@@ -48,6 +48,9 @@ def mark_points(frame: np.ndarray,
     frame: 2-d matrix representing one SMM channel ([y, x])
     points: a list of (x, y) coordinates to be marked
   """
+  # Calculations with Python numbers are faster than with NumPy scalars.
+  if isinstance(points, np.ndarray):
+    points = points.tolist()
   for p in range(len(points) // 2):
     x = int((points[p * 2] - MINIMAP_NORM_X_MIN) /
             (MINIMAP_NORM_X_MAX - MINIMAP_NORM_X_MIN) * frame.shape[1])
