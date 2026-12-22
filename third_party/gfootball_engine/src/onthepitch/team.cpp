@@ -287,6 +287,27 @@ void Team::ResetSituation(const Vector3 &focusPos) {
   GetController()->Reset();
 }
 
+Player *Team::GetClosestFreePlayer(const Vector3 &position, Player *except) {
+  DO_VALIDATION;
+  float closestDistance = 10000;
+  Player *closestPlayer = nullptr;
+  for (auto p : players) {
+    DO_VALIDATION;
+    // A player with a disabled controller (action "builtin_ai") is not free.
+    if (p->IsActive() && p != except && !p->ExternalController() &&
+        p->GetFormationEntry().controllable) {
+      DO_VALIDATION;
+      float distance = (p->GetPosition() - position).GetLength();
+      if (distance < closestDistance) {
+        DO_VALIDATION;
+        closestDistance = distance;
+        closestPlayer = p;
+      }
+    }
+  }
+  return closestPlayer;
+}
+
 void Team::HumanGamersSelectAnyone() {
   DO_VALIDATION;
   // make sure all human gamers have a player selected
@@ -300,8 +321,8 @@ void Team::HumanGamersSelectAnyone() {
       DO_VALIDATION;
       if (!humanGamers[i]->GetSelectedPlayer()) {
         DO_VALIDATION;
-        Player *player = AI_GetClosestPlayer(
-            this, match->GetBall()->Predict(0).Get2D(), true, 0, true);
+        Player *player =
+            GetClosestFreePlayer(match->GetBall()->Predict(0).Get2D());
         if (player) {
           DO_VALIDATION;
           humanGamers[i]->SetSelectedPlayer(player);
@@ -332,8 +353,7 @@ void Team::DeselectPlayer(Player *player) {
     Player* selectedPlayer = humanGamers[i]->GetSelectedPlayer();
     if (selectedPlayer == player) {
       DO_VALIDATION;
-      Player *somePlayer =
-          AI_GetClosestPlayer(this, player->GetPosition(), true, player, true);
+      Player *somePlayer = GetClosestFreePlayer(player->GetPosition(), player);
       if (somePlayer) {
         DO_VALIDATION;
         mainSelectedPlayer = somePlayer;
@@ -415,6 +435,9 @@ void Team::Process() {
       DO_VALIDATION;
       // switch button
       Player *selectedPlayer = humanGamers[i]->GetSelectedPlayer();
+      // HumanGamersSelectAnyone() found no free player for this controller, for
+      // example after a red card in a team with a controller for each player.
+      if (!selectedPlayer) continue;
       if (humanGamers[i]->GetHIDevice()->GetButton(e_ButtonFunction_Switch) &&
           !humanGamers[i]->GetHIDevice()->GetPreviousButtonState(
               e_ButtonFunction_Switch) &&

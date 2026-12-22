@@ -111,6 +111,10 @@ class Team {
     void ResetSituation(const Vector3 &focusPos);
 
     void HumanGamersSelectAnyone();
+    // Returns the active, controllable player without a controller that is the
+    // closest to the position, or nullptr if there is no such player.
+    Player *GetClosestFreePlayer(const Vector3 &position,
+                                 Player *except = nullptr);
     void SetOpponent(Team* opponent) { DO_VALIDATION; this->opponent = opponent; }
     Team* Opponent() { DO_VALIDATION; return opponent; }
     void SelectPlayer(Player *player);
