@@ -117,6 +117,10 @@ class EngineBindingTest(unittest.TestCase):
       # A copy of an image with a different type would lose the marks.
       libgame.mark_points(image[:, :, 1].astype(np.float32), points, 255, -1.0,
                           1.0, -0.5, 0.5)
+    for value in (np.nan, np.inf):
+      with self.assertRaises(ValueError):
+        libgame.mark_points(image[:, :, 1], np.array([value, 0.0]), 255, -1.0,
+                            1.0, -0.5, 0.5)
 
   def test_state_functions_need_a_started_game(self):
     env = libgame.GameEnv()

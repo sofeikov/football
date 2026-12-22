@@ -21,6 +21,7 @@
 #include <pybind11/typing.h>
 
 #include <algorithm>
+#include <cmath>
 #include <deque>
 #include <string>
 #include <vector>
@@ -108,6 +109,9 @@ void MarkPoints(py::array_t<uint8_t> frame,
   const py::ssize_t height = pixels.shape(0);
   const py::ssize_t width = pixels.shape(1);
   for (py::ssize_t i = 0; i + 1 < coordinates.shape(0); i += 2) {
+    if (!std::isfinite(coordinates(i)) || !std::isfinite(coordinates(i + 1))) {
+      throw py::value_error("the coordinates of a point must be finite");
+    }
     const auto x = static_cast<py::ssize_t>((coordinates(i) - x_min) /
                                             (x_max - x_min) * width);
     const auto y = static_cast<py::ssize_t>((coordinates(i + 1) - y_min) /

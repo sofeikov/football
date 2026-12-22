@@ -24,6 +24,7 @@ import numpy as np
 from absl.testing import absltest
 import gfootball.env as football_env
 from gfootball.env import football_action_set
+from gfootball.env import observation_preprocessing
 from gfootball.env import test_conditions
 from gfootball.env import wrappers
 
@@ -108,6 +109,18 @@ class PeriodicDumpWriterTest(absltest.TestCase):
         dump_frequency=2)
     self._check_dump_settings(env)
     env.close()
+
+
+class MarkPointsTest(absltest.TestCase):
+
+  def test_image_types(self):
+    points = [-1.0, 0.0, 0.5, 0.2]
+    expected = np.zeros((72, 96), dtype=np.uint8)
+    observation_preprocessing.mark_points(expected, points)
+    self.assertEqual(int((expected == 255).sum()), 2)
+    image = np.zeros((72, 96), dtype=np.float32)
+    observation_preprocessing.mark_points(image, points)
+    np.testing.assert_array_equal(image, expected)
 
 
 class ConcatenateChannelsTest(absltest.TestCase):

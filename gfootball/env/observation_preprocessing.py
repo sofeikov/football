@@ -49,6 +49,12 @@ def mark_points(frame: np.ndarray,
     frame: 2-d matrix representing one SMM channel ([y, x])
     points: a list of (x, y) coordinates to be marked
   """
+  if frame.dtype != np.uint8:
+    # The engine function needs uint8.
+    marks = np.zeros(frame.shape, dtype=np.uint8)
+    mark_points(marks, points)
+    frame[marks != 0] = _MARKER_VALUE
+    return
   libgame.mark_points(
       frame, np.asarray(points, dtype=np.float64).reshape(-1), _MARKER_VALUE,
       MINIMAP_NORM_X_MIN, MINIMAP_NORM_X_MAX, MINIMAP_NORM_Y_MIN,
