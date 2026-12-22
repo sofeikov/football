@@ -277,6 +277,19 @@ e_FunctionType StringToFunctionType(e_DefString fun);
         _incoming_retain_state = value;
       } else if (key == "incoming_special_state") { DO_VALIDATION;
         _incoming_special_state = value;
+      } else if (key == "priority") {
+        _priority = atof(value.c_str());
+      } else if (key == "touchframe") {
+        _touchframe = atoi(value.c_str());
+      } else if (key == "animdifficultyfactor") {
+        _animdifficultyfactor = atof(value.c_str());
+      } else if (key == "touch_bodypart") {
+        // The right leg has priority if the value has the two legs.
+        _touch_leg = 0;
+        if (value.find("left_foot") != std::string::npos ||
+            value.find("left_leg") != std::string::npos) _touch_leg = -1;
+        if (value.find("right_foot") != std::string::npos ||
+            value.find("right_leg") != std::string::npos) _touch_leg = 1;
       }
     }
 
@@ -301,6 +314,11 @@ e_FunctionType StringToFunctionType(e_DefString fun);
     inline int quadrant_id() const { return _quadrant_id; }
     inline float specialvar1() const { return _specialvar1; }
     inline float specialvar2() const { return _specialvar2; }
+    inline double priority() const { return _priority; }
+    inline int touchframe() const { return _touchframe; }
+    inline float animdifficultyfactor() const { return _animdifficultyfactor; }
+    // From "touch_bodypart": -1 for the left leg, 1 for the right leg, or 0.
+    inline int touch_leg() const { return _touch_leg; }
     inline bool lastditch() const { return _lastditch; }
     inline bool baseanim() const { return _baseanim; }
     inline const std::string& outgoing_special_state() const { return _outgoing_special_state; }
@@ -320,6 +338,10 @@ e_FunctionType StringToFunctionType(e_DefString fun);
     int _quadrant_id = 0;
     float _specialvar1 = 0;
     float _specialvar2 = 0;
+    double _priority = 0;
+    int _touchframe = 0;
+    float _animdifficultyfactor = 0;
+    int _touch_leg = 0;
     bool _lastditch = false;
     bool _baseanim = false;
     std::string _outgoing_special_state;

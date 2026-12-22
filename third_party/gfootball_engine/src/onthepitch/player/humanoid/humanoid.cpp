@@ -283,7 +283,7 @@ void Humanoid::Process() {
       //animApplyBuffer.offsets.clear();
 
       // decaying difficulty
-      float animDiff = atof(currentAnim.anim->GetVariable("animdifficultyfactor").c_str());
+      float animDiff = currentAnim.anim->GetVariableCache().animdifficultyfactor();
       if (animDiff > decayingDifficultyFactor) decayingDifficultyFactor = animDiff;
 
       // if we just requeued, for example, from movement to ballcontrol, there's no reason we can not immediately requeue to another ballcontrol again (next time). only apply the initial requeue delay on subsequent anims of the same type
@@ -969,10 +969,7 @@ void Humanoid::CalculateGeomOffsets() {
 
         int smoothFrames = 0;
 
-        std::string bodypart = currentAnim.anim->GetVariable("touch_bodypart");
-        int leftOrRightLeg = 0; // -1 == left, 1 == right
-        if (bodypart.find("left_foot") != std::string::npos || bodypart.find("left_leg") != std::string::npos) leftOrRightLeg = -1;
-        if (bodypart.find("right_foot") != std::string::npos || bodypart.find("right_leg") != std::string::npos) leftOrRightLeg = 1;
+        int leftOrRightLeg = currentAnim.anim->GetVariableCache().touch_leg(); // -1 == left, 1 == right
 
         if (leftOrRightLeg != 0) {
           DO_VALIDATION;  // wrong bodypart? don't do anything
@@ -1854,7 +1851,7 @@ signed int Humanoid::GetBestCheatableAnimID(const DataSet &sortedDataSet, bool u
 #endif
     int count = 0;
 
-    int defaultTouchFrame = atoi(anim->GetVariable("touchframe").c_str());
+    int defaultTouchFrame = anim->GetVariableCache().touchframe();
     assert(defaultTouchFrame >= 0 && defaultTouchFrame < frameCount);
 
     // first the middle one down to the first

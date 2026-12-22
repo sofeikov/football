@@ -698,7 +698,7 @@ void HumanoidBase::Process() {
       animApplyBuffer.smoothFactor = (interruptAnim == e_InterruptAnim_Switch) ? 0.6f : 1.0f;
 
       // decaying difficulty
-      float animDiff = atof(currentAnim.anim->GetVariable("animdifficultyfactor").c_str());
+      float animDiff = currentAnim.anim->GetVariableCache().animdifficultyfactor();
       if (animDiff > decayingDifficultyFactor) decayingDifficultyFactor = animDiff;
       // if we just requeued, for example, from movement to ballcontrol, there's no reason we can not immediately requeue to another ballcontrol again (next time). only apply the initial requeue delay on subsequent anims of the same type
       // (so we can have a fast ballcontrol -> ballcontrol requeue, but after that, use the initial delay)
@@ -1678,15 +1678,15 @@ bool HumanoidBase::CompareIdleVariable(int animIndex1, int animIndex2) const {
 }
 
 bool HumanoidBase::ComparePriorityVariable(int animIndex1, int animIndex2) const {
-  return fabs(atof(anims->GetAnim(animIndex1)->GetVariable("priority").c_str())) <
-         fabs(atof(anims->GetAnim(animIndex2)->GetVariable("priority").c_str()));
+  return fabs(anims->GetAnim(animIndex1)->GetVariableCache().priority()) <
+         fabs(anims->GetAnim(animIndex2)->GetVariableCache().priority());
 }
 
 Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMovement, const Vector3 &desiredMovement, bool useDesiredBodyDirection, const Vector3 &desiredBodyDirectionRel, std::vector<Vector3> &positions_ret, radian &rotationOffset_ret) const {
 
   positions_ret.clear();
 
-  int animTouchFrame = atoi(anim->GetVariable("touchframe").c_str());
+  int animTouchFrame = anim->GetVariableCache().touchframe();
   bool touch = (animTouchFrame > 0);
 
   float stat_agility = player->GetStat(physical_agility);
@@ -1750,7 +1750,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
 
   bool isBaseAnim = anim->GetVariableCache().baseanim();
 
-  float difficultyFactor = atof(anim->GetVariable("animdifficultyfactor").c_str());
+  float difficultyFactor = anim->GetVariableCache().animdifficultyfactor();
   float difficultyPenaltyFactor = std::pow(
       clamp((difficultyFactor - 0.0f) *
                 (1.0f - (stat_agility * 0.2f + stat_acceleration * 0.2f)) *
