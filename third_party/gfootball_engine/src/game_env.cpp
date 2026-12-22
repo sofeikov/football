@@ -122,6 +122,7 @@ void GameEnv::start_game() {
 }
 
 SharedInfo GameEnv::get_info() {
+  SetGame(this);
   GetTracker()->setDisabled(true);
   SharedInfo info;
   GetGameTask()->GetMatch()->GetState(&info);
