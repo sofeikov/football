@@ -96,6 +96,13 @@ v2.10.3. The major version changes because the Python API changed.
   root directory.
 - The default of other_config_options in create_environment() is None (it
   was a dict that all calls shared).
+- The environment is 4 to 5 times faster, and a reset is 3 to 6 times faster
+  (see "Speed" in README.md). The observations, the rewards and the rendered
+  frames are the same. Each environment uses approximately 7 MB more memory.
+- The engine is compiled with link-time optimization (GFOOTBALL_LTO=OFF turns
+  it off).
+- New functions of the engine module: PlayerInfoVec.to_arrays() and
+  mark_points().
 - Port the multi-agent example (examples/run_multiagent_rllib.py) to the
   current Ray RLlib API (Ray 2.61). Ray RLlib is not a dependency of the
   package; README.md gives the install commands.

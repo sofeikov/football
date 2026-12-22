@@ -495,6 +495,21 @@ Each test file is also a script: `python3 gfootball/env/wrappers_test.py`.
   the mounted source. For other commands, add `-e PYTHONPATH=/gfootball`.
   The engine comes from the image. Build the image again after a change of
   the engine or of the dependencies.
+- **Speed.** [demo/benchmark.py](demo/benchmark.py) measures the environment
+  steps per second, the time of the Python part of a step and the time of a
+  reset. The steps per second of version 3.0.0 on one CPU core (Intel
+  i7-13850HX, Docker, random actions), before and after the speed work:
+
+  | Scenario, observation | Before | After |
+  |---|---|---|
+  | `11_vs_11_stochastic`, `raw` | 272 | 1297 |
+  | `11_vs_11_stochastic`, `extracted`, stacked | 263 | 1247 |
+  | `11_vs_11_stochastic`, `raw`, 22 controlled players | 187 | 913 |
+  | `academy_empty_goal_close`, `extracted`, stacked | 906 | 4168 |
+
+  The observations and rewards did not change. If you change the engine for
+  more speed, compare them with those of the version before the change: the
+  order of floating-point operations can change the course of a match.
 - **Debug symbols.** The engine is compiled without debug symbols. To compile
   it with them, use `docker build --build-arg GFOOTBALL_DEBUG_SYMBOLS=ON .`
   for an image, or
