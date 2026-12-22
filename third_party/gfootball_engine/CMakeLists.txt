@@ -98,20 +98,6 @@ endif(UNIX)
 set(CMAKE_CXX_VISIBILITY_PRESET hidden)
 set(CMAKE_VISIBILITY_INLINES_HIDDEN ON)
 
-# Link-time optimization makes the simulation approximately 8 % faster. A
-# change of one source file then needs a longer link step: turn it off for
-# work on the engine.
-option(GFOOTBALL_LTO "Compile the engine with link-time optimization" ON)
-if(GFOOTBALL_LTO)
-  include(CheckIPOSupported)
-  check_ipo_supported(RESULT GFOOTBALL_LTO_SUPPORTED OUTPUT GFOOTBALL_LTO_ERROR LANGUAGES CXX)
-  if(GFOOTBALL_LTO_SUPPORTED)
-    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
-  else()
-    message(STATUS "Link-time optimization is not available: ${GFOOTBALL_LTO_ERROR}")
-  endif()
-endif()
-
 # With the Ninja generator, limit the number of compile jobs by the available
 # memory (about 0.5 GB for each job). Too many jobs can use all the memory of
 # a small machine. CMake reads the memory of the machine: it does not see the
@@ -128,6 +114,30 @@ endif()
 message(STATUS "Compile jobs (Ninja): ${GFOOTBALL_COMPILE_JOBS}")
 set_property(GLOBAL PROPERTY JOB_POOLS gfootball_compile=${GFOOTBALL_COMPILE_JOBS})
 set(CMAKE_JOB_POOL_COMPILE gfootball_compile)
+
+# Link-time optimization makes the simulation approximately 8 % faster. A
+# change of one source file then needs a longer link step: turn it off for
+# work on the engine.
+option(GFOOTBALL_LTO "Compile the engine with link-time optimization" ON)
+if(GFOOTBALL_LTO)
+  include(CheckIPOSupported)
+  check_ipo_supported(RESULT GFOOTBALL_LTO_SUPPORTED OUTPUT GFOOTBALL_LTO_ERROR LANGUAGES CXX)
+  if(GFOOTBALL_LTO_SUPPORTED)
+    set(CMAKE_INTERPROCEDURAL_OPTIMIZATION ON)
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+      # CMake uses -flto=auto: the link step starts one job for each CPU. Use
+      # the limit from above, or that of the user.
+      set(GFOOTBALL_LINK_JOBS ${GFOOTBALL_COMPILE_JOBS})
+      if("$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" MATCHES "^[1-9][0-9]*$" AND
+         "$ENV{CMAKE_BUILD_PARALLEL_LEVEL}" LESS GFOOTBALL_LINK_JOBS)
+        set(GFOOTBALL_LINK_JOBS $ENV{CMAKE_BUILD_PARALLEL_LEVEL})
+      endif()
+      set(CMAKE_CXX_COMPILE_OPTIONS_IPO -flto=${GFOOTBALL_LINK_JOBS} -fno-fat-lto-objects)
+    endif()
+  else()
+    message(STATUS "Link-time optimization is not available: ${GFOOTBALL_LTO_ERROR}")
+  endif()
+endif()
 
 # Find required libraries
 FIND_PACKAGE(OpenGL REQUIRED)
