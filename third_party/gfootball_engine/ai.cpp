@@ -20,6 +20,7 @@
 #include <pybind11/stl_bind.h>
 #include <pybind11/typing.h>
 
+#include <algorithm>
 #include <deque>
 #include <string>
 #include <vector>
@@ -96,6 +97,26 @@ py::dict PlayersToArrays(const std::vector<PlayerInfo>& players) {
   return result;
 }
 
+// Sets the pixels of a one-channel image that are at the given points
+// [x0, y0, x1, y1, ...]. The limits are the coordinates of the image borders.
+void MarkPoints(py::array_t<uint8_t> frame,
+                const py::array_t<double, py::array::c_style>& points,
+                uint8_t value, double x_min, double x_max, double y_min,
+                double y_max) {
+  auto pixels = frame.mutable_unchecked<2>();
+  const auto coordinates = points.unchecked<1>();
+  const py::ssize_t height = pixels.shape(0);
+  const py::ssize_t width = pixels.shape(1);
+  for (py::ssize_t i = 0; i + 1 < coordinates.shape(0); i += 2) {
+    const auto x = static_cast<py::ssize_t>((coordinates(i) - x_min) /
+                                            (x_max - x_min) * width);
+    const auto y = static_cast<py::ssize_t>((coordinates(i + 1) - y_min) /
+                                            (y_max - y_min) * height);
+    pixels(std::clamp<py::ssize_t>(y, 0, height - 1),
+           std::clamp<py::ssize_t>(x, 0, width - 1)) = value;
+  }
+}
+
 // Binds a list of objects. Python gets a reference to an element, not a copy,
 // thus no function of the list may remove or move an element: py::bind_vector
 // is not used, because it has such functions (clear, pop, insert, and append
@@ -124,6 +145,11 @@ py::class_<List> BindObjectList(py::module_& m, const char* name) {
 }  // namespace
 
 PYBIND11_MODULE(_gameplayfootball, m) {
+  // noconvert: a converted copy of the frame would lose the result.
+  m.def("mark_points", &MarkPoints, py::arg("frame").noconvert(),
+        py::arg("points"), py::arg("value"), py::arg("x_min"),
+        py::arg("x_max"), py::arg("y_min"), py::arg("y_max"));
+
   // The enumerations are Python enum.IntEnum classes. They must be registered
   // before the classes that have members of these types.
   py::native_enum<GameState>(m, "GameState", "enum.IntEnum")

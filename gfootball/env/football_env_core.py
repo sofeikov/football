@@ -51,13 +51,8 @@ def copy_value(value: Any) -> Any:
   return value
 
 
-def copy_observation(observation: dict[str, Any],
-                     with_frame: bool = True) -> dict[str, Any]:
-  return {
-      key: copy_value(value)
-      for key, value in observation.items()
-      if with_frame or key != 'frame'
-  }
+def copy_observation(observation: dict[str, Any]) -> dict[str, Any]:
+  return {key: copy_value(value) for key, value in observation.items()}
 
 
 class EnvState:
@@ -268,9 +263,9 @@ class FootballEnvCore:
     if extra_data:
       debug.update(extra_data)
     self._cumulative_reward += reward
-    # The trace needs the frame only for a video.
-    single_observation = copy_observation(
-        self._observation, with_frame=self._config['write_video'])
+    # The arrays do not change after _retrieve_observation() made them, thus
+    # the trace can use the same arrays.
+    single_observation = dict(self._observation)
     trace = {
         'debug': debug,
         'observation': single_observation,

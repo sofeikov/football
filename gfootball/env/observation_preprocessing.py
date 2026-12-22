@@ -19,6 +19,7 @@
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+import gfootball_engine as libgame
 import numpy as np
 
 
@@ -48,17 +49,10 @@ def mark_points(frame: np.ndarray,
     frame: 2-d matrix representing one SMM channel ([y, x])
     points: a list of (x, y) coordinates to be marked
   """
-  # Calculations with Python numbers are faster than with NumPy scalars.
-  if isinstance(points, np.ndarray):
-    points = points.tolist()
-  for p in range(len(points) // 2):
-    x = int((points[p * 2] - MINIMAP_NORM_X_MIN) /
-            (MINIMAP_NORM_X_MAX - MINIMAP_NORM_X_MIN) * frame.shape[1])
-    y = int((points[p * 2 + 1] - MINIMAP_NORM_Y_MIN) /
-            (MINIMAP_NORM_Y_MAX - MINIMAP_NORM_Y_MIN) * frame.shape[0])
-    x = max(0, min(frame.shape[1] - 1, x))
-    y = max(0, min(frame.shape[0] - 1, y))
-    frame[y, x] = _MARKER_VALUE
+  libgame.mark_points(
+      frame, np.asarray(points, dtype=np.float64).reshape(-1), _MARKER_VALUE,
+      MINIMAP_NORM_X_MIN, MINIMAP_NORM_X_MAX, MINIMAP_NORM_Y_MIN,
+      MINIMAP_NORM_Y_MAX)
 
 
 def generate_smm(
@@ -87,8 +81,8 @@ def generate_smm(
       if layer == 'active':
         if o[layer] == -1:
           continue
-        mark_points(frame[o_i, :, :, index],
-                    np.array(o['left_team'][o[layer]]).reshape(-1))
+        points = o['left_team'][o[layer]]
       else:
-        mark_points(frame[o_i, :, :, index], np.array(o[layer]).reshape(-1))
+        points = o[layer]
+      mark_points(frame[o_i, :, :, index], points)
   return frame
