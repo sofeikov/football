@@ -302,18 +302,11 @@ class FootballEnvCore:
     result: dict[str, Any] = {}
     if self._env.game_config.render:
       frame = self._env.get_frame()
-      frame = np.frombuffer(frame, dtype=np.uint8)
-      frame = np.reshape(frame, [
-          self._config['render_resolution_x'],
-          self._config['render_resolution_y'], 3
-      ])
-      frame = np.reshape(
-          np.concatenate([frame[:, :, 0], frame[:, :, 1], frame[:, :, 2]]), [
-              3, self._config['render_resolution_y'],
-              self._config['render_resolution_x']
-          ])
-      frame = np.transpose(frame, [1, 2, 0])
-      frame = np.flip(frame, 0)
+      frame = np.frombuffer(frame, dtype=np.uint8).reshape(
+          self._config['render_resolution_y'],
+          self._config['render_resolution_x'], 3)
+      # The first row of the engine is the lowest row of the image.
+      frame = np.flip(frame, 0).copy()
       result['frame'] = frame
     result['ball'] = np.array(
         [info.ball_position[0], info.ball_position[1], info.ball_position[2]])
