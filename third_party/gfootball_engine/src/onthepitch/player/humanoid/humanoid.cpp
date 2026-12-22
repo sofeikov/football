@@ -1067,7 +1067,7 @@ void Humanoid::SelectRetainAnim() {
   assert(dataSet.size() != 0);
 
   GetContext().tracker_disabled++;
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareMovementSimilarity, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetMovementRating(anim); });
   GetContext().tracker_disabled--;
 
   startAngle = FixAngle((Vector3(0) - startPos).GetAngle2D());//0.5 * pi; (facing right)
@@ -1456,45 +1456,45 @@ bool Humanoid::SelectAnim(const PlayerCommand &command,
   }
 
   GetContext().tracker_disabled++;
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::ComparePriorityVariable, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetPriorityRating(anim); });
 
   int desiredIdleLevel = 0;
   if (!match->IsInPlay()) desiredIdleLevel = 2;
   if (match->IsInSetPiece()) desiredIdleLevel = 1;
   else if ((match->GetBall()->Predict(200) - spatialState.position).GetLength() > 16.0f) desiredIdleLevel = 1;
   SetIdlePredicate(desiredIdleLevel);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIdleVariable, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetIdleRating(anim); });
 
   SetFootSimilarityPredicate(spatialState.foot);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareFootSimilarity, this, spatialState.foot, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetFootRating(anim); });
 
   if (command.desiredFunctionType != e_FunctionType_BallControl) {
     DO_VALIDATION;
     SetIncomingBodyDirectionSimilarityPredicate(spatialState.relBodyDirectionVec);
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingBodyDirectionSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetIncomingBodyDirectionRating(anim); });
   }
 
   // moved down
   SetIncomingVelocitySimilarityPredicate(spatialState.enumVelocity);
-  std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareIncomingVelocitySimilarity, this, _1, _2));
+  SortByRating(dataSet, [this](int anim) { return GetIncomingVelocityRating(anim); });
 
   // OLD METHOD
   if (command.useDesiredTripDirection) {
     DO_VALIDATION;
     Vector3 relDesiredTripDirection = command.desiredTripDirection.GetRotated2D(-spatialState.angle);
     SetTripDirectionSimilarityPredicate(relDesiredTripDirection);
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareTripDirectionSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetTripDirectionRating(anim); });
   }
 
   // OLD METHOD
   if (command.desiredFunctionType != e_FunctionType_Movement) {
     DO_VALIDATION;
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareBaseanimSimilarity, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetBaseanimRating(anim); });
   }
 
   if (command.desiredFunctionType == e_FunctionType_Deflect) {
     DO_VALIDATION;
-    std::stable_sort(dataSet.begin(), dataSet.end(), std::bind(&Humanoid::CompareCatchOrDeflect, this, _1, _2));
+    SortByRating(dataSet, [this](int anim) { return GetCatchOrDeflectRating(anim); });
   }
   GetContext().tracker_disabled--;
 

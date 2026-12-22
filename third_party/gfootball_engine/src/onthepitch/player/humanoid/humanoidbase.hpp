@@ -50,6 +50,19 @@ struct WeightedVertex {
   std::vector<WeightedBone> bones;
 };
 
+// The skin mesh of a player without the scale for the player height. All
+// players of a game share one template.
+struct SkinTemplate {
+  struct Mesh {
+    // Data of the unique vertices, in the order of
+    // MaterializedTriangleMesh::vertices.
+    std::vector<float> vertices;
+    std::vector<unsigned int> indices;
+    std::vector<WeightedVertex> weightedVertices;
+  };
+  std::vector<Mesh> meshes;
+};
+
 struct FloatArray {
   float *data;
   int size = 0;
@@ -297,27 +310,26 @@ class HumanoidBase {
     PlayerCommand GetBasicMovementCommand(const Vector3 &desiredDirection, float velocityFloat);
 
     void SetFootSimilarityPredicate(e_Foot desiredFoot) const;
-    bool CompareFootSimilarity(e_Foot foot, int animIndex1, int animIndex2) const;
+    float GetFootRating(int animIndex) const;
     void SetIncomingVelocitySimilarityPredicate(e_Velocity velocity) const;
-    bool CompareIncomingVelocitySimilarity(int animIndex1, int animIndex2) const;
+    float GetIncomingVelocityRating(int animIndex) const;
     void SetMovementSimilarityPredicate(const Vector3 &relDesiredDirection, e_Velocity desiredVelocity) const;
     float GetMovementSimilarity(int animIndex, const Vector3 &relDesiredDirection, e_Velocity desiredVelocity, float corneringBias) const;
-    bool CompareMovementSimilarity(int animIndex1, int animIndex2) const;
+    float GetMovementRating(int animIndex) const;
     void SetIncomingBodyDirectionSimilarityPredicate(
         const Vector3 &relIncomingBodyDirection) const;
-    bool CompareIncomingBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
+    float GetIncomingBodyDirectionRating(int animIndex) const;
     void SetBodyDirectionSimilarityPredicate(const Vector3 &lookAt) const;
     // relLookAt: predicate_LookAt relative to the player (GetRelLookAt()).
     real DirectionSimilarityRating(int animIndex, const Vector3 &relLookAt) const;
     Vector3 GetRelLookAt() const;
-    bool CompareBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
     void SetTripDirectionSimilarityPredicate(const Vector3 &relDesiredTripDirection) const;
-    bool CompareTripDirectionSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareBaseanimSimilarity(int animIndex1, int animIndex2) const;
-    bool CompareCatchOrDeflect(int animIndex1, int animIndex2) const;
+    float GetTripDirectionRating(int animIndex) const;
+    float GetBaseanimRating(int animIndex) const;
+    float GetCatchOrDeflectRating(int animIndex) const;
     void SetIdlePredicate(float desiredValue) const;
-    bool CompareIdleVariable(int animIndex1, int animIndex2) const;
-    bool ComparePriorityVariable(int animIndex1, int animIndex2) const;
+    double GetIdleRating(int animIndex) const;
+    double GetPriorityRating(int animIndex) const;
 
     Vector3 CalculatePhysicsVector(Animation *anim, bool useDesiredMovement,
                                    const Vector3 &desiredMovement,
@@ -337,12 +349,9 @@ class HumanoidBase {
     blunted::intrusive_ptr<Node> fullbodyNode;
     // Modified in PrepareFullBodyModel, not changed later.
     std::vector<FloatArray> uniqueFullbodyMesh;
-    // Modified in PrepareFullBodyModel, not changed later.
-    std::vector < std::vector<WeightedVertex> > weightedVerticesVec;
+    std::shared_ptr<const SkinTemplate> skin;
     // Modified in PrepareFullBodyModel, not changed later.
     unsigned int fullbodySubgeomCount = 0;
-    // Used only for memory releasing.
-    std::vector<int*> uniqueIndicesVec;
     // Updated in UpdateFullbodyModel / UpdateFullBodyNodes,
     // snapshot not needed. References nodes point to humanoidNode.
     std::vector<HJoint> joints;

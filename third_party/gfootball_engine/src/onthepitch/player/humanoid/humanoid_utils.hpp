@@ -45,4 +45,27 @@ Vector3 GetBallControlVector(Ball *ball, Player *player, const Vector3 &nextStar
 Vector3 GetTrapVector(Match *match, Player *player, const Vector3 &nextStartPos, radian nextStartAngle, radian nextBodyAngle, const Vector3 &outgoingMovement, const Anim &currentAnim, int frameNum, const SpatialState &spatialState, const Vector3 &positionOffset, radian &xRot, radian &yRot);
 Vector3 GetShotVector(Match *match, Player *player, const Vector3 &nextStartPos, radian nextStartAngle, radian nextBodyAngle, const Vector3 &outgoingMovement, const Anim &currentAnim, int frameNum, const SpatialState &spatialState, const Vector3 &positionOffset, radian &xRot, radian &yRot, radian &zRot, float autoDirectionBias = 0.0f);
 
+// Stable sort of `dataSet` by the value that `getRating` returns for each
+// element, in ascending order. It calls `getRating` one time for each element.
+template <typename GetRating>
+void SortByRating(DataSet &dataSet, GetRating getRating) {
+  std::vector<std::pair<double, int>> rated;
+  rated.reserve(dataSet.size());
+  bool sorted = true;
+  for (int element : dataSet) {
+    const double rating = getRating(element);
+    if (!rated.empty() && rating < rated.back().first) sorted = false;
+    rated.emplace_back(rating, element);
+  }
+  if (sorted) return;
+  std::stable_sort(rated.begin(), rated.end(),
+                   [](const std::pair<double, int> &a,
+                      const std::pair<double, int> &b) {
+                     return a.first < b.first;
+                   });
+  for (size_t i = 0; i < rated.size(); i++) {
+    dataSet[i] = rated[i].second;
+  }
+}
+
 #endif
