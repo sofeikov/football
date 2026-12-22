@@ -773,6 +773,44 @@ class FootballEnvTest(parameterized.TestCase):
     env1.close()
     env2.close()
 
+  def test_player_arrays(self):
+    """The arrays of the engine have the values of the player objects."""
+    env = football_env.FootballEnv(config.Config())
+    env.reset(seed=1)
+    for _ in range(30):
+      env.step(football_action_set.action_builtin_ai)
+    players = env._env._env.get_info().left_team
+    arrays = players.to_arrays()
+    expected = {
+        'position': np.array([[p.position[0], p.position[1]] for p in players]),
+        'direction': np.array(
+            [[p.direction[0], p.direction[1]] for p in players]),
+        'tired_factor': np.array([p.tired_factor for p in players]),
+        'active': np.array([p.is_active for p in players]),
+        'yellow_card': np.array([p.has_card for p in players]),
+        'role': np.array([p.role for p in players]),
+    }
+    for key, value in expected.items():
+      np.testing.assert_array_equal(arrays[key], value)
+      self.assertEqual(arrays[key].dtype, value.dtype, key)
+    self.assertEqual(
+        arrays['designated_player'],
+        [p.designated_player for p in players].index(True))
+    env.close()
+
+  def test_observation_is_a_copy(self):
+    """A change of the observation does not change the environment."""
+    env = football_env.FootballEnv(config.Config())
+    observation, _ = env.reset(seed=1)
+    expected = env._env._env.get_info().left_team[1].position[0]
+    observation[0]['left_team'][:] = 7
+    observation[0]['ball'][:] = 7
+    self.assertEqual(env._env.observation()['left_team'][1][0], expected)
+    first = env._env.observation()
+    first['score'][0] = 5
+    self.assertEqual(env._env.observation()['score'][0], 0)
+    env.close()
+
   def test_restore_after_done(self):
     cfg = config.Config({
         'level': 'academy_empty_goal_close',

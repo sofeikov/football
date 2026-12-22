@@ -110,6 +110,23 @@ class PeriodicDumpWriterTest(absltest.TestCase):
     env.close()
 
 
+class ConcatenateChannelsTest(absltest.TestCase):
+
+  def test_same_result_as_numpy(self):
+    rng = np.random.default_rng(1)
+    for shape in ((6, 5, 4), (2, 6, 5, 4), (6, 5, 1), (6, 5, 3), (6, 5, 8),
+                  (4,)):
+      for dtype in (np.uint8, np.float32, np.float64):
+        arrays = [
+            rng.integers(0, 256, shape).astype(dtype) for _ in range(4)]
+        # Also arrays that are not contiguous.
+        for images in (arrays, [a[::-1] for a in arrays]):
+          result = wrappers._concatenate_channels(images)
+          np.testing.assert_array_equal(
+              result, np.concatenate(images, axis=-1))
+          self.assertEqual(result.dtype, dtype)
+
+
 class DumpDirectoryTest(absltest.TestCase):
 
   def _play_episode(self, **kwargs):
