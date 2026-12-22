@@ -16,7 +16,6 @@
 
 from absl import logging
 
-import copy
 from typing import Any
 
 import gfootball_engine as libgame
@@ -36,6 +35,29 @@ try:
 except ImportError:
   import cv2
 
+
+
+def copy_value(value: Any) -> Any:
+  """Copies a value of an observation.
+
+  The result is the same as that of copy.deepcopy(). This function is much
+  faster, because it knows the types: arrays, lists and values that cannot
+  change (numbers).
+  """
+  if isinstance(value, np.ndarray):
+    return value.copy(order='K')
+  if isinstance(value, list):
+    return [copy_value(v) for v in value]
+  return value
+
+
+def copy_observation(observation: dict[str, Any],
+                     with_frame: bool = True) -> dict[str, Any]:
+  return {
+      key: copy_value(value)
+      for key, value in observation.items()
+      if with_frame or key != 'frame'
+  }
 
 
 class EnvState:
@@ -246,7 +268,9 @@ class FootballEnvCore:
     if extra_data:
       debug.update(extra_data)
     self._cumulative_reward += reward
-    single_observation = copy.deepcopy(self._observation)
+    # The trace needs the frame only for a video.
+    single_observation = copy_observation(
+        self._observation, with_frame=self._config['write_video'])
     trace = {
         'debug': debug,
         'observation': single_observation,
@@ -342,41 +366,30 @@ class FootballEnvCore:
       name: name of the team being converted (left_team or right_team).
       result: collection where conversion result is added.
     """
-    positions = []
-    directions = []
-    tired_factors = []
-    active = []
-    yellow_cards = []
-    roles = []
-    designated_player = -1
-    for id, player in enumerate(players):
-      positions.append(player.position[0])
-      positions.append(player.position[1])
-      directions.append(player.direction[0])
-      directions.append(player.direction[1])
-      tired_factors.append(player.tired_factor)
-      active.append(player.is_active)
-      yellow_cards.append(player.has_card)
-      roles.append(player.role)
-      if player.designated_player:
-        designated_player = id
-    result[name] = np.reshape(np.array(positions), [-1, 2])
+    arrays = players.to_arrays()
+    result[name] = arrays['position']
     # Players' movement direction represented as [x, y] distance per step.
-    result[f'{name}_direction'] = np.reshape(
-        np.array(directions), [-1, 2])
+    result[f'{name}_direction'] = arrays['direction']
     # Players' tired factor in the range [0, 1] (0 means not tired).
-    result[f'{name}_tired_factor'] = np.array(tired_factors)
-    result[f'{name}_active'] = np.array(active)
-    result[f'{name}_yellow_card'] = np.array(yellow_cards)
-    result[f'{name}_roles'] = np.array(roles)
-    result[f'{name}_designated_player'] = designated_player
+    result[f'{name}_tired_factor'] = arrays['tired_factor']
+    result[f'{name}_active'] = arrays['active']
+    result[f'{name}_yellow_card'] = arrays['yellow_card']
+    result[f'{name}_roles'] = arrays['role']
+    result[f'{name}_designated_player'] = arrays['designated_player']
 
   def observation(self):
     """Returns the current observation of the game."""
     assert (self._env.state == GameState.game_running or
             self._env.state == GameState.game_done), (
                 'reset() must be called before observation()')
-    return copy.deepcopy(self._observation)
+    return copy_observation(self._observation)
+
+  def shared_observation(self):
+    """Same as observation(), but the caller must not change the result."""
+    assert (self._env.state == GameState.game_running or
+            self._env.state == GameState.game_done), (
+                'reset() must be called before observation()')
+    return self._observation
 
   def sticky_actions_state(self, left_team, player_id):
     result = []

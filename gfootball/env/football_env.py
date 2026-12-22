@@ -115,16 +115,21 @@ class FootballEnv(gym.Env):
           player.
     """
     observations = []
+    # All players share one copy of the frame.
+    frame = football_env_core.copy_value(original.get('frame'))
     for is_left in [True, False]:
+      num_players = (player.num_controlled_left_players() if is_left
+                     else player.num_controlled_right_players())
+      if num_players == 0:
+        continue
       adopted = original if is_left or player.can_play_right(
       ) else observation_rotation.flip_observation(original, self._config)
       prefix = 'left' if is_left or not player.can_play_right() else 'right'
       position = left_player_position if is_left else right_player_position
-      for x in range(player.num_controlled_left_players() if is_left
-                     else player.num_controlled_right_players()):
+      for x in range(num_players):
         o = {}
         for v in constants.EXPOSED_OBSERVATIONS:
-          o[v] = copy.deepcopy(adopted[v])
+          o[v] = football_env_core.copy_value(adopted[v])
         assert (len(adopted[prefix + '_agent_controlled_player']) == len(
             adopted[prefix + '_agent_sticky_actions']))
         o['designated'] = adopted[prefix + '_team_designated_player']
@@ -134,11 +139,11 @@ class FootballEnv(gym.Env):
         else:
           o['active'] = (
               adopted[prefix + '_agent_controlled_player'][position + x])
-          o['sticky_actions'] = np.array(copy.deepcopy(
-              adopted[prefix + '_agent_sticky_actions'][position + x]))
+          o['sticky_actions'] = np.array(
+              adopted[prefix + '_agent_sticky_actions'][position + x])
         # There is no frame for players on the right ATM.
-        if is_left and 'frame' in original:
-          o['frame'] = original['frame']
+        if is_left and frame is not None:
+          o['frame'] = frame
         observations.append(o)
     return observations
 
@@ -150,20 +155,22 @@ class FootballEnv(gym.Env):
     return a
 
   def _get_actions(self):
-    obs = self._env.observation()
+    obs = self._env.shared_observation()
     left_actions = []
     right_actions = []
     left_player_position = 0
     right_player_position = 0
     for player in self._players:
-      adopted_obs = self._convert_observations(obs, player,
-                                               left_player_position,
-                                               right_player_position)
+      # The agent does not use the observations: step() gave it the actions.
+      adopted_obs = [] if player is self._agent else (
+          self._convert_observations(obs, player, left_player_position,
+                                     right_player_position))
       left_player_position += player.num_controlled_left_players()
       right_player_position += player.num_controlled_right_players()
       a = self._action_to_list(player.take_action(adopted_obs))
-      assert len(adopted_obs) == len(
-          a), f'Player provided {len(a)} actions instead of {len(adopted_obs)}.'
+      num_players = player.num_controlled_players()
+      assert num_players == len(
+          a), f'Player provided {len(a)} actions instead of {num_players}.'
       if not player.can_play_right():
         for x in range(player.num_controlled_right_players()):
           index = x + player.num_controlled_left_players()
@@ -230,11 +237,12 @@ class FootballEnv(gym.Env):
 
   def observation(self) -> Any:
     if not self._cached_observation:
-      self._cached_observation = self._env.observation()
       if self._agent:
         self._cached_observation = self._convert_observations(
-            self._cached_observation, self._agent,
+            self._env.shared_observation(), self._agent,
             self._agent_left_position, self._agent_right_position)
+      else:
+        self._cached_observation = self._env.observation()
     return self._cached_observation
 
   def write_dump(self, name: str) -> Any:

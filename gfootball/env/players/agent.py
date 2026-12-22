@@ -29,4 +29,4 @@ class Player(player_base.PlayerBase):
     self._action = action
 
   def take_action(self, observations):
-    return copy.deepcopy(self._action)
+    return copy.copy(self._action)

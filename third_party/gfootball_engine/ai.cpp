@@ -15,6 +15,7 @@
 #include "src/game_env.hpp"
 
 #include <pybind11/native_enum.h>
+#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl_bind.h>
 #include <pybind11/typing.h>
@@ -55,6 +56,44 @@ size_t ListIndex(py::ssize_t index, size_t size) {
     throw py::index_error("list index out of range");
   }
   return static_cast<size_t>(index);
+}
+
+// The data of all players of a team as NumPy arrays. One call is much faster
+// than a Python loop over the players and their attributes.
+py::dict PlayersToArrays(const std::vector<PlayerInfo>& players) {
+  const py::ssize_t count = players.size();
+  py::array_t<double> position({count, py::ssize_t{2}});
+  py::array_t<double> direction({count, py::ssize_t{2}});
+  py::array_t<double> tired_factor(count);
+  py::array_t<bool> active(count);
+  py::array_t<bool> yellow_card(count);
+  py::array_t<int64_t> role(count);
+  int designated_player = -1;
+  for (py::ssize_t i = 0; i < count; i++) {
+    const PlayerInfo& player = players[i];
+    for (int coordinate = 0; coordinate < 2; coordinate++) {
+      position.mutable_at(i, coordinate) =
+          player.player_position.env_coord(coordinate);
+      direction.mutable_at(i, coordinate) =
+          player.player_direction.env_coord(coordinate);
+    }
+    tired_factor.mutable_at(i) = player.tired_factor;
+    active.mutable_at(i) = player.is_active;
+    yellow_card.mutable_at(i) = player.has_card;
+    role.mutable_at(i) = player.role;
+    if (player.designated_player) {
+      designated_player = i;
+    }
+  }
+  py::dict result;
+  result["position"] = position;
+  result["direction"] = direction;
+  result["tired_factor"] = tired_factor;
+  result["active"] = active;
+  result["yellow_card"] = yellow_card;
+  result["role"] = role;
+  result["designated_player"] = designated_player;
+  return result;
 }
 
 // Binds a list of objects. Python gets a reference to an element, not a copy,
@@ -186,7 +225,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def_readonly("is_active", &PlayerInfo::is_active)
       .def_readonly("role", &PlayerInfo::role)
       .def_readonly("designated_player", &PlayerInfo::designated_player);
-  BindObjectList<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
+  BindObjectList<std::vector<PlayerInfo>>(m, "PlayerInfoVec")
+      .def("to_arrays", &PlayersToArrays);
 
   py::class_<ControllerInfo>(m, "ControllerInfo")
       .def(py::init<int>(), py::arg("controlled_player"))
