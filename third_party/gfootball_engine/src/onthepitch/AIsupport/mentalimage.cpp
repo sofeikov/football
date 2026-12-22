@@ -55,9 +55,7 @@ void MentalImage::Mirror(bool team_0, bool team_1, bool ball) {
   }
   if (ball) {
     ballPredictions_mirrored = !ballPredictions_mirrored;
-    for (auto& i : ballPredictions) {
-      i.Mirror();
-    }
+    ballPredictions_pendingMirror = !ballPredictions_pendingMirror;
   }
 }
 
@@ -78,6 +76,9 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
   state->process(size);
   ballPredictions.resize(size);
   for (auto& b : ballPredictions) {
+    if (ballPredictions_pendingMirror) {
+      b.Mirror();
+    }
     if (state->getConfig()->reverse_team_processing &&
         !ballPredictions_mirrored) {
       b.Mirror();
@@ -88,6 +89,7 @@ void MentalImage::ProcessState(EnvState* state, Match* match) {
       b.Mirror();
     }
   }
+  ballPredictions_pendingMirror = false;
 }
 
 PlayerImage MentalImage::GetPlayerImage(PlayerBase* p) const {
@@ -128,6 +130,7 @@ std::vector<PlayerImagePosition> MentalImage::GetTeamPlayerImages(int teamID) co
 void MentalImage::UpdateBallPredictions() {
   DO_VALIDATION;
   match->GetBall()->GetPredictionArray(ballPredictions);
+  ballPredictions_pendingMirror = false;
 }
 
 Vector3 MentalImage::GetBallPrediction(int time_ms) const {
@@ -138,6 +141,7 @@ Vector3 MentalImage::GetBallPrediction(int time_ms) const {
   if (index < 0) index = 0;
 
   Vector3 mentalResult = ballPredictions[index];
+  if (ballPredictions_pendingMirror) mentalResult.Mirror();
   Vector3 realResult = match->GetBall()->Predict(time_ms);
 
   // let there be a maximum difference between the two. why?
