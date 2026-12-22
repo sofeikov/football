@@ -43,6 +43,23 @@ const Vector3 allowedBodyDirVecs[] = {
     Vector3(0, -1, 0).GetRotated2D(0.75 * pi)
 };
 
+// Returns vec.GetAngle2D(Vector3(0, -1, 0)) for an element of
+// allowedBodyDirVecs.
+radian GetAllowedBodyDirAngle(const Vector3 &vec) {
+  constexpr size_t count = sizeof(allowedBodyDirVecs) / sizeof(allowedBodyDirVecs[0]);
+  static const std::array<radian, count> angles = [] {
+    std::array<radian, count> result;
+    for (size_t i = 0; i < count; i++) {
+      result[i] = allowedBodyDirVecs[i].GetAngle2D(Vector3(0, -1, 0));
+    }
+    return result;
+  }();
+  for (size_t i = 0; i < count; i++) {
+    if (allowedBodyDirVecs[i] == vec) return angles[i];
+  }
+  return vec.GetAngle2D(Vector3(0, -1, 0));
+}
+
 const radian allowedBodyDirAngles[] = {
         0 * pi,
      0.25 * pi,
@@ -843,7 +860,6 @@ void HumanoidBase::ResetPosition(const Vector3 &newPos,
   spatialState.relBodyDirectionVec = Vector3(0, -1, 0);
   spatialState.relBodyAngle = 0;
   spatialState.bodyDirectionVec = Vector3(0, -1, 0);
-  spatialState.bodyAngle = 0;
   spatialState.foot = e_Foot_Right;
 
   int idleAnimID = GetIdleMovementAnimID();
@@ -1085,8 +1101,9 @@ void HumanoidBase::_KeepBestBodyDirectionAnims(DataSet &dataSet,
   // delete nonqualified bodydir quadrants
 
   assert(dataSet.size() != 0);
-  SortByRating(dataSet, [this](int anim) {
-    return DirectionSimilarityRating(anim);
+  const Vector3 relLookAt = GetRelLookAt();
+  SortByRating(dataSet, [&](int anim) {
+    return DirectionSimilarityRating(anim, relLookAt);
   });
 
   // we want the best anim to be a baseanim, and compare other anims to it
@@ -1368,21 +1385,13 @@ void HumanoidBase::CalculateSpatialState() {
     DO_VALIDATION;
     // this way, action cheating is being omitted from the current movement, making for better requeues. however, keep in mind that
     // movementoffsets, from bumping into other players, for example, will also be ignored this way.
-    const std::vector<Vector3> &origPositionCache = match->GetAnimPositionCache(currentAnim.anim);
-    spatialState.animMovement = CalculateMovementAtFrame(origPositionCache, currentAnim.frameNum, 1).GetRotated2D(startAngle);
+    spatialState.animMovement = currentAnim.anim->GetMovements().at(currentAnim.frameNum).GetRotated2D(startAngle);
   }
   spatialState.movement = spatialState.physicsMovement; // PICK DEFAULT
 
 
-  Vector3 bodyPosition;
-  Quaternion bodyOrientation;
-  currentAnim.anim->GetKeyFrame(body, currentAnim.frameNum, bodyOrientation, bodyPosition);
-  real x, y, z;
-  bodyOrientation.GetAngles(x, y, z);
-
-  Vector3 quatDirection; quatDirection = bodyOrientation;
-
-  Vector3 bodyDirectionVec = Vector3(0, -1, 0).GetRotated2D(z + startAngle + currentAnim.rotationSmuggleOffset);
+  const real bodyAngle = currentAnim.anim->GetBodyAngle(currentAnim.frameNum);
+  Vector3 bodyDirectionVec = Vector3(0, -1, 0).GetRotated2D(bodyAngle + startAngle + currentAnim.rotationSmuggleOffset);
 
   spatialState.floatVelocity = spatialState.movement.GetLength();
   spatialState.enumVelocity = FloatToEnumVelocity(spatialState.floatVelocity);
@@ -1441,10 +1450,9 @@ void HumanoidBase::CalculateSpatialState() {
     spatialState.relBodyDirectionVecNonquantized = Vector3(0, -1, 0);
     spatialState.relBodyDirectionVec = Vector3(0, -1, 0);
   }
-  spatialState.relBodyAngle = spatialState.relBodyDirectionVec.GetAngle2D(Vector3(0, -1, 0));
+  spatialState.relBodyAngle = GetAllowedBodyDirAngle(spatialState.relBodyDirectionVec);
   spatialState.relBodyAngleNonquantized = spatialState.relBodyDirectionVecNonquantized.GetAngle2D(Vector3(0, -1, 0));
   spatialState.bodyDirectionVec = spatialState.relBodyDirectionVec.GetRotated2D(spatialState.angle); // rotate back, we now have it forced into allowed angle
-  spatialState.bodyAngle = spatialState.bodyDirectionVec.GetAngle2D(Vector3(0, -1, 0));
 
   previousPosition2D = position;
 }
@@ -1561,9 +1569,8 @@ float HumanoidBase::GetMovementSimilarity(int animIndex, const Vector3 &relDesir
 
   Vector3 desiredMovement = relDesiredDirection * EnumToFloatVelocity(desiredVelocity);
 
-  Vector3 outgoingDirection = ForceIntoPreferredDirectionVec(anims->GetAnim(animIndex)->GetOutgoingDirection());
-  float outgoingVelocity = RangeVelocity(anims->GetAnim(animIndex)->GetOutgoingVelocity());
-  Vector3 outgoingMovement = outgoingDirection * outgoingVelocity;
+  const Vector3 &outgoingDirection = anims->GetPreferredOutgoingDirection(animIndex);
+  const Vector3 &outgoingMovement = anims->GetPreferredOutgoingMovement(animIndex);
 
 
   // anims that end at lower velocities have an advantage: they don't get dragged into the currentmovement that much
@@ -1625,9 +1632,13 @@ void HumanoidBase::SetBodyDirectionSimilarityPredicate(const Vector3 &lookAt) co
   predicate_LookAt = lookAt;
 }
 
-real HumanoidBase::DirectionSimilarityRating(int animIndex) const {
+Vector3 HumanoidBase::GetRelLookAt() const {
+  return (predicate_LookAt - spatialState.position).GetRotated2D(-spatialState.angle);
+}
+
+real HumanoidBase::DirectionSimilarityRating(int animIndex, const Vector3 &relLookAt) const {
   Animation *a1 = anims->GetAnim(animIndex);
-  Vector3 relDesiredBodyDirection1 = ((predicate_LookAt - spatialState.position).GetRotated2D(-spatialState.angle) - a1->GetTranslation()).GetNormalized(Vector3(0, -1, 0));
+  Vector3 relDesiredBodyDirection1 = (relLookAt - a1->GetTranslation()).GetNormalized(Vector3(0, -1, 0));
   radian maxAngleSmuggle = 0.1f * pi;
   radian outgoingAngle1 = a1->GetOutgoingDirection().GetRotated2D( clamp(predicate_RelDesiredDirection.GetAngle2D(a1->GetOutgoingDirection()), -maxAngleSmuggle, maxAngleSmuggle) ).GetAngle2D(Vector3(0, -1, 0));
   Vector3 predictedOutgoingBodyDirection1 = a1->GetOutgoingBodyDirection().GetRotated2D(outgoingAngle1);
@@ -1638,7 +1649,8 @@ real HumanoidBase::DirectionSimilarityRating(int animIndex) const {
 }
 
 bool HumanoidBase::CompareBodyDirectionSimilarity(int animIndex1, int animIndex2) const {
-  return DirectionSimilarityRating(animIndex1) < DirectionSimilarityRating(animIndex2);
+  const Vector3 relLookAt = GetRelLookAt();
+  return DirectionSimilarityRating(animIndex1, relLookAt) < DirectionSimilarityRating(animIndex2, relLookAt);
 }
 
 void HumanoidBase::SetTripDirectionSimilarityPredicate(const Vector3 &relDesiredTripDirection) const {
@@ -1769,7 +1781,8 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
 
   // orig anim positions
 
-  const std::vector<Vector3> &origPositionCache = match->GetAnimPositionCache(anim);
+  const std::vector<Vector3> &origMovements = anim->GetMovements();
+  positions_ret.reserve(anim->GetFrameCount());
 
   Vector3 currentPosition;
 
@@ -1892,6 +1905,10 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
     maximumOutgoingVelocity = maxVelo;
   }
 
+  const Rotation2D playerRotation(spatialState.angle);
+  const float desiredVelocity = adaptedDesiredMovement.GetLength();
+  const Vector3 desiredDirection = adaptedDesiredMovement.GetNormalized(0);
+
   // --- loop da loop ------------------------------------------------------------------------------------------------------------------------------------------
   for (int time_ms = 0; time_ms < anim->GetFrameCount() * 10;
        time_ms += timeStep_ms) {
@@ -1922,7 +1939,9 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
       lagExp = lagExp * physicsBias + 1.0f * (1.0f - physicsBias);
     }
     float adaptedFrameBias = std::pow(frameBias, lagExp);
-    Vector3 animMovement = CalculateMovementAtFrame(origPositionCache, anim->GetEffectiveFrameCount() * adaptedFrameBias, 1).GetRotated2D(spatialState.angle);
+    // The movement does not change before the end of this step.
+    const float temporalVelocity = temporalMovement.GetLength();
+    Vector3 animMovement = origMovements.at((unsigned int)(anim->GetEffectiveFrameCount() * adaptedFrameBias)).GetRotated2D(playerRotation);
 
     float animVelo = animMovement.GetLength();
     Vector3 adaptedAnimMovement = animMovement;
@@ -1948,10 +1967,9 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
     if (touch) maxSlower = 1.2f;
     float maxFaster = 0.0f;
     if (touch) maxFaster = 0.0f;
-    if (temporalMovement.GetLength() > adaptedAnimVelo) maxFaster = std::min(0.0f + 1.0f * (1.0f - frameBias), std::max(maxFaster, temporalMovement.GetLength() - adaptedAnimVelo)); // ..already going faster.. well okay, allow this
-    if (maxFaster > 0) maxFaster *= std::max(0.0f, adaptedAnimMovement.GetNormalizedMax(1.0f).GetDotProduct(adaptedDesiredMovement.GetNormalized(0))); // only go faster if it's in the right direction
+    if (temporalVelocity > adaptedAnimVelo) maxFaster = std::min(0.0f + 1.0f * (1.0f - frameBias), std::max(maxFaster, temporalVelocity - adaptedAnimVelo)); // ..already going faster.. well okay, allow this
+    if (maxFaster > 0) maxFaster *= std::max(0.0f, adaptedAnimMovement.GetNormalizedMax(1.0f).GetDotProduct(desiredDirection)); // only go faster if it's in the right direction
     if (animType== e_DefString_Sliding) maxFaster = 100;
-    float desiredVelocity = adaptedDesiredMovement.GetLength();
     adaptedAnimVelo = clamp(desiredVelocity, adaptedAnimVelo - maxSlower, adaptedAnimVelo + maxFaster);
     adaptedAnimMovement = adaptedAnimMovement.GetNormalized(0) * adaptedAnimVelo;
 
@@ -2045,7 +2063,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
       DO_VALIDATION;
       Vector3 predictedMovement = temporalMovement + toDesired;
       float startVelo = idleDribbleSwitch;
-      if (temporalMovement.GetLength() > startVelo &&
+      if (temporalVelocity > startVelo &&
           predictedMovement.GetLength() > startVelo) {
         DO_VALIDATION;
         radian angle = predictedMovement.GetNormalized().GetAngle2D(temporalMovement.GetNormalized());
@@ -2054,7 +2072,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
         if (!touch) maxAngleFactor *= 1.5f;
         radian maxAngle = maxAngleFactor * pi;
         float veloFactor = std::pow(
-            NormalizedClamp(temporalMovement.GetLength(), 0, sprintVelocity),
+            NormalizedClamp(temporalVelocity, 0, sprintVelocity),
             1.0f);
         maxAngle /= (veloFactor + 0.01f);
 
@@ -2085,7 +2103,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
       // no power first few frames, so transitions are smoother
       //maxChange *= 0.3f + 0.7f * curve(NormalizedClamp(time_ms, 0.0f, 80.0f), 1.0f);
       float veloFactor = std::pow(
-          NormalizedClamp(temporalMovement.GetLength(), 0, sprintVelocity),
+          NormalizedClamp(temporalVelocity, 0, sprintVelocity),
           1.5f);
       float firstStepFactor = veloFactor;
       if (animType == e_DefString_Movement) firstStepFactor *= 0.4f;
@@ -2133,7 +2151,7 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
         // wolfram alpha to show difference in sin before/after exp order: 10 * (sin(((1.0 - x ^ 2.0) - 0.5) * pi) * 0.5 + 0.5), 10 * ((1.0 - (sin((x - 0.5) * pi) * 0.5 + 0.5)) ^ 2.0) | from x = 0.0 to 1.0
 
         float veloAirResistanceFactor = clamp(
-            std::pow(clamp((temporalMovement.GetLength() - falloffStartVelo) /
+            std::pow(clamp((temporalVelocity - falloffStartVelo) /
                                (player->GetMaxVelocity() - falloffStartVelo),
                            0.0f, 1.0f),
                      veloExp),
@@ -2145,10 +2163,10 @@ Vector3 HumanoidBase::CalculatePhysicsVector(Animation *anim, bool useDesiredMov
         // circular version
         Vector3 forwardVector;
         if ((temporalMovement + toDesired).GetLength() >
-            temporalMovement.GetLength()) {
+            temporalVelocity) {
           DO_VALIDATION;  // outside the 'velocity circle'
           Vector3 destination = temporalMovement + toDesired;
-          float velo = temporalMovement.GetLength();
+          float velo = temporalVelocity;
           float accel = destination.GetLength() - velo;
           forwardVector = destination.GetNormalized(0) * accel;
         }
@@ -2282,7 +2300,7 @@ radian HumanoidBase::ForceIntoAllowedBodyDirectionAngle(radian angle) const {
   return bestValue;
 }
 
-Vector3 HumanoidBase::ForceIntoPreferredDirectionVec(const Vector3 &src) const {
+Vector3 ForceIntoPreferredDirectionVec(const Vector3 &src) {
 
   float bestDot = -1.0f;
   Vector3 bestValue;

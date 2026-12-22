@@ -32,6 +32,14 @@ namespace blunted {
 
   typedef Vector3 Vector;
 
+  // A rotation for more than one GetRotated2D() with the same angle.
+  struct Rotation2D {
+    explicit Rotation2D(const radian angle)
+        : cosine(std::cos(angle)), sine(std::sin(angle)) {}
+    const real cosine;
+    const real sine;
+  };
+
   class Vector3 {
 
     public:
@@ -102,6 +110,7 @@ namespace blunted {
       void Rotate(const Quaternion &quat);
       void Rotate2D(const radian angle);
       Vector3 GetRotated2D(const radian angle) const;
+      Vector3 GetRotated2D(const Rotation2D &rotation) const;
       Vector3 Get2D() const;
       bool Compare(const Vector3 &test) const;
       Vector3 GetAbsolute() const;
@@ -370,21 +379,19 @@ namespace blunted {
 
   inline
   void Vector3::Rotate2D(const radian angle) { DO_VALIDATION;
-    real x = (coords[0] * std::cos(angle)) - (coords[1] * std::sin(angle));
-    real y = (coords[1] * std::cos(angle)) + (coords[0] * std::sin(angle));
-    coords[0] = x;
-    coords[1] = y;
+    *this = GetRotated2D(angle);
   }
 
   inline
   Vector3 Vector3::GetRotated2D(const radian angle) const {
-    Vector3 result;
-    real x = (coords[0] * std::cos(angle)) - (coords[1] * std::sin(angle));
-    real y = (coords[1] * std::cos(angle)) + (coords[0] * std::sin(angle));
-    result.coords[0] = x;
-    result.coords[1] = y;
-    result.coords[2] = coords[2];
-    return result;
+    return GetRotated2D(Rotation2D(angle));
+  }
+
+  inline
+  Vector3 Vector3::GetRotated2D(const Rotation2D &rotation) const {
+    return Vector3(coords[0] * rotation.cosine - coords[1] * rotation.sine,
+                   coords[1] * rotation.cosine + coords[0] * rotation.sine,
+                   coords[2]);
   }
 
   inline

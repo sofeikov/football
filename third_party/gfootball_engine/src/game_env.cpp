@@ -305,7 +305,7 @@ struct StateHeader {
 };
 
 const char kStateMagic[8] = {'G', 'F', 'S', 'T', 'A', 'T', 'E', '\0'};
-const uint32_t kStateVersion = 1;
+const uint32_t kStateVersion = 2;
 
 // FNV-1a with steps of 8 bytes (faster than steps of 1 byte). It finds
 // accidental damage; it is not a protection against a prepared state.

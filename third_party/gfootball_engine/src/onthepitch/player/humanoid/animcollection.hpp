@@ -178,6 +178,11 @@ class AnimCollection {
 
     void ProcessState(EnvState* state);
 
+    // GetOutgoingDirection() of an animation, forced into a preferred
+    // direction, and the movement in this direction.
+    const Vector3 &GetPreferredOutgoingDirection(int index) const { return selectionInfo[index].preferredOutgoingDirection; }
+    const Vector3 &GetPreferredOutgoingMovement(int index) const { return selectionInfo[index].preferredOutgoingMovement; }
+
   protected:
 
     void _PrepareAnim(Animation *animation, blunted::intrusive_ptr<Node> playerNode, const std::list < blunted::intrusive_ptr<Object> > &bodyParts, const NodeMap &nodeMap, bool convertAngledDribbleToWalk = false);
@@ -202,6 +207,8 @@ class AnimCollection {
       Vector3 outgoingBallDirection;
       radian maxOutgoingBallDeviation;
       int tripType;
+      Vector3 preferredOutgoingDirection;
+      Vector3 preferredOutgoingMovement;
     };
     void PrepareSelection();
 

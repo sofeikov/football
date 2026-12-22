@@ -560,6 +560,9 @@ void AnimCollection::PrepareSelection() {
       info.maxOutgoingBallDeviation = maxOutgoingBallDirectionDeviation;
     }
 
+    info.preferredOutgoingDirection = ForceIntoPreferredDirectionVec(animation->GetOutgoingDirection());
+    info.preferredOutgoingMovement = info.preferredOutgoingDirection * RangeVelocity(animation->GetOutgoingVelocity());
+
     info.tripType = int(round(atof(variables.get("triptype").c_str())));
 
     animationsByType[animType].push_back(selectionInfo.size());
@@ -602,6 +605,22 @@ e_DefString FunctionTypeToAnimType(e_FunctionType functionType) {
   }
 }
 
+// Returns fabs(a.GetAngle2D(b)) > angle, for an angle of less than 0.5 * pi.
+// `tangent` is the tangent of the angle. The function calculates atan2 only if
+// the two angles are almost equal.
+bool IsAngleLarger(const Vector3 &a, const Vector3 &b, float angle,
+                   float tangent) {
+  const float cross = fabsf(a.coords[0] * b.coords[1] - a.coords[1] * b.coords[0]);
+  const float dot = a.coords[0] * b.coords[0] + a.coords[1] * b.coords[1];
+  if (dot > 0.001f) {
+    if (cross < dot * tangent * 0.99f) return false;
+    if (cross > dot * tangent * 1.01f) return true;
+  } else if (dot < -0.001f) {
+    return true;
+  }
+  return fabs(a.GetAngle2D(b)) > angle;
+}
+
 }  // namespace
 
 void AnimCollection::CrudeSelection(DataSet &dataSet,
@@ -617,6 +636,7 @@ void AnimCollection::CrudeSelection(DataSet &dataSet,
 
   // Values that depend only on the query.
 
+  static const float marginTangent = std::tan(0.06f * pi);
   const radian marginRadians = 0.06f * pi; // anims can deviate a few degrees from the desired (quantized) directions
 
   // anim should not pass through opposite (180 deg) of desired look angle
@@ -733,12 +753,14 @@ void AnimCollection::CrudeSelection(DataSet &dataSet,
         if (info.incomingBodyAngle > maxIncomingBodyAngle) continue;
 
         // this also allows for -135 to 135 deg and vice versa
-        const radian angleToQuery = info.incomingBodyDirection.GetAngle2D(query.incomingBodyDirection);
-        if (query.incomingBodyDirection_Strict == true) {
+        radian angleToQuery;
+        if (query.incomingBodyDirection_Strict == true &&
+            !query.incomingBodyDirection_ForceLinearity) {
           DO_VALIDATION;
-          if (fabs(angleToQuery) > marginRadians) continue;
+          if (IsAngleLarger(info.incomingBodyDirection, query.incomingBodyDirection, marginRadians, marginTangent)) continue;
         } else {
-          if (fabs(angleToQuery) > 0.5f * pi + marginRadians) continue;
+          angleToQuery = info.incomingBodyDirection.GetAngle2D(query.incomingBodyDirection);
+          if (fabs(angleToQuery) > (query.incomingBodyDirection_Strict ? real(marginRadians) : 0.5f * pi + marginRadians)) continue;
         }
 
         if (query.incomingBodyDirection_ForceLinearity) {
@@ -775,8 +797,17 @@ void AnimCollection::CrudeSelection(DataSet &dataSet,
         DO_VALIDATION;  // threshold
         e_Side animSide = (info.turnAngle > 0) ? e_Side_Left : e_Side_Right;
 
-        radian fenceToOutgoingAngle = info.turnOutgoingDirection.GetAngle2D(fencedDirection);
-        e_Side fenceToAnimOutgoingSide = (fenceToOutgoingAngle > 0) ? e_Side_Left : e_Side_Right;
+        // The sign of the angle is the opposite of the sign of the cross
+        // product. If they show the other side, the angle is not necessary.
+        const float cross = info.turnOutgoingDirection.coords[0] * fencedDirection.coords[1] -
+                            info.turnOutgoingDirection.coords[1] * fencedDirection.coords[0];
+        const bool otherSide = animSide == e_Side_Left ? cross > 0.00001f : cross < -0.00001f;
+        radian fenceToOutgoingAngle;
+        e_Side fenceToAnimOutgoingSide = animSide == e_Side_Left ? e_Side_Right : e_Side_Left;
+        if (!otherSide) {
+          fenceToOutgoingAngle = info.turnOutgoingDirection.GetAngle2D(fencedDirection);
+          fenceToAnimOutgoingSide = (fenceToOutgoingAngle > 0) ? e_Side_Left : e_Side_Right;
+        }
 
         if (fenceToAnimOutgoingSide == animSide) {
           radian animIncomingToFenceAngle = fencedDirection.GetAngle2D(info.incomingBodyDirection);

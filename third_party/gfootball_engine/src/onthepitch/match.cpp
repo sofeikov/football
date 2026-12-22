@@ -31,6 +31,7 @@
 #include "../utils/splitgeometry.hpp"
 #include "AIsupport/AIfunctions.hpp"
 #include "file.h"
+#include "player/humanoid/humanoid_utils.hpp"
 #include "player/playerofficial.hpp"
 #include "proceduralpitch.hpp"
 
@@ -93,6 +94,13 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
         positions.push_back(position);
       }
       someAnim->SetPositions(positions);
+      std::vector<Vector3> movements;
+      if (positions.size() > 1) {
+        for (size_t frame = 0; frame < positions.size(); frame++) {
+          movements.push_back(CalculateMovementAtFrame(positions, frame, 1));
+        }
+      }
+      someAnim->SetMovements(movements);
     }
     GetVertexColors(GetContext().colorCoords);
   }

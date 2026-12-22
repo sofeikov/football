@@ -135,6 +135,7 @@ void Animation::DirtyCache() {
   cache_incomingBodyDirection_dirty = true;
   cache_outgoingBodyDirection_dirty = true;
   poseTable.clear();
+  bodyAngles.clear();
 }
 
   int Animation::GetFrameCount() const {
@@ -364,6 +365,24 @@ void Animation::DirtyCache() {
     SetVariable("bumpdirection", GetStringFromVector(newBumpDirVec));
 
     DirtyCache();
+  }
+
+  radian Animation::GetBodyAngle(int frame) const {
+    auto calculate = [this](int frame) {
+      Vector3 position;
+      Quaternion orientation;
+      GetKeyFrame(body, frame, orientation, position);
+      real x, y, z;
+      orientation.GetAngles(x, y, z);
+      return z;
+    };
+    if (bodyAngles.empty()) {
+      for (int f = 0; f < frameCount; f++) {
+        bodyAngles.push_back(calculate(f));
+      }
+    }
+    if (frame < 0 || frame >= (int)bodyAngles.size()) return calculate(frame);
+    return bodyAngles[frame];
   }
 
   void Animation::GetPose(const KeyFrames &animation, int frame, float bias,

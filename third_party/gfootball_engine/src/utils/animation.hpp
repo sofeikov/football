@@ -415,9 +415,15 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       std::vector<NodeAnimation *> &GetNodeAnimations() { DO_VALIDATION;
         return nodeAnimations;
       }
+      // The Z angle of the body in a frame.
+      radian GetBodyAngle(int frame) const;
+
       // Positions of the player for each frame, without the height.
       const std::vector<Vector3> &GetPositions() const { return positions; }
       void SetPositions(const std::vector<Vector3> &positions) { this->positions = positions; }
+      // Movement for each frame, from the positions.
+      const std::vector<Vector3> &GetMovements() const { return movements; }
+      void SetMovements(const std::vector<Vector3> &movements) { this->movements = movements; }
       void ProcessState(EnvState* state);
 
     protected:
@@ -434,9 +440,12 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       const Pose *GetPoses(int frame) const;
       // [frame * number of nodes + node]. GetPoses() makes it at the first use.
       mutable std::vector<Pose> poseTable;
+      // GetBodyAngle() makes it at the first use.
+      mutable std::vector<real> bodyAngles;
 
       std::vector<NodeAnimation*> nodeAnimations;
       std::vector<Vector3> positions;
+      std::vector<Vector3> movements;
       int frameCount = 0;
       std::string name;
 

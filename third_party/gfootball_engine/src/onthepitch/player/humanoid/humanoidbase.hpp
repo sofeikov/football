@@ -181,8 +181,7 @@ struct SpatialState {
   Vector3 movementSmuggleMovement;
   Vector3 positionOffsetMovement;
 
-  radian bodyAngle;
-  Vector3 bodyDirectionVec; // for efficiency, vector version of bodyAngle
+  Vector3 bodyDirectionVec;
   radian relBodyAngleNonquantized;
   radian relBodyAngle;
   Vector3 relBodyDirectionVec; // for efficiency, vector version of relBodyAngle
@@ -213,7 +212,6 @@ struct SpatialState {
     state->process(actionSmuggleMovement);
     state->process(movementSmuggleMovement);
     state->process(positionOffsetMovement);
-    state->process(bodyAngle);
     state->process(bodyDirectionVec);
     state->process(relBodyAngleNonquantized);
     state->process(relBodyAngle);
@@ -222,6 +220,9 @@ struct SpatialState {
     state->process(foot);
   }
 };
+
+// Returns the preferred direction that is the closest to `src`.
+Vector3 ForceIntoPreferredDirectionVec(const Vector3 &src);
 
 class HumanoidBase {
 
@@ -306,7 +307,9 @@ class HumanoidBase {
         const Vector3 &relIncomingBodyDirection) const;
     bool CompareIncomingBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
     void SetBodyDirectionSimilarityPredicate(const Vector3 &lookAt) const;
-    real DirectionSimilarityRating(int animIndex) const;
+    // relLookAt: predicate_LookAt relative to the player (GetRelLookAt()).
+    real DirectionSimilarityRating(int animIndex, const Vector3 &relLookAt) const;
+    Vector3 GetRelLookAt() const;
     bool CompareBodyDirectionSimilarity(int animIndex1, int animIndex2) const;
     void SetTripDirectionSimilarityPredicate(const Vector3 &relDesiredTripDirection) const;
     bool CompareTripDirectionSimilarity(int animIndex1, int animIndex2) const;
@@ -325,7 +328,6 @@ class HumanoidBase {
 
     Vector3 ForceIntoAllowedBodyDirectionVec(const Vector3 &src) const;
     radian ForceIntoAllowedBodyDirectionAngle(radian angle) const; // for making small differences irrelevant while sorting
-    Vector3 ForceIntoPreferredDirectionVec(const Vector3 &src) const;
     radian ForceIntoPreferredDirectionAngle(radian angle) const;
 
     // Seems to be used for rendering only, updated in
