@@ -263,6 +263,7 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
 Match::~Match() { DO_VALIDATION; }
 
 void Match::Mirror(bool team_0, bool team_1, bool ball) {
+  if (!team_0 && !team_1 && !ball) return;
   GetTracker()->setDisabled(true);
   if (team_0) {
     teams[0]->Mirror();
@@ -883,13 +884,13 @@ bool Match::Process() {
   teams[first_team]->Process();
   Mirror(true, true, true);
   teams[second_team]->Process();
-  Mirror(first_team == 0, first_team == 1, first_team == 0);
-
-  Mirror(reverse, !reverse, reverse);
+  // One call for two mirror operations: (first_team == 0, first_team == 1,
+  // first_team == 0) and (reverse, !reverse, reverse).
+  Mirror((first_team == 0) != reverse, (first_team == 1) != !reverse,
+         (first_team == 0) != reverse);
   officials->Process();
-  Mirror(reverse, !reverse, reverse);
-
-  Mirror(first_team == 1, first_team == 0, first_team == 1);
+  Mirror((first_team == 1) != reverse, (first_team == 0) != !reverse,
+         (first_team == 1) != reverse);
   teams[first_team]->UpdatePossessionStats();
   Mirror(true, true, true);
   teams[second_team]->UpdatePossessionStats();

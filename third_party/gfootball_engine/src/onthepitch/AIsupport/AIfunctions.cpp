@@ -386,7 +386,8 @@ TimeNeededCalculator::TimeNeededCalculator(const Vector3 &playerPos,
       // don't use full maxvelocity, since the last part of that velo is very
       // hard to attain (due to exponential air resistance)
       adaptedMaxVelocity(maxVelocity * 0.94f),
-      moving(playerMovement.GetLength() > idleDribbleSwitch) {
+      velocity(playerMovement.GetLength()),
+      moving(velocity > idleDribbleSwitch) {
   DO_VALIDATION;
   // starting distance from our base position where we can reach balls
   // (effectively: leg extension length)
@@ -404,6 +405,10 @@ TimeNeededCalculator::TimeNeededCalculator(const Vector3 &playerPos,
     radiusUsual[i] = radius_usual;
     radiusUsualSquared[i] = radius_usual * radius_usual;
     radiusOptimisticSquared[i] = radius_optimistic * radius_optimistic;
+    // The radius, the longest possible path and a margin for the start offset
+    // and for rounding errors.
+    reach[i] = radius_optimistic + velocity * (i + 2) * timeStep_ms * 0.001f +
+               ffo + 0.05f;
   }
   lastRadiusOptimistic = radius_optimistic;
   if (moving) {
@@ -468,18 +473,16 @@ TimeNeeded TimeNeededCalculator::Get(const Vector3 &targetPos, bool precise,
   if (precise) optimizeDist = 48.0f;
 
   float initialDist = (playerPos - targetPos).GetLength();
-  unsigned int defaultOptimizedTime_ms = int(
-      std::round((targetPos - (playerPos + playerMovement * 0.2f)).GetLength() /
-                 (maxVelocity * 0.75f) * 1000));
+  auto getDefaultOptimizedTime_ms = [&]() -> unsigned int {
+    return int(
+        std::round((targetPos - (playerPos + playerMovement * 0.2f)).GetLength() /
+                   (maxVelocity * 0.75f) * 1000));
+  };
   if (initialDist > optimizeDist) {
     DO_VALIDATION;
-    result.usual_ms = defaultOptimizedTime_ms;
+    result.usual_ms = getDefaultOptimizedTime_ms();
     result.optimistic_ms = result.usual_ms - 200;
     return result;
-  }
-
-  if (!moving) {
-    CalculatePath(playerPos + (targetPos - playerPos).GetNormalized(0) * ffo);
   }
 
   // The first step with a time that is more than maxTime_ms.
@@ -487,10 +490,20 @@ TimeNeeded TimeNeededCalculator::Get(const Vector3 &targetPos, bool precise,
   const int limitStep =
       limited ? std::min<unsigned int>(steps, maxTime_ms / timeStep_ms + 1)
               : steps;
-  const int optimisticStep =
-      FirstStepInRadius(radiusOptimisticSquared, targetPos, 0, limitStep);
-  const int usualStep = FirstStepInRadius(radiusUsualSquared, targetPos,
-                                          optimisticStep, limitStep);
+  int optimisticStep = limitStep;
+  int usualStep = limitStep;
+  const bool inReach = initialDist <= reach[limitStep - 1];
+  if (inReach || limitStep == steps) {
+    if (!moving) {
+      CalculatePath(playerPos + (targetPos - playerPos).GetNormalized(0) * ffo);
+    }
+    if (inReach) {
+      optimisticStep =
+          FirstStepInRadius(radiusOptimisticSquared, targetPos, 0, limitStep);
+      usualStep = FirstStepInRadius(radiusUsualSquared, targetPos,
+                                    optimisticStep, limitStep);
+    }
+  }
 
   if (usualStep == steps) {
     DO_VALIDATION;
@@ -513,7 +526,7 @@ TimeNeeded TimeNeededCalculator::Get(const Vector3 &targetPos, bool precise,
     }
     if (limited && changeTime_ms > maxTime_ms) {
       result.usual_ms =
-          std::max(defaultOptimizedTime_ms, (changeTime_ms + 100) * 2);
+          std::max(getDefaultOptimizedTime_ms(), (changeTime_ms + 100) * 2);
       if (optimisticStep == steps) result.optimistic_ms = result.usual_ms;
     }
     return result;
@@ -524,7 +537,7 @@ TimeNeeded TimeNeededCalculator::Get(const Vector3 &targetPos, bool precise,
   if (usualStep == limitStep) {
     DO_VALIDATION;
     result.usual_ms =
-        std::max(defaultOptimizedTime_ms, (result.usual_ms + 100) * 2);
+        std::max(getDefaultOptimizedTime_ms(), (result.usual_ms + 100) * 2);
     return result;
   }
 

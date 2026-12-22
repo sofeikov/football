@@ -182,8 +182,11 @@ BallSpatialInfo Ball::CalculatePrediction() {
 
   ballTouchesNet = false;
 
+  constexpr unsigned int numPredictions =
+      ballPredictionSize_ms / 10 + cachedPredictions;
+
   for (unsigned int predictTime_ms = int(timeStep * 1000.0f);
-       predictTime_ms < ballPredictionSize_ms + cachedPredictions * 10;
+       predictTime_ms < numPredictions * 10;
        predictTime_ms += int(timeStep * 1000.0f)) {
     DO_VALIDATION;
     // Originally game was recomputing ball's prediction for 300 steps into the
@@ -191,8 +194,10 @@ BallSpatialInfo Ball::CalculatePrediction() {
     // the ball was not touched etc. we just shift predictions by one.
     if (use_cache) {
       DO_VALIDATION;
-      predictions[predictTime_ms / 10] = predictions[predictTime_ms / 10 + 1];
-      continue;
+      const unsigned int index = predictTime_ms / 10;
+      std::copy(predictions + index + 1, predictions + numPredictions + 1,
+                predictions + index);
+      break;
     }
 
     float frictionFactor = 0.0f;

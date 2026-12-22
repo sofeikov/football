@@ -80,6 +80,7 @@ class TimeNeededCalculator {
   const Vector3 playerMovement;
   const float maxVelocity;
   const float adaptedMaxVelocity;
+  const float velocity;
   const bool moving;
   // Values after each time step.
   float stepX[steps];
@@ -90,6 +91,8 @@ class TimeNeededCalculator {
   float radiusUsual[steps];
   float radiusUsualSquared[steps];
   float radiusOptimisticSquared[steps];
+  // The player cannot get to a target with a larger distance in this step.
+  float reach[steps];
   float lastRadiusOptimistic;
 };
 unsigned int AI_GetToBallMovement(Match *match, const MentalImage *mentalImage, Player *player, const Vector3 &desiredDirection, float desiredVelocityFloat, Vector3 &bestDirection, float &bestVelocityFloat, Vector3 &bestLookAt, float haste = 0.0f);
