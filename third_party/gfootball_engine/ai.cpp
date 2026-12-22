@@ -15,10 +15,13 @@
 #include "src/game_env.hpp"
 
 #include <pybind11/native_enum.h>
+#include <pybind11/numpy.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl_bind.h>
 #include <pybind11/typing.h>
 
+#include <algorithm>
+#include <cmath>
 #include <deque>
 #include <string>
 #include <vector>
@@ -57,6 +60,68 @@ size_t ListIndex(py::ssize_t index, size_t size) {
   return static_cast<size_t>(index);
 }
 
+// The data of all players of a team as NumPy arrays. One call is much faster
+// than a Python loop over the players and their attributes.
+py::dict PlayersToArrays(const std::vector<PlayerInfo>& players) {
+  const py::ssize_t count = players.size();
+  py::array_t<double> position({count, py::ssize_t{2}});
+  py::array_t<double> direction({count, py::ssize_t{2}});
+  py::array_t<double> tired_factor(count);
+  py::array_t<bool> active(count);
+  py::array_t<bool> yellow_card(count);
+  py::array_t<int64_t> role(count);
+  int designated_player = -1;
+  for (py::ssize_t i = 0; i < count; i++) {
+    const PlayerInfo& player = players[i];
+    for (int coordinate = 0; coordinate < 2; coordinate++) {
+      position.mutable_at(i, coordinate) =
+          player.player_position.env_coord(coordinate);
+      direction.mutable_at(i, coordinate) =
+          player.player_direction.env_coord(coordinate);
+    }
+    tired_factor.mutable_at(i) = player.tired_factor;
+    active.mutable_at(i) = player.is_active;
+    yellow_card.mutable_at(i) = player.has_card;
+    role.mutable_at(i) = player.role;
+    if (player.designated_player) {
+      designated_player = i;
+    }
+  }
+  py::dict result;
+  result["position"] = position;
+  result["direction"] = direction;
+  result["tired_factor"] = tired_factor;
+  result["active"] = active;
+  result["yellow_card"] = yellow_card;
+  result["role"] = role;
+  result["designated_player"] = designated_player;
+  return result;
+}
+
+// Sets the pixels of a one-channel image that are at the given points
+// [x0, y0, x1, y1, ...]. The limits are the coordinates of the image borders.
+void MarkPoints(py::array_t<uint8_t> frame,
+                const py::array_t<double, py::array::c_style>& points,
+                uint8_t value, double x_min, double x_max, double y_min,
+                double y_max) {
+  auto pixels = frame.mutable_unchecked<2>();
+  const auto coordinates = points.unchecked<1>();
+  const py::ssize_t height = pixels.shape(0);
+  const py::ssize_t width = pixels.shape(1);
+  for (py::ssize_t i = 0; i + 1 < coordinates.shape(0); i += 2) {
+    if (!std::isfinite(coordinates(i)) || !std::isfinite(coordinates(i + 1))) {
+      throw py::value_error("the coordinates of a point must be finite");
+    }
+    // The limits apply before the conversion: a large number does not fit in an
+    // integer.
+    const double x = (coordinates(i) - x_min) / (x_max - x_min) * width;
+    const double y = (coordinates(i + 1) - y_min) / (y_max - y_min) * height;
+    pixels(static_cast<py::ssize_t>(std::clamp<double>(y, 0, height - 1)),
+           static_cast<py::ssize_t>(std::clamp<double>(x, 0, width - 1))) =
+        value;
+  }
+}
+
 // Binds a list of objects. Python gets a reference to an element, not a copy,
 // thus no function of the list may remove or move an element: py::bind_vector
 // is not used, because it has such functions (clear, pop, insert, and append
@@ -85,6 +150,11 @@ py::class_<List> BindObjectList(py::module_& m, const char* name) {
 }  // namespace
 
 PYBIND11_MODULE(_gameplayfootball, m) {
+  // noconvert: a converted copy of the frame would lose the result.
+  m.def("mark_points", &MarkPoints, py::arg("frame").noconvert(),
+        py::arg("points"), py::arg("value"), py::arg("x_min"),
+        py::arg("x_max"), py::arg("y_min"), py::arg("y_max"));
+
   // The enumerations are Python enum.IntEnum classes. They must be registered
   // before the classes that have members of these types.
   py::native_enum<GameState>(m, "GameState", "enum.IntEnum")
@@ -186,7 +256,8 @@ PYBIND11_MODULE(_gameplayfootball, m) {
       .def_readonly("is_active", &PlayerInfo::is_active)
       .def_readonly("role", &PlayerInfo::role)
       .def_readonly("designated_player", &PlayerInfo::designated_player);
-  BindObjectList<std::vector<PlayerInfo>>(m, "PlayerInfoVec");
+  BindObjectList<std::vector<PlayerInfo>>(m, "PlayerInfoVec")
+      .def("to_arrays", &PlayersToArrays);
 
   py::class_<ControllerInfo>(m, "ControllerInfo")
       .def(py::init<int>(), py::arg("controlled_player"))

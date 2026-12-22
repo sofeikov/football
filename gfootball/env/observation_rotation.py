@@ -20,9 +20,29 @@ is to rotate the observation by 180 degrees and pass this representation
 to the agent.
 """
 
+import functools
+
 from gfootball.env import football_action_set
 
 import numpy as np
+
+
+# The direction actions for the field rotated by 180 degrees. All other actions
+# stay the same.
+_ROTATED_ACTIONS = {
+    football_action_set.action_left: football_action_set.action_right,
+    football_action_set.action_top_left:
+        football_action_set.action_bottom_right,
+    football_action_set.action_top: football_action_set.action_bottom,
+    football_action_set.action_top_right:
+        football_action_set.action_bottom_left,
+    football_action_set.action_right: football_action_set.action_left,
+    football_action_set.action_bottom_right:
+        football_action_set.action_top_left,
+    football_action_set.action_bottom: football_action_set.action_top,
+    football_action_set.action_bottom_left:
+        football_action_set.action_top_right,
+}
 
 
 def rotate_3d_point(point):
@@ -65,16 +85,19 @@ def rotate_sticky_actions(sticky_actions_state, config):
     Array of bits corresponding to the same active actions for a player
     who would play from the opposite side.
   """
-  sticky_actions = football_action_set.get_sticky_actions(config)
-  assert len(sticky_actions) == len(sticky_actions_state), len(sticky_actions)
-  action_to_state = {}
-  for i in range(len(sticky_actions)):
-    action_to_state[sticky_actions[i]] = sticky_actions_state[i]
-  rotated_sticky_actions = []
-  for i in range(len(sticky_actions)):
-    rotated_sticky_actions.append(action_to_state[flip_single_action(
-        sticky_actions[i], config)])
-  return rotated_sticky_actions
+  order = _rotated_sticky_action_order(config['action_set'])
+  assert len(order) == len(sticky_actions_state), len(order)
+  return [sticky_actions_state[i] for i in order]
+
+
+@functools.cache
+def _rotated_sticky_action_order(action_set_name):
+  """For each sticky action, the index of the action for the rotated field."""
+  sticky_actions = football_action_set.get_sticky_actions(
+      {'action_set': action_set_name})
+  return tuple(
+      sticky_actions.index(_ROTATED_ACTIONS.get(action, action))
+      for action in sticky_actions)
 
 
 def flip_team_observation(observation, result, config, from_team, to_team):
@@ -130,23 +153,7 @@ def flip_single_action(action, config):
   """Actions corresponding to the field rotated by 180 degrees."""
   action = football_action_set.named_action_from_action_set(
       football_action_set.get_action_set(config), action)
-  if action == football_action_set.action_left:
-    return football_action_set.action_right
-  if action == football_action_set.action_top_left:
-    return football_action_set.action_bottom_right
-  if action == football_action_set.action_top:
-    return football_action_set.action_bottom
-  if action == football_action_set.action_top_right:
-    return football_action_set.action_bottom_left
-  if action == football_action_set.action_right:
-    return football_action_set.action_left
-  if action == football_action_set.action_bottom_right:
-    return football_action_set.action_top_left
-  if action == football_action_set.action_bottom:
-    return football_action_set.action_top
-  if action == football_action_set.action_bottom_left:
-    return football_action_set.action_top_right
-  return action
+  return _ROTATED_ACTIONS.get(action, action)
 
 
 def flip_action(action, config):

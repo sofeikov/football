@@ -22,6 +22,7 @@ import pickle
 import unittest
 
 import gfootball_engine as libgame
+import numpy as np
 
 
 class EngineBindingTest(unittest.TestCase):
@@ -103,6 +104,28 @@ class EngineBindingTest(unittest.TestCase):
       if count < 1000:
         team.append(self._entry(0.5))
     self.assertEqual(len(team), 1001)
+
+  def test_mark_points(self):
+    image = np.zeros((4, 8, 3), dtype=np.uint8)
+    # The last two points are outside the image: the marks are on the border.
+    points = np.array([-1.0, -0.5, 0.0, 0.0, 5.0, 5.0, -5.0, 0.0])
+    libgame.mark_points(image[:, :, 1], points, 255, -1.0, 1.0, -0.5, 0.5)
+    marks = [tuple(int(i) for i in mark) for mark in np.argwhere(image)]
+    self.assertEqual(marks, [(0, 0, 1), (2, 0, 1), (2, 4, 1), (3, 7, 1)])
+    self.assertEqual(int(image.max()), 255)
+    # Coordinates that do not fit in an integer.
+    image[:] = 0
+    libgame.mark_points(image[:, :, 1], np.array([1e30, -1e30]), 255, -1.0, 1.0,
+                        -0.5, 0.5)
+    self.assertEqual(np.argwhere(image).tolist(), [[0, 7, 1]])
+    with self.assertRaises(TypeError):
+      # A copy of an image with a different type would lose the marks.
+      libgame.mark_points(image[:, :, 1].astype(np.float32), points, 255, -1.0,
+                          1.0, -0.5, 0.5)
+    for value in (np.nan, np.inf):
+      with self.assertRaises(ValueError):
+        libgame.mark_points(image[:, :, 1], np.array([value, 0.0]), 255, -1.0,
+                            1.0, -0.5, 0.5)
 
   def test_state_functions_need_a_started_game(self):
     env = libgame.GameEnv()

@@ -179,57 +179,31 @@ class Simple115StateWrapper(_ObservationWrapper):
       being controlled.
     """
 
-    def do_flatten(obj):
-      """Run flatten on either python list or numpy array."""
-      if isinstance(obj, list):
-        return np.array(obj).flatten()
-      return obj.flatten()
-
-    final_obs = []
-    for obs in observation:
-      o = []
-      if fixed_positions:
-        for i, name in enumerate(['left_team', 'left_team_direction',
-                                  'right_team', 'right_team_direction']):
-          o.extend(do_flatten(obs[name]))
-          # If there were less than 11vs11 players we backfill missing values
-          # with -1.
-          if len(o) < (i + 1) * 22:
-            o.extend([-1] * ((i + 1) * 22 - len(o)))
-      else:
-        o.extend(do_flatten(obs['left_team']))
-        o.extend(do_flatten(obs['left_team_direction']))
-        o.extend(do_flatten(obs['right_team']))
-        o.extend(do_flatten(obs['right_team_direction']))
-
-      # If there were less than 11vs11 players we backfill missing values with
-      # -1.
-      # 88 = 11 (players) * 2 (teams) * 2 (positions & directions) * 2 (x & y)
-      if len(o) < 88:
-        o.extend([-1] * (88 - len(o)))
-
+    # The positions and directions of the players have
+    # 88 = 11 (players) * 2 (teams) * 2 (positions & directions) * 2 (x & y)
+    # values. If there were less than 11vs11 players, the missing values are -1.
+    result = np.zeros((len(observation), 115), dtype=np.float32)
+    result[:, :88] = -1
+    for row, obs in zip(result, observation):
+      end = 0
+      for i, name in enumerate(['left_team', 'left_team_direction',
+                                'right_team', 'right_team_direction']):
+        begin = i * 22 if fixed_positions else end
+        values = np.asarray(obs[name]).reshape(-1)
+        end = begin + len(values)
+        row[begin:end] = values
       # ball position
-      o.extend(obs['ball'])
+      row[88:91] = obs['ball']
       # ball direction
-      o.extend(obs['ball_direction'])
+      row[91:94] = obs['ball_direction']
       # one hot encoding of which team owns the ball
-      if obs['ball_owned_team'] == -1:
-        o.extend([1, 0, 0])
-      if obs['ball_owned_team'] == 0:
-        o.extend([0, 1, 0])
-      if obs['ball_owned_team'] == 1:
-        o.extend([0, 0, 1])
-
-      active = [0] * 11
+      row[94 + obs['ball_owned_team'] + 1] = 1
+      # one hot encoding of the active player
       if obs['active'] != -1:
-        active[obs['active']] = 1
-      o.extend(active)
-
-      game_mode = [0] * 7
-      game_mode[obs['game_mode']] = 1
-      o.extend(game_mode)
-      final_obs.append(o)
-    return np.array(final_obs, dtype=np.float32)
+        row[97 + obs['active']] = 1
+      # one hot encoding of the game mode
+      row[108 + obs['game_mode']] = 1
+    return result
 
 
 class PixelsStateWrapper(_ObservationWrapper):
@@ -381,6 +355,29 @@ class CheckpointRewardWrapper(_RewardWrapper):
     return reward
 
 
+def _concatenate_channels(arrays: Sequence[np.ndarray]) -> np.ndarray:
+  """Same as np.concatenate(arrays, axis=-1), but faster for images.
+
+  np.concatenate copies the few channels of each pixel with a separate
+  operation. If the channels of a pixel have the size of an integer type, this
+  function copies them as one integer.
+  """
+  first = arrays[0]
+  if first.ndim > 1 and all(
+      a.shape == first.shape and a.dtype == first.dtype and
+      a.flags.c_contiguous for a in arrays):
+    pixel_size = first.shape[-1] * first.itemsize
+    if pixel_size in (2, 4, 8):
+      pixel_type = np.dtype(f'u{pixel_size}')
+      result = np.empty(
+          first.shape[:-1] + (first.shape[-1] * len(arrays),), first.dtype)
+      pixels = result.view(pixel_type)
+      for i, a in enumerate(arrays):
+        pixels[..., i] = a.view(pixel_type)[..., 0]
+      return result
+  return np.concatenate(list(arrays), axis=-1)
+
+
 class FrameStack(_Wrapper):
   """Stack k last observations."""
 
@@ -415,7 +412,7 @@ class FrameStack(_Wrapper):
     return self._get_observation(), reward, terminated, truncated, info
 
   def _get_observation(self):
-    return np.concatenate(list(self.obs), axis=-1)
+    return _concatenate_channels(self.obs)
 
 
 class MultiAgentToSingleAgent(_Wrapper):

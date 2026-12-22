@@ -1,8 +1,10 @@
 from __future__ import annotations
 import collections.abc
 import enum
+import numpy
+import numpy.typing
 import typing
-__all__: list[str] = ['ControllerInfo', 'ControllerInfoVec', 'FloatVec', 'FormationEntry', 'FormationEntryVec', 'GameConfig', 'GameEnv', 'GameState', 'IntVec', 'PlayerInfo', 'PlayerInfoVec', 'Position', 'ScenarioConfig', 'SharedInfo', 'StringVector', 'Vector3', 'e_BackendAction', 'e_GameMode', 'e_PlayerRole', 'e_RenderingMode', 'e_Team']
+__all__: list[str] = ['ControllerInfo', 'ControllerInfoVec', 'FloatVec', 'FormationEntry', 'FormationEntryVec', 'GameConfig', 'GameEnv', 'GameState', 'IntVec', 'PlayerInfo', 'PlayerInfoVec', 'Position', 'ScenarioConfig', 'SharedInfo', 'StringVector', 'Vector3', 'e_BackendAction', 'e_GameMode', 'e_PlayerRole', 'e_RenderingMode', 'e_Team', 'mark_points']
 class GameState(enum.IntEnum):
     game_created: typing.ClassVar[GameState]
     game_done: typing.ClassVar[GameState]
@@ -445,6 +447,8 @@ class PlayerInfoVec:
         ...
     def __len__(self) -> int:
         ...
+    def to_arrays(self) -> dict:
+        ...
 class ControllerInfo:
     def __init__(self, controlled_player: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
@@ -664,3 +668,5 @@ class GameEnv:
     @waiting_for_game_count.setter
     def waiting_for_game_count(self, arg0: typing.SupportsInt | typing.SupportsIndex) -> None:
         ...
+def mark_points(frame: numpy.typing.NDArray[numpy.uint8], points: typing.Annotated[numpy.typing.ArrayLike, numpy.float64], value: typing.SupportsInt | typing.SupportsIndex, x_min: typing.SupportsFloat | typing.SupportsIndex, x_max: typing.SupportsFloat | typing.SupportsIndex, y_min: typing.SupportsFloat | typing.SupportsIndex, y_max: typing.SupportsFloat | typing.SupportsIndex) -> None:
+    ...
