@@ -95,10 +95,6 @@ Match::Match(MatchData *matchData, const std::vector<AIControlledKeyboard *> &co
       GetContext().animPositionCache.insert(std::pair < Animation*, std::vector<Vector3> >(someAnim, positions));
     }
     GetVertexColors(GetContext().colorCoords);
-  } else {
-    for (auto& a : anims->GetAnimations()) {
-      a->DirtyCache();
-    }
   }
   // full body model template
 

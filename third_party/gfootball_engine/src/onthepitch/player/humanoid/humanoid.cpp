@@ -626,6 +626,7 @@ void Humanoid::Process() {
          currentAnim.anim->GetVariable("outgoing_retain_state") != "")) {
       DO_VALIDATION;
       // find body part the ball is stuck to (superglue powers)
+      UpdateNodes();
       auto outgoing = currentAnim.anim->GetVariable("outgoing_retain_state");
       auto bodyPart = outgoing.empty() ? nullptr : nodeMap[BodyPartFromString(outgoing)];
       if (!bodyPart) {
@@ -981,6 +982,7 @@ void Humanoid::CalculateGeomOffsets() {
           float ignoreDistance = 0.0f; // only start using this effect after this amount of desired- vs. actual ball pos offset
           float neededFactor = 1.0f;
 
+          UpdateNodes();
           Vector3 hipJointPos;
           if (leftOrRightLeg == -1) hipJointPos = nodeMap[left_thigh]->GetDerivedPosition();
           else                     hipJointPos = nodeMap[right_thigh]->GetDerivedPosition();

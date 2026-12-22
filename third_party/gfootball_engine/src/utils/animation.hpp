@@ -397,6 +397,20 @@ e_FunctionType StringToFunctionType(e_DefString fun);
       void ProcessState(EnvState* state);
 
     protected:
+      // Orientation and position of a node between two frames.
+      struct Pose {
+        Quaternion orientation;
+        Vector3 position;
+      };
+
+      void GetPose(const KeyFrames &animation, int frame, float bias,
+                   Quaternion &orientation, Vector3 &position) const;
+      // The poses halfway between `frame` and the next frame, or nullptr if
+      // the animation does not have the frame.
+      const Pose *GetPoses(int frame) const;
+      // [frame * number of nodes + node]. GetPoses() makes it at the first use.
+      mutable std::vector<Pose> poseTable;
+
       std::vector<NodeAnimation*> nodeAnimations;
       int frameCount = 0;
       std::string name;

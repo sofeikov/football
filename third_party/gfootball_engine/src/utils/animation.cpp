@@ -21,6 +21,7 @@
 
 #include <stdio.h>
 
+#include <array>
 #include <cmath>
 
 #include "animationextensions/footballanimationextension.hpp"
@@ -133,6 +134,7 @@ void Animation::DirtyCache() {
   cache_outgoingBodyAngle_dirty = true;
   cache_incomingBodyDirection_dirty = true;
   cache_outgoingBodyDirection_dirty = true;
+  poseTable.clear();
 }
 
   int Animation::GetFrameCount() const {
@@ -364,6 +366,49 @@ void Animation::DirtyCache() {
     DirtyCache();
   }
 
+  void Animation::GetPose(const KeyFrames &animation, int frame, float bias,
+                          Quaternion &orientation, Vector3 &position) const {
+    Quaternion orientation_pre, orientation_post;
+    Vector3 position_pre, position_post;
+    GetInterpolatedValues(animation, frame, orientation_pre, position_pre);
+    GetInterpolatedValues(animation, frame + 1, orientation_post, position_post);
+    orientation_pre.MakeSameNeighborhood(orientation_post);
+    orientation = orientation_pre.GetLerped(bias, orientation_post).GetNormalized();
+    position = position_pre * (1.0f - bias) + position_post * bias;
+  }
+
+  const Animation::Pose *Animation::GetPoses(int frame) const {
+    if (frame < 0 || frame >= frameCount) return nullptr;
+    if (poseTable.empty()) {
+      poseTable.reserve(frameCount * nodeAnimations.size());
+      for (int f = 0; f < frameCount; f++) {
+        for (const NodeAnimation *nodeAnimation : nodeAnimations) {
+          Pose pose;
+          GetPose(nodeAnimation->animation, f, 0.5f, pose.orientation,
+                  pose.position);
+          poseTable.push_back(pose);
+        }
+      }
+    }
+    return poseTable.data() + frame * nodeAnimations.size();
+  }
+
+  namespace {
+
+  float SmoothingBeginBias(int frame) {
+    static const std::array<float, 9> values = [] {
+      std::array<float, 9> result;
+      for (int i = 0; i <= 8; i++) {
+        result[i] =
+            std::pow(curve(1.0f - NormalizedClamp(i, 0, 8), 1.0f), 0.5f);
+      }
+      return result;
+    }();
+    return values[clamp(frame, 0, 8)];
+  }
+
+  }  // namespace
+
   void Animation::Apply(const NodeMap &nodeMap, int frame, int timeOffset_ms,
                         bool smooth, float smoothFactor, const Vector3 &basePos,
                         radian baseRot, BiasedOffsets &offsets,
@@ -371,31 +416,25 @@ void Animation::DirtyCache() {
                         bool noPos, bool updateSpatial) {
     DO_VALIDATION;
 
-    // simple keyframe-to-keyframe version
+    // Strength of the smoothing at the start of an animation.
+    const float beginBias = SmoothingBeginBias(frame);
+    const float currentBias = 0.0f + beginBias * smoothFactor * 0.5f;
+    const Pose *poses = timeOffset_ms == -1 ? GetPoses(frame) : nullptr;
 
-    NodeAnimation *nodeAnimation = 0;
-
-    //int futureFrameOffset = 1;
-
-    for (const auto nodeAnimation : nodeAnimations) {
+    for (size_t index = 0; index < nodeAnimations.size(); index++) {
       DO_VALIDATION;
-
-      auto mapNode = nodeMap[nodeAnimation->nodeName];
+      NodeAnimation *const nodeAnimation = nodeAnimations[index];
+      Node *const mapNode = nodeMap[nodeAnimation->nodeName].get();
       Quaternion orientation;
       Vector3 position;
-
-      // old: GetInterpolatedValues(nodeAnimation->animation, frame, orientation, position);
-
-      // new, interpolated
-      Quaternion orientation_pre, orientation_post;
-      Vector3 position_pre, position_post;
-      float bias = 0.5f;
-      if (timeOffset_ms != -1) bias = clamp(timeOffset_ms / 10.0f, 0.0f, 1.0f);
-      GetInterpolatedValues(nodeAnimation->animation, frame, orientation_pre , position_pre);
-      GetInterpolatedValues(nodeAnimation->animation, frame + 1, orientation_post, position_post);
-      orientation_pre.MakeSameNeighborhood(orientation_post);
-      orientation = orientation_pre.GetLerped(bias, orientation_post).GetNormalized();
-      position = position_pre * (1.0f - bias) + position_post * bias;
+      if (poses) {
+        orientation = poses[index].orientation;
+        position = poses[index].position;
+      } else {
+        float bias = 0.5f;
+        if (timeOffset_ms != -1) bias = clamp(timeOffset_ms / 10.0f, 0.0f, 1.0f);
+        GetPose(nodeAnimation->animation, frame, bias, orientation, position);
+      }
 
       if (nodeAnimation->nodeName == player) {
         DO_VALIDATION;
@@ -436,11 +475,17 @@ void Animation::DirtyCache() {
         assert(movementHistory);
         MovementHistoryEntry *movementHistoryEntry = 0;
 
-        for (unsigned int node = 0; node < movementHistory->size(); node++) {
-          DO_VALIDATION;
-          if (movementHistory->at(node).nodeName == nodeAnimation->nodeName) {
+        // The entries usually have the order of the node animations.
+        if (index < movementHistory->size() &&
+            (*movementHistory)[index].nodeName == nodeAnimation->nodeName) {
+          movementHistoryEntry = &(*movementHistory)[index];
+        } else {
+          for (auto &entry : *movementHistory) {
             DO_VALIDATION;
-            movementHistoryEntry = &movementHistory->at(node);
+            if (entry.nodeName == nodeAnimation->nodeName) {
+              DO_VALIDATION;
+              movementHistoryEntry = &entry;
+            }
           }
         }
         if (movementHistoryEntry == 0) {
@@ -453,10 +498,6 @@ void Animation::DirtyCache() {
           movementHistory->push_back(newEntry);
           movementHistoryEntry = &movementHistory->back();
         }
-
-        float beginBias =
-            std::pow(curve(1.0f - NormalizedClamp(frame, 0, 8), 1.0f), 0.5f);
-        float currentBias = 0.0f + beginBias * smoothFactor * 0.5f;
 
         if (nodeAnimation->nodeName != player) {
           DO_VALIDATION;
@@ -617,10 +658,20 @@ void Animation::DirtyCache() {
 
             else {  // if (simpleMethod == true) { DO_VALIDATION;
 
-              orientation = orientation.GetSlerped(currentBias, currentOrientation).GetNormalized();
+              // With a bias of 0, GetSlerped() returns the same orientation.
+              if (currentBias != 0.0f) {
+                orientation = orientation.GetSlerped(currentBias, currentOrientation);
+              }
+              orientation.Normalize();
 
               // maximum rotational velocity
               float dot = orientation.MakeSameNeighborhood(currentOrientation);
+              // Most rotations are far below the limit: the lowest value of
+              // maxAngle_per_second (below) is 7.06 rad/s, or 23.5 rad/s for
+              // a beginBias of 0. In 10 ms, the two values of `dot` here are
+              // rotations of 6.4 rad/s and 21.9 rad/s.
+              if (timeDiff_ms != 10 ||
+                  !(dot > (beginBias == 0.0f ? 0.994f : 0.9995f))) {
               radian angle_per_second = 2.0f *
                                         std::acos(clamp(dot, -1.0f, 1.0f)) /
                                         ((float)timeDiff_ms * 0.001f);
@@ -639,6 +690,7 @@ void Animation::DirtyCache() {
                 float allowFraction = maxAngle_per_second / angle_per_second;
                 Quaternion desiredRotation = currentOrientation.GetRotationTo(orientation).GetNormalized();
                 orientation = (desiredRotation.GetRotationMultipliedBy(allowFraction) * currentOrientation).GetNormalized();
+              }
               }
             }
 

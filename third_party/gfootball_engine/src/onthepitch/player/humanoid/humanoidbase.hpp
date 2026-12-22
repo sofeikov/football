@@ -263,7 +263,7 @@ class HumanoidBase {
     void OffsetPosition(const Vector3 &offset);
     void TripMe(const Vector3 &tripVector, int tripType);
 
-    blunted::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; return humanoidNode; }
+    blunted::intrusive_ptr<Node> GetHumanoidNode() { DO_VALIDATION; UpdateNodes(); return humanoidNode; }
     blunted::intrusive_ptr<Node> GetFullbodyNode() { DO_VALIDATION; return fullbodyNode; }
 
     virtual float GetDecayingPositionOffsetLength() const { return decayingPositionOffset.GetLength(); }
@@ -271,7 +271,7 @@ class HumanoidBase {
 
     const Anim *GetCurrentAnim() { DO_VALIDATION; return &currentAnim; }
 
-    const NodeMap &GetNodeMap() { DO_VALIDATION; return nodeMap; }
+    const NodeMap &GetNodeMap() { DO_VALIDATION; UpdateNodes(); return nodeMap; }
 
     void Hide() { DO_VALIDATION; fullbodyNode->SetPosition(Vector3(1000, 1000, -1000)); hairStyle->SetPosition(Vector3(1000, 1000, -1000)); } // hax ;)
 
@@ -349,6 +349,17 @@ class HumanoidBase {
     blunted::intrusive_ptr<Node> fullbodyTargetNode;
     // Used for ball collision detection. Seems to be the one to snapshot.
     blunted::intrusive_ptr<Node> humanoidNode;
+    // Mirror() and FetchPutBuffers() change the nodes many times for each
+    // read. They only set this flag; UpdateNodes() invalidates the derived
+    // values (world position, bounding box). Call it before a read of derived
+    // values of humanoidNode, nodeMap or joints.
+    bool nodesChanged = false;
+    void UpdateNodes() {
+      if (nodesChanged) {
+        nodesChanged = false;
+        humanoidNode->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+      }
+    }
     // Updated in UpdateFullbodyNodes, no need to snapshot.
     blunted::intrusive_ptr<Geometry> hairStyle;
     // Initiated in the constructor, no need to snapshot.

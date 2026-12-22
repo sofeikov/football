@@ -204,10 +204,11 @@ void HumanoidBase::Mirror() {
                             false);
   Quaternion rotation = humanoidNode->GetRotation();
   if (!mirrored) {
-    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], rotation.elements[3], -rotation.elements[2]));
+    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], rotation.elements[3], -rotation.elements[2]), false);
   } else {
-    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], -rotation.elements[3], rotation.elements[2]));
+    humanoidNode->SetRotation(Quaternion(rotation.elements[1], rotation.elements[0], -rotation.elements[3], rotation.elements[2]), false);
   }
+  nodesChanged = true;
   mirrored = !mirrored;
   startPos.Mirror();
   startAngle.Mirror();
@@ -431,6 +432,7 @@ void HumanoidBase::UpdateFullbodyNodes(bool mirror) {
     Mirror();
   }
 
+  UpdateNodes();
   Vector3 fullbodyOffset = humanoidNode->GetPosition().Get2D();
   fullbodyNode->SetPosition(fullbodyOffset);
 
@@ -760,7 +762,7 @@ void HumanoidBase::PreparePutBuffers() {
 void HumanoidBase::FetchPutBuffers() {
   DO_VALIDATION;
   animApplyBuffer.anim->Apply(nodeMap, animApplyBuffer.frameNum, -1, animApplyBuffer.smooth, animApplyBuffer.smoothFactor, animApplyBuffer.position, animApplyBuffer.orientation, animApplyBuffer.offsets, &movementHistory, 10, animApplyBuffer.noPos, false);
-  humanoidNode->RecursiveUpdateSpatialData(e_SpatialDataType_Both);
+  nodesChanged = true;
 }
 
 void HumanoidBase::Put(bool mirror) {
@@ -2302,6 +2304,9 @@ radian HumanoidBase::ForceIntoPreferredDirectionAngle(radian angle) const {
 void HumanoidBase::ProcessState(EnvState *state) {
   DO_VALIDATION;
   humanoidNode->ProcessState(state);
+  if (state->Load()) {
+    nodesChanged = true;
+  }
   animApplyBuffer.ProcessState(state);
   offsets.ProcessState(state);
   currentAnim.ProcessState(state);
