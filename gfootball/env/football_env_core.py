@@ -274,6 +274,10 @@ class FootballEnvCore:
     }
     info = {}
     episode_trace.update(trace)
+    if self._step_count == 1:
+      # Start writing episode_done. The next line completes this dump if the
+      # first step ends the episode.
+      self.write_dump('episode_done')
     dumps = episode_trace.process_pending_dumps(episode_done)
     if dumps:
       info['dumps'] = dumps
@@ -287,9 +291,6 @@ class FootballEnvCore:
           'FPS: %.1f, gameFPS: %.1f', self._cumulative_reward,
           single_observation['score'][0], single_observation['score'][1],
           self._step_count, fps, game_fps)
-    if self._step_count == 1:
-      # Start writing episode_done
-      self.write_dump('episode_done')
     return self._observation, reward, episode_done, info
 
   def _retrieve_observation(self):

@@ -23,6 +23,8 @@ import os
 import platform
 import sys
 import random
+import shutil
+import tempfile
 import threading
 import types
 import atexit
@@ -36,6 +38,7 @@ from gfootball.env import config
 from gfootball.env import football_action_set
 from gfootball.env import football_env
 from gfootball.env import scenario_builder
+from gfootball.env import script_helpers
 from gfootball.env import test_conditions
 from gfootball_engine import e_PlayerRole, e_Team
 import numpy as np
@@ -953,6 +956,30 @@ class FootballEnvTest(parameterized.TestCase):
       _, _, done, _, _ = env.step(5)
     env.set_state(state)
     env.step(0)  # Test if can take step
+
+  def test_first_step_ends_the_episode(self):
+    """The first step after reset() and set_state() is the last step."""
+    directory = tempfile.mkdtemp()
+    self.addCleanup(shutil.rmtree, directory, ignore_errors=True)
+    env = football_env.FootballEnv(config.Config({
+        'level': 'academy_empty_goal_close',
+        'dump_full_episodes': True,
+        'tracesdir': directory,
+    }))
+    env.reset(seed=1)
+    done = False
+    state = b''
+    while not done:
+      state = env.get_state()
+      _, _, done, _, _ = env.step(football_action_set.action_right)
+    env.reset(seed=1)
+    env.set_state(state)
+    _, _, done, _, info = env.step(football_action_set.action_right)
+    self.assertTrue(done)
+    dumps = {dump['name']: dump['dump'] for dump in info['dumps']}
+    steps = script_helpers.ScriptHelpers().load_dump(dumps['episode_done'])
+    self.assertLen(steps, 1)
+    env.close()
 
 
 if __name__ == '__main__':

@@ -117,6 +117,9 @@ v2.10.3. The major version changes because the Python API changed.
   engine in an infinite loop.
 - After set_state() and the next step, a rendered image shows the score of the
   state, and it does not show the players that were sent off.
+- An episode that ends with the first step after reset() does not raise an
+  AssertionError. This occurred for example after set_state() with a state
+  from the end of an episode.
 - The action "switch" of an agent that has no player does not stop the
   process. This occurred with two or more agents on a team.
 - An agent gets a player if the closest player belongs to an agent that uses
